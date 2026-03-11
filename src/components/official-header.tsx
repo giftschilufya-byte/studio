@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -81,9 +82,9 @@ export function OfficialHeader() {
               <Image 
                 src={logo.imageUrl} 
                 alt={logo.description} 
-                width={80} 
-                height={80} 
-                className="object-contain"
+                width={100} 
+                height={100} 
+                className="object-contain drop-shadow-md"
                 data-ai-hint={logo.imageHint}
               />
             </div>
@@ -91,8 +92,8 @@ export function OfficialHeader() {
           
           <div className="space-y-3 md:text-left">
             <div className="space-y-1">
-              <h2 className="text-xs font-black text-primary uppercase tracking-[0.5em] opacity-80">Republic of Zambia</h2>
-              <h1 className="text-4xl font-headline font-black uppercase tracking-tighter text-foreground">
+              <h2 className="text-sm font-black text-primary uppercase tracking-[0.5em] opacity-90">Republic of Zambia</h2>
+              <h1 className="text-4xl md:text-5xl font-headline font-black uppercase tracking-tighter text-foreground">
                 Ministry of Education
               </h1>
             </div>
@@ -125,6 +126,9 @@ export function OfficialHeader() {
           </div>
           <div className="text-[10px] font-black text-muted-foreground uppercase tracking-tighter">
             System Identity Verified
+          </div>
+          <div className="mt-2 text-[9px] font-bold text-accent uppercase tracking-widest bg-accent/10 px-3 py-1 rounded-md">
+            Academic Year 2024
           </div>
         </div>
       </div>
