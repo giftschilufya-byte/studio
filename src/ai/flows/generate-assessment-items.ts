@@ -13,6 +13,7 @@ import {z} from 'genkit';
 const GenerateAssessmentItemsInputSchema = z.object({
   topic: z.string().describe('The specific topic for which to generate assessment questions.'),
   bloomLevel: z.enum(['Remember', 'Understand', 'Apply', 'Analyze', 'Evaluate', 'Create']).describe("The desired Bloom's Taxonomy level for the assessment questions."),
+  numQuestions: z.number().int().min(1).max(20).default(10).describe('The exact number of questions to generate.'),
   preferredType: z.enum(['multiple-choice', 'short-answer', 'essay', 'mixed']).optional().describe('The preferred format of the questions.'),
 });
 export type GenerateAssessmentItemsInput = z.infer<typeof GenerateAssessmentItemsInputSchema>;
@@ -45,6 +46,7 @@ const prompt = ai.definePrompt({
 Generate a list of assessment questions for the following specifications:
 Topic: {{{topic}}}
 Bloom's Taxonomy Level: {{{bloomLevel}}}
+Number of Questions: {{numQuestions}}
 Preferred Format: {{#if preferredType}}{{{preferredType}}}{{else}}mixed{{/if}}
 
 Instructions:
@@ -53,7 +55,7 @@ Instructions:
 - If format is "essay", provide complex, open-ended paragraph-style questions.
 - If format is "mixed", provide a variety of all types.
 
-Aim for exactly 10 questions. Ensure the questions strictly reflect the specified topic and Bloom's Taxonomy level.
+Aim for exactly {{numQuestions}} questions. Ensure the questions strictly reflect the specified topic and Bloom's Taxonomy level.
 
 Example of expected output for a multiple-choice question:
 {

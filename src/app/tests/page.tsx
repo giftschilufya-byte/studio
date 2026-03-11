@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -57,6 +56,7 @@ const formSchema = z.object({
   gradeLevel: z.string().min(1, "Grade level is required"),
   topic: z.string().min(2, "Topic is required"),
   testType: z.enum(['Quiz', 'Mid-Term', 'Final Exam', 'Monthly Test']),
+  numQuestions: z.coerce.number().min(1).max(20),
   preferredType: z.enum(['multiple-choice', 'short-answer', 'essay', 'mixed']),
 })
 
@@ -69,7 +69,7 @@ export default function TestModulePage() {
   // Fetch schemes to populate the topic dropdown
   const schemesQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return collection(firestore, 'schemes'); // Assuming schemes are saved here
+    return collection(firestore, 'schemes'); 
   }, [firestore, user]);
 
   const { data: savedSchemes } = useCollection(schemesQuery);
@@ -100,6 +100,7 @@ export default function TestModulePage() {
       gradeLevel: "Grade 10",
       topic: "",
       testType: "Monthly Test",
+      numQuestions: 10,
       preferredType: "mixed",
     },
   })
@@ -110,6 +111,7 @@ export default function TestModulePage() {
       const data = await generateAssessmentItems({
         topic: values.topic,
         bloomLevel: 'Apply',
+        numQuestions: values.numQuestions,
         preferredType: values.preferredType
       })
       setTestData(data)
@@ -225,21 +227,21 @@ export default function TestModulePage() {
 
                   <FormField
                     control={form.control}
-                    name="preferredType"
+                    name="numQuestions"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Question Format</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormLabel>Question Count</FormLabel>
+                        <Select onValueChange={(v) => field.onChange(parseInt(v))} defaultValue={field.value.toString()}>
                           <FormControl>
                             <SelectTrigger>
-                              <SelectValue placeholder="Select type" />
+                              <SelectValue placeholder="Select amount" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="mixed">Mixed Types</SelectItem>
-                            <SelectItem value="multiple-choice">Multiple Choice</SelectItem>
-                            <SelectItem value="short-answer">Short Answers</SelectItem>
-                            <SelectItem value="essay">Paragraph / Essay</SelectItem>
+                            <SelectItem value="5">5 Items</SelectItem>
+                            <SelectItem value="10">10 Items</SelectItem>
+                            <SelectItem value="15">15 Items</SelectItem>
+                            <SelectItem value="20">20 Items</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -247,6 +249,30 @@ export default function TestModulePage() {
                     )}
                   />
                 </div>
+
+                <FormField
+                  control={form.control}
+                  name="preferredType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Question Format</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select type" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="mixed">Mixed Types</SelectItem>
+                          <SelectItem value="multiple-choice">Multiple Choice</SelectItem>
+                          <SelectItem value="short-answer">Short Answers</SelectItem>
+                          <SelectItem value="essay">Paragraph / Essay</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
                 <Button 
                   type="submit" 
@@ -335,7 +361,7 @@ export default function TestModulePage() {
               <div className="space-y-2 md:text-right">
                 <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Verification Date</h4>
                 <p className="text-sm font-bold text-primary">{formattedDate} {formattedTime}</p>
-                <p className="text-[10px] text-muted-foreground uppercase">Ref: {form.getValues().testType.substring(0,3)}-{form.getValues().subject.substring(0,3)}-999</p>
+                <p className="text-[10px] text-muted-foreground uppercase">Ref: {form.getValues().testType.substring(0,3).toUpperCase()}-{form.getValues().subject.substring(0,3).toUpperCase()}-999</p>
               </div>
             </div>
           </div>

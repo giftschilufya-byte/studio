@@ -43,7 +43,8 @@ import {
   Plus, 
   Copy, 
   Trash2,
-  FileText
+  FileText,
+  ListOrdered
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { OfficialHeader } from "@/components/official-header"
@@ -51,6 +52,7 @@ import { OfficialHeader } from "@/components/official-header"
 const formSchema = z.object({
   topic: z.string().min(2, "Topic is required"),
   bloomLevel: z.enum(['Remember', 'Understand', 'Apply', 'Analyze', 'Evaluate', 'Create']),
+  numQuestions: z.coerce.number().min(1).max(20),
 })
 
 export default function AssessmentBankPage() {
@@ -72,6 +74,7 @@ export default function AssessmentBankPage() {
     defaultValues: {
       topic: "",
       bloomLevel: "Understand",
+      numQuestions: 10,
     },
   })
 
@@ -155,6 +158,30 @@ export default function AssessmentBankPage() {
                       )}
                     />
 
+                    <FormField
+                      control={form.control}
+                      name="numQuestions"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Number of Questions</FormLabel>
+                          <Select onValueChange={(v) => field.onChange(parseInt(v))} defaultValue={field.value.toString()}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Quantity" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="5">5 Questions</SelectItem>
+                              <SelectItem value="10">10 Questions</SelectItem>
+                              <SelectItem value="15">15 Questions</SelectItem>
+                              <SelectItem value="20">20 Questions</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
                     <Button type="submit" className="w-full bg-primary" disabled={isGenerating}>
                       {isGenerating ? (
                         <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating Items...</>
@@ -192,7 +219,7 @@ export default function AssessmentBankPage() {
                   <Table className="border-collapse border">
                     <TableHeader className="bg-muted/50">
                       <TableRow>
-                        <TableHead className="w-[60px] font-black uppercase text-xs border">#</TableHead>
+                        <TableHead className="w-[60px] font-black uppercase text-xs border text-center">#</TableHead>
                         <TableHead className="w-[120px] font-black uppercase text-xs border">Type</TableHead>
                         <TableHead className="font-black uppercase text-xs border">Assessment Question & Options</TableHead>
                         <TableHead className="w-[100px] text-right font-black uppercase text-xs border">Actions</TableHead>
