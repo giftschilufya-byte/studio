@@ -51,7 +51,7 @@ import Link from "next/link"
 
 const formSchema = z.object({
   subject: z.string().min(2, "Subject is required"),
-  gradeLevel: z.string().min(1, "Grade level is required"),
+  gradeLevel: z.string().min(1, "Level is required"),
   termDuration: z.coerce.number().min(1).max(20),
   curriculumStandards: z.string().min(5, "Standards description is required"),
   referenceContent: z.string().optional(),
@@ -77,10 +77,10 @@ export default function SchemePage() {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      subject: "Mathematics",
-      gradeLevel: "Grade 8",
+      subject: "History",
+      gradeLevel: "Form 2",
       termDuration: 12,
-      curriculumStandards: "Zambian Junior Secondary School Syllabus",
+      curriculumStandards: "Zambian 3-6-6-3 Competence-Based Syllabus",
       referenceContent: "",
     },
   })
@@ -89,7 +89,7 @@ export default function SchemePage() {
     const file = e.target.files?.[0];
     if (file) {
       if (file.type !== 'text/plain') {
-        alert('Please upload a .txt file for accuracy.');
+        alert('Please upload a .txt file.');
         return;
       }
       setFileName(file.name);
@@ -126,7 +126,7 @@ export default function SchemePage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-headline font-bold text-primary">Scheme Builder</h1>
-          <p className="text-muted-foreground">Generate comprehensive pacing guides based on Ministry standards.</p>
+          <p className="text-muted-foreground">Generate pacing guides for the 3-6-6-3 structure (Grade 1-6 & Form 1-6).</p>
         </div>
         {result && (
           <div className="flex gap-2">
@@ -140,7 +140,7 @@ export default function SchemePage() {
         <Card className="border-none shadow-xl bg-white max-w-2xl mx-auto">
           <CardHeader>
             <CardTitle>Define Term Parameters</CardTitle>
-            <CardDescription>Fill in details and upload your official curriculum for maximum accuracy.</CardDescription>
+            <CardDescription>Plan your Form or Grade-level scheme using the competence-based framework.</CardDescription>
           </CardHeader>
           <CardContent>
             <Form {...form}>
@@ -153,7 +153,7 @@ export default function SchemePage() {
                       <FormItem>
                         <FormLabel>Subject</FormLabel>
                         <FormControl>
-                          <Input placeholder="e.g. Physics" {...field} />
+                          <Input placeholder="e.g. Geography" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -164,9 +164,9 @@ export default function SchemePage() {
                     name="gradeLevel"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Grade Level</FormLabel>
+                        <FormLabel>Level (Form 1-6 / Grade 1-6)</FormLabel>
                         <FormControl>
-                          <Input placeholder="e.g. Grade 10" {...field} />
+                          <Input placeholder="e.g. Form 4" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -180,7 +180,7 @@ export default function SchemePage() {
                     name="termDuration"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Term Duration (Weeks)</FormLabel>
+                        <FormLabel>Weeks</FormLabel>
                         <FormControl>
                           <Input type="number" {...field} />
                         </FormControl>
@@ -189,7 +189,7 @@ export default function SchemePage() {
                     )}
                   />
                   <FormItem>
-                    <FormLabel>Upload Curriculum Reference (.txt)</FormLabel>
+                    <FormLabel>Curriculum Reference (.txt)</FormLabel>
                     <FormControl>
                       <div className="flex flex-col gap-2">
                         {!fileName ? (
@@ -201,7 +201,7 @@ export default function SchemePage() {
                               className="cursor-pointer opacity-0 absolute inset-0 z-10"
                             />
                             <div className="flex items-center justify-center p-2 border-2 border-dashed rounded-md bg-muted/30 text-muted-foreground text-xs">
-                              <FileUp className="h-4 w-4 mr-2" /> Click to upload curriculum text
+                              <FileUp className="h-4 w-4 mr-2" /> Upload reference
                             </div>
                           </div>
                         ) : (
@@ -214,7 +214,6 @@ export default function SchemePage() {
                         )}
                       </div>
                     </FormControl>
-                    <FormDescription>AI will prioritize this content for accuracy.</FormDescription>
                   </FormItem>
                 </div>
 
@@ -223,9 +222,9 @@ export default function SchemePage() {
                   name="curriculumStandards"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Curriculum Standards / Syllabus Name</FormLabel>
+                      <FormLabel>Syllabus Detail</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g. CDC Zambian Syllabus" {...field} />
+                        <Input placeholder="e.g. Form 1 History Competence Syllabus" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -240,7 +239,7 @@ export default function SchemePage() {
                   {isGenerating ? (
                     <>
                       <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                      Analyzing Documents & Building Scheme...
+                      Designing Scheme...
                     </>
                   ) : (
                     "Generate Term Scheme"
@@ -260,16 +259,12 @@ export default function SchemePage() {
                   <p className="font-bold text-primary">{form.getValues().subject}</p>
                 </div>
                 <div className="space-y-1">
-                  <span className="text-muted-foreground uppercase text-[10px] font-bold">Grade</span>
+                  <span className="text-muted-foreground uppercase text-[10px] font-bold">Level</span>
                   <p className="font-bold text-primary">{form.getValues().gradeLevel}</p>
                 </div>
                 <div className="space-y-1">
                   <span className="text-muted-foreground uppercase text-[10px] font-bold">Duration</span>
                   <p className="font-bold text-primary">{form.getValues().termDuration} Weeks</p>
-                </div>
-                <div className="space-y-1">
-                  <span className="text-muted-foreground uppercase text-[10px] font-bold">Reference Status</span>
-                  <p className="font-bold text-primary">{fileName ? "Custom Document Used" : "Standard Library"}</p>
                 </div>
               </div>
             </CardHeader>
@@ -278,9 +273,9 @@ export default function SchemePage() {
                 <TableHeader className="bg-muted/30">
                   <TableRow>
                     <TableHead className="w-[80px] font-black text-xs uppercase text-center border">Week</TableHead>
-                    <TableHead className="w-[200px] font-black text-xs uppercase border">Topic / Theme</TableHead>
+                    <TableHead className="w-[200px] font-black text-xs uppercase border">Competence Theme</TableHead>
                     <TableHead className="font-black text-xs uppercase border">Learning Objectives</TableHead>
-                    <TableHead className="font-black text-xs uppercase border">Key Activities</TableHead>
+                    <TableHead className="font-black text-xs uppercase border">Activities</TableHead>
                     <TableHead className="w-[100px] text-right font-black text-xs uppercase border">Action</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -328,39 +323,40 @@ export default function SchemePage() {
         </div>
       )}
 
-      {/* Official Bottom Model */}
-      <div className="border-t-2 border-dashed border-muted pt-8 mt-12 print:mt-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
-          <div className="space-y-2">
-            <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Approved By</h4>
-            <div className="h-10 border-b border-primary/20 w-48 mx-auto md:mx-0"></div>
-            <p className="text-sm font-medium">Deputy Head Teacher (Academic)</p>
-          </div>
-          <div className="space-y-4">
-            <div className="flex justify-center">
-              <div className="relative w-16 h-16 flex items-center justify-center opacity-50">
-                <Image 
-                  src={moeLogo?.imageUrl || "https://picsum.photos/seed/zambia-moe/200/200"} 
-                  alt={moeLogo?.description || "Ministry of Education Logo"}
-                  width={48}
-                  height={48}
-                  data-ai-hint={moeLogo?.imageHint}
-                  className="object-contain"
-                />
+      {result && (
+        <div className="border-t-2 border-dashed border-muted pt-8 mt-12 print:mt-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
+            <div className="space-y-2">
+              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Approved By</h4>
+              <div className="h-10 border-b border-primary/20 w-48 mx-auto md:mx-0"></div>
+              <p className="text-sm font-medium">Academic Committee Head</p>
+            </div>
+            <div className="space-y-4">
+              <div className="flex justify-center">
+                <div className="relative w-16 h-16 flex items-center justify-center opacity-50">
+                  <Image 
+                    src={moeLogo?.imageUrl || "https://picsum.photos/seed/zambia-moe/200/200"} 
+                    alt={moeLogo?.description || "Ministry of Education Logo"}
+                    width={48}
+                    height={48}
+                    data-ai-hint={moeLogo?.imageHint}
+                    className="object-contain"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">Ministry of Education</p>
+                <p className="text-xs font-medium text-muted-foreground">3-6-6-3 Structure Certified</p>
               </div>
             </div>
-            <div className="space-y-1">
-              <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">Ministry of Education</p>
-              <p className="text-xs font-medium text-muted-foreground">Republic of Zambia</p>
+            <div className="space-y-2 md:text-right">
+              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Authenticity</h4>
+              <p className="text-sm font-bold text-primary">SCHEME ID: ZAM-3663-CDC</p>
+              <p className="text-[10px] text-muted-foreground">Generated: {formattedDate} {formattedTime}</p>
             </div>
           </div>
-          <div className="space-y-2 md:text-right">
-            <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Document Authenticity</h4>
-            <p className="text-sm font-bold text-primary">SCHEME ID: CDC-2023-V1</p>
-            <p className="text-[10px] text-muted-foreground">Generated at: {formattedDate} {formattedTime}</p>
-          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

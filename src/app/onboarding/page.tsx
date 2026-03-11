@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -34,8 +33,8 @@ const onboardingSchema = z.object({
   firstName: z.string().min(2, 'First name is required'),
   lastName: z.string().min(2, 'Last name is required'),
   schoolName: z.string().min(2, 'School name is required'),
-  gradeLevels: z.string().describe('e.g., Grade 8, Grade 9'),
-  subjects: z.string().describe('e.g., Mathematics, Physics'),
+  gradeLevels: z.string().describe('e.g., Grade 6, Form 2, Form 4'),
+  subjects: z.string().describe('e.g., Mathematics, History, Biology'),
 });
 
 export default function OnboardingPage() {
@@ -65,14 +64,12 @@ export default function OnboardingPage() {
     setIsLoading(true);
 
     try {
-      // Update the base User profile with names
       await setDoc(doc(firestore, 'users', user.uid), {
         firstName: values.firstName,
         lastName: values.lastName,
         updatedAt: serverTimestamp(),
       }, { merge: true });
 
-      // Create the Teacher Profile
       await setDoc(doc(firestore, 'teacherProfiles', user.uid), {
         userId: user.uid,
         schoolName: values.schoolName,
@@ -83,7 +80,7 @@ export default function OnboardingPage() {
 
       toast({
         title: 'Profile Completed',
-        description: 'Welcome to EDUGEN! Your teacher profile is ready.',
+        description: 'Welcome to EDUGEN! Your profile is updated for the 3-6-6-3 structure.',
       });
 
       router.push('/');
@@ -113,7 +110,7 @@ export default function OnboardingPage() {
       <Card className="w-full max-w-2xl border-none shadow-xl">
         <CardHeader>
           <CardTitle className="text-2xl font-headline font-bold">Complete Your Profile</CardTitle>
-          <CardDescription>Tell us more about your teaching context to personalize your experience.</CardDescription>
+          <CardDescription>Update your teaching context for the new 3-6-6-3 competence-based curriculum.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -156,7 +153,6 @@ export default function OnboardingPage() {
                     <FormControl>
                       <Input {...field} />
                     </FormControl>
-                    <FormDescription>The official name of your educational institution.</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -168,9 +164,9 @@ export default function OnboardingPage() {
                   name="gradeLevels"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Grade Levels</FormLabel>
+                      <FormLabel>Levels (e.g., Grade 6, Form 2)</FormLabel>
                       <FormControl>
-                        <Input placeholder="Grade 8, Grade 9" {...field} />
+                        <Input placeholder="Grade 6, Form 2, Form 3" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -183,7 +179,7 @@ export default function OnboardingPage() {
                     <FormItem>
                       <FormLabel>Subjects</FormLabel>
                       <FormControl>
-                        <Input placeholder="Mathematics, Physics" {...field} />
+                        <Input placeholder="History, Geography, Biology" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

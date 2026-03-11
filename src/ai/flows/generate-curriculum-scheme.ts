@@ -1,34 +1,30 @@
 'use server';
 /**
- * @fileOverview A Genkit flow for generating a comprehensive term-long scheme of work.
- *
- * - generateCurriculumScheme - A function that handles the scheme of work generation process.
- * - GenerateCurriculumSchemeInput - The input type for the generateCurriculumScheme function.
- * - GenerateCurriculumSchemeOutput - The return type for the generateCurriculumScheme function.
+ * @fileOverview A Genkit flow for generating a comprehensive term-long scheme of work for the Zambian 3-6-6-3 system.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const GenerateCurriculumSchemeInputSchema = z.object({
-  subject: z.string().describe('The subject for which to generate the scheme of work (e.g., "Mathematics", "History").'),
-  gradeLevel: z.string().describe('The grade level or age group for the curriculum (e.g., "Grade 7", "Year 10", "Kindergarten").'),
-  termDuration: z.number().int().positive().describe('The duration of the term in weeks (e.g., 10, 12).'),
-  curriculumStandards: z.string().describe('Specific curriculum standards or syllabus name to follow.'),
-  referenceContent: z.string().optional().describe('The extracted text content from an uploaded curriculum document to be used as the primary reference.'),
+  subject: z.string().describe('The subject (e.g., "History", "Civics", "Biology").'),
+  gradeLevel: z.string().describe('The level (e.g., "Grade 5", "Form 1", "Form 4").'),
+  termDuration: z.number().int().positive().describe('Duration in weeks.'),
+  curriculumStandards: z.string().describe('Specific standards or syllabus name.'),
+  referenceContent: z.string().optional().describe('Extracted text from an uploaded document.'),
 });
 export type GenerateCurriculumSchemeInput = z.infer<typeof GenerateCurriculumSchemeInputSchema>;
 
 const WeeklyPlanSchema = z.object({
-  week: z.number().int().positive().describe('The week number within the term.'),
-  topic: z.string().describe('The main topic or theme for this week.'),
-  learningObjectives: z.array(z.string()).describe('A list of specific learning objectives for the week.'),
-  pacingNotes: z.string().describe('Notes on suggested pacing, time allocation, or differentiation strategies for the week.'),
-  keyActivities: z.array(z.string()).describe('Examples of key activities, lessons, or content to cover for the week.'),
+  week: z.number().int().positive().describe('Week number.'),
+  topic: z.string().describe('Main theme for this week.'),
+  learningObjectives: z.array(z.string()).describe('Competence-based learning objectives.'),
+  pacingNotes: z.string().describe('Notes on suggested pacing or differentiation.'),
+  keyActivities: z.array(z.string()).describe('Key activities or content to cover.'),
 });
 
 const GenerateCurriculumSchemeOutputSchema = z.object({
-  schemeOfWork: z.array(WeeklyPlanSchema).describe('An array representing the comprehensive term-long scheme of work, broken down by week.'),
+  schemeOfWork: z.array(WeeklyPlanSchema).describe('The term-long scheme of work.'),
 });
 export type GenerateCurriculumSchemeOutput = z.infer<typeof GenerateCurriculumSchemeOutputSchema>;
 
@@ -40,23 +36,28 @@ const prompt = ai.definePrompt({
   name: 'generateCurriculumSchemePrompt',
   input: {schema: GenerateCurriculumSchemeInputSchema},
   output: {schema: GenerateCurriculumSchemeOutputSchema},
-  prompt: `You are an expert curriculum designer. Your task is to create a detailed, term-long scheme of work for a given subject and grade level.
+  prompt: `You are an expert curriculum designer for the Republic of Zambia's Ministry of Education.
 
-CRITICAL INSTRUCTION:
+SYSTEM CONTEXT:
+- STRUCTURE: 3-6-6-3 system.
+- LEVELS: Grade 1-6 (Primary), Form 1-6 (Secondary).
+- PEDAGOGY: Shift to Competence-Based Learning.
+- LANGUAGE: English for all levels.
+- SUBJECTS: Social Studies is split into History, Geography, and Civics. Science 5124 is abolished in favor of specialized sciences.
+
 {{#if referenceContent}}
-A reference document (Uploaded Curriculum) has been provided. You MUST prioritize the content, sequencing, and specific learning objectives found in this reference document over any general knowledge.
-Reference Content:
+REFERENCE DOCUMENT:
 {{{referenceContent}}}
 {{/if}}
 
-Adhere to these standards: {{{curriculumStandards}}}
+Adhere to: {{{curriculumStandards}}}
 
 Inputs:
 Subject: {{{subject}}}
-Grade Level: {{{gradeLevel}}}
+Level: {{{gradeLevel}}}
 Term Duration (weeks): {{{termDuration}}}
 
-The scheme of work should be broken down week-by-week, outlining topics, specific learning objectives, pacing notes, and key activities for each week. Ensure the content is structured and paced appropriately for the specified term duration and grade level. Generate a comprehensive scheme for the entire term.`,
+Generate a comprehensive week-by-week scheme of work that prioritizes competence-based objectives and logical sequencing according to the 3-6-6-3 structure.`,
 });
 
 const generateCurriculumSchemeFlow = ai.defineFlow(

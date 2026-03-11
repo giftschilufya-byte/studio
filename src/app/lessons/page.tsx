@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -54,13 +53,12 @@ import {
   StickyNote
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { OfficialHeader } from "@/components/official-header"
 import { PlaceHolderImages } from "@/lib/placeholder-images"
 
 const lessonSchema = z.object({
   topic: z.string().min(2, "Topic is required"),
-  gradeLevel: z.string().min(1, "Grade is required"),
+  gradeLevel: z.string().min(1, "Level is required"),
   subject: z.string().min(1, "Subject is required"),
   durationMinutes: z.coerce.number().min(40).max(60),
   templateType: z.enum(['direct instruction', 'inquiry', 'lab', 'discussion']),
@@ -87,10 +85,10 @@ export default function LessonPlannerPage() {
     resolver: zodResolver(lessonSchema),
     defaultValues: {
       topic: searchParams.get('topic') || "",
-      gradeLevel: searchParams.get('gradeLevel') || "Grade 8",
-      subject: searchParams.get('subject') || "Mathematics",
+      gradeLevel: searchParams.get('gradeLevel') || "Form 2",
+      subject: searchParams.get('subject') || "History",
       durationMinutes: 45,
-      templateType: "direct instruction",
+      templateType: "inquiry",
       previousKnowledge: "",
     },
   })
@@ -114,7 +112,7 @@ export default function LessonPlannerPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-headline font-bold text-primary">Dynamic Lesson Planner</h1>
-          <p className="text-muted-foreground">High-fidelity 40-60 min plans tailored to your classroom needs.</p>
+          <p className="text-muted-foreground">Competence-based 40-60 min plans aligned with the 3-6-6-3 structure.</p>
         </div>
         {lesson && (
           <div className="flex gap-2">
@@ -142,7 +140,7 @@ export default function LessonPlannerPage() {
                       <FormItem>
                         <FormLabel>Topic</FormLabel>
                         <FormControl>
-                          <Input placeholder="e.g. Newton's Second Law" {...field} />
+                          <Input placeholder="e.g. Causes of WWI" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -157,7 +155,7 @@ export default function LessonPlannerPage() {
                         <FormItem>
                           <FormLabel>Subject</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input placeholder="History" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -168,9 +166,9 @@ export default function LessonPlannerPage() {
                       name="gradeLevel"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Grade</FormLabel>
+                          <FormLabel>Level (Form 1-6)</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input placeholder="Form 2" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -231,10 +229,10 @@ export default function LessonPlannerPage() {
                     name="previousKnowledge"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Prerequisites (Optional)</FormLabel>
+                        <FormLabel>Competence Prerequisites</FormLabel>
                         <FormControl>
                           <Textarea 
-                            placeholder="What should students know?" 
+                            placeholder="What competencies should students have?" 
                             className="resize-none text-xs"
                             {...field} 
                           />
@@ -266,7 +264,7 @@ export default function LessonPlannerPage() {
             <div className="h-full min-h-[400px] border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-8 text-center text-muted-foreground bg-white/50">
               <Zap className="h-12 w-12 mb-4 opacity-20" />
               <h3 className="text-xl font-headline font-semibold">Ready to Generate</h3>
-              <p className="max-w-xs mt-2">Fill in the context on the left to see your AI-powered lesson plan appear here.</p>
+              <p className="max-w-xs mt-2">Specify the level and topic to see your competence-based lesson plan.</p>
             </div>
           ) : (
             <div className="space-y-6 animate-in fade-in zoom-in-95 duration-500">
@@ -282,17 +280,13 @@ export default function LessonPlannerPage() {
                     </div>
                   </div>
                   <CardTitle className="text-3xl font-headline font-black uppercase">{lesson.lessonTitle}</CardTitle>
-                  <CardDescription className="text-white/80 font-medium">
-                    {lesson.subject} | {lesson.gradeLevel} | {lesson.lessonTitle}
-                  </CardDescription>
                 </CardHeader>
                 
                 <CardContent className="p-0">
                   <div className="p-6 space-y-8">
-                    {/* Rows & Columns Section: Objectives & Materials */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-3">
-                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary border-l-4 border-primary pl-3">Learning Objectives</h3>
+                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary border-l-4 border-primary pl-3">Competence Objectives</h3>
                         <div className="bg-muted/30 rounded-lg border p-4">
                           <ul className="space-y-3">
                             {lesson.learningObjectives.map((obj, i) => (
@@ -318,16 +312,15 @@ export default function LessonPlannerPage() {
                       </div>
                     </div>
 
-                    {/* Detailed Sequence Table (Rows & Columns) */}
                     <div className="space-y-3">
-                      <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary border-l-4 border-primary pl-3">Lesson Sequence / Activities</h3>
+                      <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary border-l-4 border-primary pl-3">Lesson Sequence</h3>
                       <div className="rounded-lg border overflow-hidden">
                         <Table className="border-collapse border">
                           <TableHeader className="bg-muted/50">
                             <TableRow>
                               <TableHead className="w-[100px] font-black uppercase text-[10px] border">Timing</TableHead>
                               <TableHead className="w-[180px] font-black uppercase text-[10px] border">Section</TableHead>
-                              <TableHead className="font-black uppercase text-[10px] border">Description of Activities</TableHead>
+                              <TableHead className="font-black uppercase text-[10px] border">Activities & Tasks</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
@@ -352,11 +345,10 @@ export default function LessonPlannerPage() {
                       </div>
                     </div>
 
-                    {/* Support & Homework (Rows & Columns) */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="p-4 rounded-xl bg-accent/5 border border-accent/20 space-y-3">
                         <h4 className="text-[10px] font-black uppercase tracking-widest text-accent flex items-center gap-2">
-                          <AlertCircle className="h-3 w-3" /> Differentiation Strategies
+                          <AlertCircle className="h-3 w-3" /> Differentiation
                         </h4>
                         <ul className="space-y-2 text-sm">
                           {lesson.differentiationStrategies.map((strat, i) => (
@@ -368,26 +360,21 @@ export default function LessonPlannerPage() {
                         </ul>
                       </div>
                       <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 space-y-3">
-                        <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Homework Assignment</h4>
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Homework</h4>
                         <p className="text-sm italic text-muted-foreground leading-relaxed">
                           {lesson.homeworkAssignment}
                         </p>
                       </div>
                     </div>
 
-                    {/* Free-form Lesson Notes (Not in columns/rows) */}
                     <div className="pt-6 border-t">
                       <div className="flex items-center gap-2 mb-4">
                         <StickyNote className="h-5 w-5 text-primary" />
                         <h3 className="text-lg font-headline font-bold">Teacher's Lesson Notes</h3>
                       </div>
                       <div className="bg-amber-50/50 rounded-xl p-6 border border-amber-200/50 shadow-inner">
-                        <div className="prose prose-sm max-w-none text-muted-foreground space-y-4">
-                          <p className="font-medium text-amber-900/80">Preparation Checklist & Reflections:</p>
-                          <p>• Ensure all student tablets are charged before the Exposition phase.</p>
-                          <p>• Monitor group 3 closely during Practice as they struggled with {lesson.topic} last week.</p>
-                          <p>• Prepare the physical demonstration materials listed in the materials section 10 minutes prior to class.</p>
-                          <p>• Note for future: Consider extending the Starter activity if engagement is high, reducing exposition time accordingly.</p>
+                        <div className="prose prose-sm max-w-none text-muted-foreground space-y-4 text-xs italic">
+                          <p>Record your personal observations and adjustments for this Form-level competence-based session here...</p>
                         </div>
                       </div>
                     </div>
@@ -399,7 +386,6 @@ export default function LessonPlannerPage() {
         </div>
       </div>
 
-      {/* Official Bottom Model */}
       {lesson && (
         <div className="border-t-2 border-dashed border-muted pt-8 mt-12 print:mt-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
@@ -428,7 +414,7 @@ export default function LessonPlannerPage() {
             </div>
             <div className="space-y-2 md:text-right">
               <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Audit Log</h4>
-              <p className="text-sm font-bold text-primary">LP ID: LP-{lesson.lessonTitle.substring(0, 3).toUpperCase()}-2023</p>
+              <p className="text-sm font-bold text-primary">LP ID: LP-{lesson.lessonTitle.substring(0, 3).toUpperCase()}-3663</p>
               <p className="text-[10px] text-muted-foreground">Verified: {formattedDate} {formattedTime}</p>
             </div>
           </div>
