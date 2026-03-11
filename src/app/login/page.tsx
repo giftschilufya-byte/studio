@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -9,8 +10,8 @@ import {
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword 
 } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { useFirebase } from '@/firebase';
+import { doc, serverTimestamp } from 'firebase/firestore';
+import { useFirebase, setDocumentNonBlocking } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -93,7 +94,7 @@ export default function LoginPage() {
       const newUser = userCredential.user;
 
       // Initialize the core User document with the selected role and default access points
-      await setDoc(doc(firestore, 'users', newUser.uid), {
+      setDocumentNonBlocking(doc(firestore, 'users', newUser.uid), {
         id: newUser.uid,
         email: values.email,
         role: values.role || 'teacher',
@@ -101,7 +102,7 @@ export default function LoginPage() {
         accessPoints: values.role === 'admin' ? 999 : 50, // Admins get more, teachers get initial 50
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-      });
+      }, { merge: true });
 
       router.push('/onboarding');
     } catch (error: any) {

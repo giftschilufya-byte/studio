@@ -39,7 +39,7 @@ import {
   Edit2,
   Save,
   X,
-  ImageIcon,
+  Image as ImageIcon,
   Eye,
   CheckCircle2,
   FileUp
@@ -141,17 +141,13 @@ export default function ProfilePage() {
     setIsSaving(true);
 
     try {
-      // 1. Update Core User Record
       setDocumentNonBlocking(doc(firestore, 'users', user.uid), {
         firstName: values.firstName,
         lastName: values.lastName,
         updatedAt: serverTimestamp(),
       }, { merge: true });
 
-      // 2. Update Role-Specific Profile
       if (isTeacher) {
-        // Use setDocumentNonBlocking with merge:true instead of updateDocumentNonBlocking
-        // This ensures the operation succeeds even if the profile doc was never created
         setDocumentNonBlocking(doc(firestore, 'teacherProfiles', user.uid), {
           id: user.uid,
           userId: user.uid,
@@ -169,7 +165,6 @@ export default function ProfilePage() {
       });
       setIsEditing(false);
     } catch (error: any) {
-      // Central error emitter will handle standard permissions, this catch handles logic errors
       toast({
         variant: 'destructive',
         title: 'Update Failed',

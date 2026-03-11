@@ -185,6 +185,64 @@
         "adminLevel",
         "onboardedAt"
       ]
+    },
+    "Scheme": {
+      "title": "Scheme",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "gradeLevel": { "type": "string" },
+        "termDuration": { "type": "number" },
+        "curriculumStandards": { "type": "string" },
+        "schemeOfWork": { "type": "array", "items": { "type": "object" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subject", "gradeLevel", "schemeOfWork"]
+    },
+    "LessonPlan": {
+      "title": "LessonPlan",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "topic": { "type": "string" },
+        "subject": { "type": "string" },
+        "gradeLevel": { "type": "string" },
+        "content": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "topic", "subject", "content"]
+    },
+    "AssessmentBank": {
+      "title": "AssessmentBank",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "topic": { "type": "string" },
+        "bloomLevel": { "type": "string" },
+        "items": { "type": "array", "items": { "type": "object" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "topic", "items"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "date": { "type": "string" },
+        "topic": { "type": "string" },
+        "class": { "type": "string" },
+        "status": { "type": "string" },
+        "attendance": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "date", "topic", "status"]
     }
   },
   "auth": {
@@ -202,11 +260,11 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores core user information and authentication linkage. The document ID is the Firebase Authentication UID. This document is the source of truth for a user's role ('teacher' or 'admin') and active status (`isActive`).",
+          "description": "Stores core user information and authentication linkage.",
           "params": [
             {
               "name": "userId",
-              "description": "The unique identifier for the user, corresponding to the Firebase Authentication UID."
+              "description": "The unique identifier for the user."
             }
           ]
         }
@@ -234,11 +292,11 @@
           "schema": {
             "$ref": "#/backend/entities/TeacherProfile"
           },
-          "description": "Stores specific profile details for teachers. The document ID is the Firebase Authentication UID, creating a 1:1 relationship with the /users/{userId} document. Includes a 'userId' field for explicit linkage.",
+          "description": "Stores specific profile details for teachers.",
           "params": [
             {
               "name": "userId",
-              "description": "The unique identifier for the teacher, corresponding to the Firebase Authentication UID."
+              "description": "The unique identifier for the teacher."
             }
           ]
         }
@@ -250,16 +308,48 @@
           "schema": {
             "$ref": "#/backend/entities/AdminProfile"
           },
-          "description": "Stores specific profile details and administrative permissions for administrators. The document ID is the Firebase Authentication UID, creating a 1:1 relationship with the /users/{userId} document. Includes a 'userId' field for explicit linkage and 'adminLevel' for fine-grained permissions.",
+          "description": "Stores specific profile details for administrators.",
           "params": [
             {
               "name": "userId",
-              "description": "The unique identifier for the administrator, corresponding to the Firebase Authentication UID."
+              "description": "The unique identifier for the administrator."
             }
           ]
         }
+      },
+      {
+        "path": "/schemes/{schemeId}",
+        "definition": {
+          "entityName": "Scheme",
+          "schema": { "$ref": "#/backend/entities/Scheme" },
+          "description": "Teacher generated curriculum schemes."
+        }
+      },
+      {
+        "path": "/lessonPlans/{planId}",
+        "definition": {
+          "entityName": "LessonPlan",
+          "schema": { "$ref": "#/backend/entities/LessonPlan" },
+          "description": "Teacher generated detailed lesson plans."
+        }
+      },
+      {
+        "path": "/assessmentBanks/{bankId}",
+        "definition": {
+          "entityName": "AssessmentBank",
+          "schema": { "$ref": "#/backend/entities/AssessmentBank" },
+          "description": "Teacher generated assessment item banks."
+        }
+      },
+      {
+        "path": "/activityLogs/{logId}",
+        "definition": {
+          "entityName": "ActivityLog",
+          "schema": { "$ref": "#/backend/entities/ActivityLog" },
+          "description": "Records of classroom activity and lesson adjustments."
+        }
       }
     ],
-    "reasoning": "The structure maintains strict role segregation while adding a payment verification queue. Payment requests are top-level for easy administrative monitoring via query-aware security policies."
+    "reasoning": "The expanded structure supports the core AI features while maintaining role-based access. Academic assets are stored separately for easy retrieval and audit."
   }
 }

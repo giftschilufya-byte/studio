@@ -6,8 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
+import { doc, serverTimestamp } from 'firebase/firestore';
+import { useFirebase, useDoc, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -112,8 +112,7 @@ export default function OnboardingPage() {
 
     try {
       // 1. Update Core User Record
-      // Using merge: true to ensure we don't overwrite role or accessPoints
-      await setDoc(doc(firestore, 'users', user.uid), {
+      setDocumentNonBlocking(doc(firestore, 'users', user.uid), {
         id: user.uid,
         firstName: values.firstName,
         lastName: values.lastName,
@@ -122,7 +121,7 @@ export default function OnboardingPage() {
 
       // 2. Initialize Role Profile
       if (userData.role === 'admin') {
-        await setDoc(doc(firestore, 'adminProfiles', user.uid), {
+        setDocumentNonBlocking(doc(firestore, 'adminProfiles', user.uid), {
           id: user.uid,
           userId: user.uid,
           adminLevel: values.adminLevel || 'support',
@@ -130,7 +129,7 @@ export default function OnboardingPage() {
           lastActivityAt: serverTimestamp(),
         }, { merge: true });
       } else {
-        await setDoc(doc(firestore, 'teacherProfiles', user.uid), {
+        setDocumentNonBlocking(doc(firestore, 'teacherProfiles', user.uid), {
           id: user.uid,
           userId: user.uid,
           schoolName: values.schoolName || 'NOT SPECIFIED',
@@ -265,11 +264,11 @@ export default function OnboardingPage() {
                   <div className="space-y-3">
                     <FormLabel>Professional Qualifications (Mandatory for Teachers)</FormLabel>
                     <div className="relative group">
-                      <Input 
+                      <input 
                         type="file" 
                         accept="image/*" 
                         onChange={handleFileChange}
-                        className="cursor-pointer opacity-0 absolute inset-0 z-10 h-full"
+                        className="cursor-pointer opacity-0 absolute inset-0 z-10 h-full w-full"
                       />
                       <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-lg bg-muted/30 text-muted-foreground transition-all hover:bg-muted/50 hover:border-primary/50">
                         {qualificationBase64 ? (
