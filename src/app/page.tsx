@@ -9,7 +9,6 @@ import {
   Zap, 
   ArrowRight, 
   CheckCircle2, 
-  AlertCircle,
   FileText,
   BarChart3,
   ClipboardList,
@@ -17,7 +16,10 @@ import {
   Coins,
   ShieldCheck,
   Users,
-  Activity
+  Activity,
+  Award,
+  GraduationCap,
+  Sparkles
 } from "lucide-react";
 import Link from "next/link";
 import { OfficialHeader } from "@/components/official-header";
@@ -44,7 +46,6 @@ export default function DashboardPage() {
 
   const { data: userData, isLoading: profileLoading } = useDoc(userDocRef);
 
-  // Gate the users collection query so only admins attempt to list all users
   const usersQuery = useMemoFirebase(() => {
     if (!firestore || userData?.role !== 'admin') return null;
     return collection(firestore, 'users');
@@ -55,157 +56,171 @@ export default function DashboardPage() {
   if (isUserLoading || profileLoading || (userData?.role === 'admin' && usersLoading)) {
     return (
       <div className="flex h-screen items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
       </div>
     );
   }
 
   const isAdmin = userData?.role === 'admin';
-  const displayName = userData?.firstName ? `${isAdmin ? 'Admin' : 'Teacher'} ${userData.firstName}` : "User";
+  const displayName = userData?.firstName ? userData.firstName : "User";
 
   return (
-    <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
+    <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-10">
       <OfficialHeader />
       
-      <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-4xl font-headline font-bold text-primary">Welcome back, {displayName}</h1>
-          <p className="text-muted-foreground mt-2">
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <Badge className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 transition-colors">
+              {isAdmin ? "ADMINISTRATIVE ACCESS" : "CERTIFIED EDUCATOR"}
+            </Badge>
+            <span className="text-xs font-black text-muted-foreground uppercase tracking-widest flex items-center gap-1">
+              <Sparkles className="h-3 w-3 text-accent" /> Professional Workspace
+            </span>
+          </div>
+          <h1 className="text-5xl font-headline font-black text-foreground tracking-tighter">
+            E-Salamu, {displayName}
+          </h1>
+          <p className="text-muted-foreground text-lg">
             {isAdmin 
-              ? "Overseeing the EDUGEN ecosystem and resource allocation." 
-              : "Initialize your teaching workspace for the new term."}
+              ? "Overseeing the republic's digital education infrastructure." 
+              : "Manage your teaching load and AI-powered curriculum aids."}
           </p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex items-center gap-4">
           {!isAdmin && (
-            <div className="flex items-center gap-2 bg-accent/10 px-4 py-2 rounded-full border border-accent/20">
-              <Coins className="h-5 w-5 text-accent" />
-              <span className="font-black text-accent">{userData?.accessPoints || 0} Days Left</span>
+            <div className="relative group">
+              <div className="absolute -inset-1 bg-gradient-to-r from-accent to-orange-600 rounded-full blur opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200"></div>
+              <div className="relative flex items-center gap-3 bg-white px-6 py-3 rounded-full border border-accent/20 shadow-lg">
+                <Coins className="h-6 w-6 text-accent" />
+                <div className="flex flex-col">
+                  <span className="text-xs font-black text-muted-foreground uppercase tracking-tight">Access Balance</span>
+                  <span className="font-black text-xl text-accent leading-none">{userData?.accessPoints || 0} Days</span>
+                </div>
+              </div>
             </div>
           )}
-          <Button variant="outline" size="sm">Export Status Report</Button>
+          <Button className="h-14 px-8 bg-primary shadow-xl shadow-primary/20 font-black uppercase tracking-widest text-xs gap-3">
+            <Activity className="h-5 w-5" /> Analytics
+          </Button>
         </div>
       </header>
 
-      {/* Overview Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="border-none shadow-md bg-white">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-              {isAdmin ? "Total System Users" : "Access Level"}
-            </CardTitle>
-            {isAdmin ? <Users className="h-4 w-4 text-primary" /> : <ShieldCheck className="h-4 w-4 text-primary" />}
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold capitalize">
-              {isAdmin ? (allUsers?.length || 0) : (userData?.role || 'Basic')}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {isAdmin ? "Registered accounts" : "Current system privileges"}
-            </p>
-            <div className="mt-4">
-              <Progress value={100} className="h-2" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-none shadow-md bg-white">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-              {isAdmin ? "Active Subscriptions" : "Access Remaining"}
-            </CardTitle>
-            <Coins className="h-4 w-4 text-accent" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {isAdmin 
-                ? (allUsers?.filter(u => (u.accessPoints || 0) > 0).length || 0) 
-                : `${userData?.accessPoints || 0} Days`}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {isAdmin ? "Users with remaining time" : "Time remaining until lock"}
-            </p>
-            <div className="mt-4">
-              <Progress value={isAdmin ? 100 : Math.min(100, ((userData?.accessPoints || 0) / 30) * 100)} className="h-2 bg-accent/20" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-none shadow-md bg-white">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">System Status</CardTitle>
-            <Activity className="h-4 w-4 text-green-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">Optimal</div>
-            <p className="text-xs text-muted-foreground mt-1">All services functional</p>
-            <div className="mt-4">
-              <Progress value={100} className="h-2" />
-            </div>
-          </CardContent>
-        </Card>
+      {/* Metrics Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        {[
+          { 
+            label: isAdmin ? "Active Users" : "Professional Role", 
+            value: isAdmin ? (allUsers?.length || 0) : (userData?.role || 'Basic'),
+            sub: isAdmin ? "Registered Staff" : "Ministry Certification",
+            icon: isAdmin ? Users : GraduationCap,
+            color: "text-primary",
+            bg: "bg-primary/5"
+          },
+          { 
+            label: isAdmin ? "System Health" : "Account Status", 
+            value: isAdmin ? "Optimal" : (userData?.isActive ? "Active" : "Restricted"),
+            sub: isAdmin ? "All nodes operational" : "Full privilege access",
+            icon: isAdmin ? Activity : ShieldCheck,
+            color: "text-accent",
+            bg: "bg-accent/5"
+          },
+          { 
+            label: isAdmin ? "Avg Usage" : "Completion Score", 
+            value: isAdmin ? "84%" : "0%",
+            sub: isAdmin ? "Daily active teachers" : "Term material readiness",
+            icon: isAdmin ? BarChart3 : Award,
+            color: "text-green-600",
+            bg: "bg-green-50"
+          }
+        ].map((metric, i) => (
+          <Card key={i} className="border-none shadow-xl bg-white edu-card-hover overflow-hidden">
+            <CardContent className="p-8">
+              <div className="flex items-start justify-between">
+                <div className="space-y-2">
+                  <p className="text-xs font-black text-muted-foreground uppercase tracking-[0.2em]">{metric.label}</p>
+                  <div className="text-4xl font-headline font-black text-foreground capitalize">{metric.value}</div>
+                  <p className="text-sm font-medium text-muted-foreground/70">{metric.sub}</p>
+                </div>
+                <div className={`p-4 rounded-2xl ${metric.bg}`}>
+                  <metric.icon className={`h-8 w-8 ${metric.color}`} />
+                </div>
+              </div>
+              <div className="mt-8">
+                <Progress value={100} className="h-2 bg-muted" />
+              </div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       {isAdmin ? (
         /* Administrator Dashboard View */
-        <section className="space-y-4">
-          <h2 className="text-2xl font-headline font-semibold flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-primary" />
-            System Monitoring & Administration
-          </h2>
+        <section className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-3xl font-headline font-black flex items-center gap-3">
+              <ShieldCheck className="h-8 w-8 text-primary" />
+              Infrastructure Control
+            </h2>
+            <Button variant="outline" className="font-bold">View System Logs</Button>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <Card className="border-none shadow-md">
-              <CardHeader>
-                <CardTitle>Administration Quick Actions</CardTitle>
-                <CardDescription>Direct access to critical system management modules.</CardDescription>
+            <Card className="border-none shadow-2xl bg-white overflow-hidden group">
+              <CardHeader className="bg-primary text-white p-8">
+                <CardTitle className="text-2xl">Administrative Modules</CardTitle>
+                <CardDescription className="text-white/70">Secure access to platform governance and resource oversight.</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <Button className="w-full justify-start gap-3 h-14" asChild>
+              <CardContent className="p-8 space-y-4">
+                <Button className="w-full justify-start gap-4 h-20 text-lg edu-card-hover group" asChild>
                   <Link href="/admin">
-                    <Users className="h-5 w-5" />
+                    <div className="p-3 bg-white/10 rounded-xl">
+                      <Users className="h-6 w-6" />
+                    </div>
                     <div className="text-left">
-                      <div className="font-bold">Subscription & Access Management</div>
-                      <div className="text-xs opacity-70">Manage user days and points</div>
+                      <div className="font-black uppercase tracking-tight">Access & Subscriptions</div>
+                      <div className="text-xs opacity-70 font-medium">Manage teacher accounts and credits</div>
                     </div>
                   </Link>
                 </Button>
-                <Button variant="outline" className="w-full justify-start gap-3 h-14" asChild>
+                <Button variant="outline" className="w-full justify-start gap-4 h-20 text-lg edu-card-hover border-2" asChild>
                   <Link href="/admin">
-                    <Activity className="h-5 w-5" />
+                    <div className="p-3 bg-muted rounded-xl">
+                      <Activity className="h-6 w-6" />
+                    </div>
                     <div className="text-left">
-                      <div className="font-bold">Audit Logs & Security</div>
-                      <div className="text-xs opacity-70">Monitor system-wide activity</div>
+                      <div className="font-black uppercase tracking-tight">System Forensics</div>
+                      <div className="text-xs opacity-70 font-medium">Audit logs and performance monitoring</div>
                     </div>
                   </Link>
                 </Button>
               </CardContent>
             </Card>
 
-            <Card className="border-none shadow-md overflow-hidden">
-              <CardHeader className="bg-muted/10 border-b">
-                <CardTitle className="text-sm uppercase font-black">Global Access Summary</CardTitle>
+            <Card className="border-none shadow-2xl bg-white overflow-hidden">
+              <CardHeader className="bg-muted/30 border-b p-8">
+                <CardTitle className="text-xs uppercase font-black tracking-widest text-muted-foreground">Global Census Summary</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>User Category</TableHead>
-                      <TableHead className="text-right">Count</TableHead>
-                    </TableRow>
-                  </TableHeader>
                   <TableBody>
-                    <TableRow>
-                      <TableCell className="font-medium">Total Administrators</TableCell>
-                      <TableCell className="text-right">{allUsers?.filter(u => u.role === 'admin').length || 0}</TableCell>
-                    </TableRow>
-                    <TableRow>
-                      <TableCell className="font-medium">Total Teachers</TableCell>
-                      <TableCell className="text-right">{allUsers?.filter(u => u.role === 'teacher').length || 0}</TableCell>
-                    </TableRow>
-                    <TableRow>
-                      <TableCell className="font-medium">Active Subscriptions</TableCell>
-                      <TableCell className="text-right">{allUsers?.filter(u => (u.accessPoints || 0) > 0).length || 0}</TableCell>
-                    </TableRow>
+                    {[
+                      { label: "Ministry Administrators", count: allUsers?.filter(u => u.role === 'admin').length || 0, icon: ShieldCheck },
+                      { label: "Active Educators", count: allUsers?.filter(u => u.role === 'teacher').length || 0, icon: GraduationCap },
+                      { label: "Valid Subscriptions", count: allUsers?.filter(u => (u.accessPoints || 0) > 0).length || 0, icon: Coins },
+                      { label: "Pending Verifications", count: 0, icon: ClipboardList },
+                    ].map((row, i) => (
+                      <TableRow key={i} className="hover:bg-muted/10 transition-colors h-16">
+                        <TableCell className="pl-8">
+                          <div className="flex items-center gap-3">
+                            <row.icon className="h-5 w-5 text-primary/50" />
+                            <span className="font-bold text-base">{row.label}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right pr-8">
+                          <Badge className="bg-primary/5 text-primary text-base px-4 py-1 border-none font-black">{row.count}</Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
                   </TableBody>
                 </Table>
               </CardContent>
@@ -214,61 +229,63 @@ export default function DashboardPage() {
         </section>
       ) : (
         /* Teacher Dashboard View */
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <section className="space-y-4">
-            <h2 className="text-2xl font-headline font-semibold flex items-center gap-2">
-              <Zap className="h-5 w-5 text-primary" />
-              Teachers Dashboard
-            </h2>
-            <div className="grid gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+          <section className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-3xl font-headline font-black flex items-center gap-3">
+                <Zap className="h-8 w-8 text-primary" />
+                Teaching Modules
+              </h2>
+            </div>
+            <div className="grid gap-6">
               {[
                 { 
-                  title: "Curriculum Scheme", 
-                  desc: "Plan your entire term syllabus with AI alignment to standards.", 
+                  title: "Scheme Builder", 
+                  desc: "Comprehensive term-long pacing and objectives.", 
                   icon: BookOpen,
                   href: "/scheme",
-                  color: "bg-blue-50 text-blue-600"
+                  color: "bg-emerald-50 text-emerald-600",
+                  accent: "border-emerald-200"
                 },
                 { 
-                  title: "Lesson Planning", 
-                  desc: "Auto-generate interactive 40-60 min lesson plans instantly.", 
+                  title: "Lesson Planner", 
+                  desc: "Generate professional lesson sequences in seconds.", 
                   icon: Zap,
                   href: "/lessons",
-                  color: "bg-purple-50 text-purple-600"
+                  color: "bg-primary/5 text-primary",
+                  accent: "border-primary/20"
                 },
                 { 
-                  title: "Test Module", 
-                  desc: "Generate formal test papers with structured sections and marking keys.", 
+                  title: "Exam Assistant", 
+                  desc: "Build assessments mapped to Bloom's Taxonomy.", 
                   icon: FileText,
-                  href: "/tests",
-                  color: "bg-red-50 text-red-600"
-                },
-                { 
-                  title: "Records of Work", 
-                  desc: "Track lesson delivery and accountability for Ministry reporting.", 
-                  icon: ClipboardList,
-                  href: "/records",
-                  color: "bg-teal-50 text-teal-600"
+                  href: "/assessments",
+                  color: "bg-accent/5 text-accent",
+                  accent: "border-accent/20"
                 },
                 { 
                   title: "Weekly Forecast", 
-                  desc: "See your upcoming prep checklist and resource conflicts.", 
+                  desc: "Predict conflicts and manage preparation tasks.", 
                   icon: Calendar,
                   href: "/forecast",
-                  color: "bg-orange-50 text-orange-600"
+                  color: "bg-orange-50 text-orange-600",
+                  accent: "border-orange-200"
                 }
               ].map((mod) => (
                 <Link key={mod.title} href={mod.href}>
-                  <Card className="hover:shadow-lg transition-all border-none group">
-                    <CardContent className="p-6 flex items-center gap-4">
-                      <div className={`p-3 rounded-xl ${mod.color}`}>
-                        <mod.icon className="h-6 w-6" />
+                  <Card className={`edu-card-hover border-none shadow-lg group relative overflow-hidden`}>
+                    <div className={`absolute top-0 left-0 w-1 h-full ${mod.color.split(' ')[1]}`} />
+                    <CardContent className="p-8 flex items-center gap-6">
+                      <div className={`p-4 rounded-2xl ${mod.color} group-hover:scale-110 transition-transform`}>
+                        <mod.icon className="h-8 w-8" />
                       </div>
-                      <div className="flex-1">
-                        <h3 className="font-bold text-lg">{mod.title}</h3>
-                        <p className="text-sm text-muted-foreground">{mod.desc}</p>
+                      <div className="flex-1 space-y-1">
+                        <h3 className="font-black text-2xl tracking-tight">{mod.title}</h3>
+                        <p className="text-sm font-medium text-muted-foreground">{mod.desc}</p>
                       </div>
-                      <ArrowRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                      <div className="p-3 bg-muted rounded-full group-hover:bg-primary group-hover:text-white transition-all">
+                        <ArrowRight className="h-6 w-6" />
+                      </div>
                     </CardContent>
                   </Card>
                 </Link>
@@ -276,42 +293,41 @@ export default function DashboardPage() {
             </div>
           </section>
 
-          <section className="space-y-4">
-            <h2 className="text-2xl font-headline font-semibold flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-primary" />
-              Term Preparation Summary
+          <section className="space-y-6">
+            <h2 className="text-3xl font-headline font-black flex items-center gap-3">
+              <BarChart3 className="h-8 w-8 text-primary" />
+              Term Progress
             </h2>
-            <Card className="border-none shadow-md overflow-hidden bg-white">
+            <Card className="border-none shadow-2xl bg-white overflow-hidden">
               <CardContent className="p-0">
-                <Table className="border-collapse border">
-                  <TableHeader className="bg-muted/50">
-                    <TableRow>
-                      <TableHead className="font-bold uppercase text-xs border">Preparation Area</TableHead>
-                      <TableHead className="font-bold uppercase text-xs border">Completion</TableHead>
-                      <TableHead className="font-bold uppercase text-xs border text-right">Status</TableHead>
+                <Table>
+                  <TableHeader className="bg-muted/30">
+                    <TableRow className="h-16">
+                      <TableHead className="font-black uppercase text-xs tracking-widest pl-8">Indicator</TableHead>
+                      <TableHead className="font-black uppercase text-xs tracking-widest">Efficiency</TableHead>
+                      <TableHead className="font-black uppercase text-xs tracking-widest text-right pr-8">Audit</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {[
-                      { area: "Lesson Planning", progress: 0, detail: "0/20 Plans generated" },
-                      { area: "Syllabus Coverage", progress: 0, detail: "Week 1 of 12" },
-                      { area: "Assessment Bank", progress: 0, detail: "0 Questions generated" },
-                      { area: "Weekly Records", progress: 0, detail: "Awaiting first log" },
-                      { area: "Lab Preparations", progress: 0, detail: "No labs setup" },
+                      { area: "Lesson Generation", progress: 0, detail: "0/20 Sessions Ready", color: "bg-primary" },
+                      { area: "Syllabus Alignment", progress: 0, detail: "Term Week 1", color: "bg-emerald-500" },
+                      { area: "Assessment Prep", progress: 0, detail: "No items generated", color: "bg-accent" },
+                      { area: "Daily Logging", progress: 0, detail: "0 Logs found", color: "bg-orange-500" },
                     ].map((item, i) => (
-                      <TableRow key={i} className="hover:bg-muted/30 transition-colors">
-                        <TableCell className="border">
-                          <div className="font-bold text-sm">{item.area}</div>
-                          <div className="text-[10px] text-muted-foreground">{item.detail}</div>
+                      <TableRow key={i} className="h-20 hover:bg-muted/5 transition-colors">
+                        <TableCell className="pl-8">
+                          <div className="font-black text-base">{item.area}</div>
+                          <div className="text-xs text-muted-foreground font-bold">{item.detail}</div>
                         </TableCell>
-                        <TableCell className="border w-[180px]">
-                          <div className="space-y-1">
-                            <Progress value={item.progress} className="h-1.5" />
-                            <span className="text-[10px] font-bold text-primary">{item.progress}%</span>
+                        <TableCell className="w-[200px]">
+                          <div className="space-y-2">
+                            <Progress value={item.progress} className="h-2" />
+                            <span className="text-[10px] font-black text-primary tracking-widest uppercase">{item.progress}% Complete</span>
                           </div>
                         </TableCell>
-                        <TableCell className="text-right border">
-                          <Badge variant="outline" className="text-[9px] uppercase font-bold px-2 py-0">
+                        <TableCell className="text-right pr-8">
+                          <Badge variant="outline" className="text-[10px] font-black uppercase tracking-widest border-2">
                             Pending
                           </Badge>
                         </TableCell>
@@ -321,14 +337,19 @@ export default function DashboardPage() {
                 </Table>
               </CardContent>
             </Card>
-            <div className="p-4 bg-primary/5 rounded-lg border border-primary/10">
-              <div className="flex items-center gap-3">
-                <CheckCircle2 className="h-5 w-5 text-primary" />
+            <div className="p-8 bg-gradient-to-br from-primary to-emerald-900 rounded-2xl shadow-xl text-white space-y-4">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-white/10 rounded-xl">
+                  <CheckCircle2 className="h-8 w-8 text-accent" />
+                </div>
                 <div>
-                  <p className="text-xs font-bold text-primary uppercase">Overall Readiness</p>
-                  <p className="text-sm font-medium">Start generating your term materials to see your readiness score.</p>
+                  <p className="text-xs font-black uppercase tracking-widest text-accent/80">Readiness Score</p>
+                  <p className="text-xl font-headline font-black">Begin your term planning to unlock analytics.</p>
                 </div>
               </div>
+              <Button variant="secondary" className="w-full h-12 font-black uppercase tracking-widest text-xs" asChild>
+                <Link href="/scheme">Initialize New Term Scheme</Link>
+              </Button>
             </div>
           </section>
         </div>

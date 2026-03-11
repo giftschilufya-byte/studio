@@ -1,27 +1,26 @@
-
 "use client"
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
+import Image from "next/image"
 import { useFirebase, useDoc, useMemoFirebase } from "@/firebase"
 import { signOut } from "firebase/auth"
 import { doc } from "firebase/firestore"
 import { Button } from "@/components/ui/button"
-import { LogIn, LogOut, Loader2 } from "lucide-react"
+import { LogIn, LogOut, ShieldCheck, User as UserIcon } from "lucide-react"
+import { PlaceHolderImages } from "@/lib/placeholder-images"
 
 export function OfficialHeader() {
   const { auth, user, firestore } = useFirebase()
   const router = useRouter()
 
-  // Fetch Teacher Profile for school name persistence
   const teacherProfileRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return doc(firestore, 'teacherProfiles', user.uid);
   }, [firestore, user]);
 
-  const { data: teacherData, isLoading: isProfileLoading } = useDoc(teacherProfileRef);
+  const { data: teacherData } = useDoc(teacherProfileRef);
 
-  // Fetch User Role for header variations
   const userDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return doc(firestore, 'users', user.uid);
@@ -31,7 +30,8 @@ export function OfficialHeader() {
   const [schoolName, setSchoolName] = React.useState("TYPE SCHOOL NAME")
   const [schoolAddress, setSchoolAddress] = React.useState("TYPE SCHOOL ADDRESS")
 
-  // Sync state with Firestore data once loaded
+  const moeLogo = PlaceHolderImages.find(img => img.id === 'zambia-moe-logo');
+
   React.useEffect(() => {
     if (teacherData?.schoolName) {
       setSchoolName(teacherData.schoolName);
@@ -48,74 +48,81 @@ export function OfficialHeader() {
     } else {
       router.push('/login')
     }
-  }
+  };
 
   return (
-    <div className="relative flex flex-col items-center justify-center text-center space-y-4 mb-10 border-b pb-10 w-full animate-in fade-in slide-in-from-top-4 duration-700">
-      {/* Top Left Auth Section */}
-      <div className="absolute top-0 left-0">
+    <div className="relative flex flex-col items-center justify-center text-center space-y-6 mb-12 border-b-4 border-double border-primary/20 pb-12 w-full animate-in fade-in slide-in-from-top-4 duration-700">
+      {/* Top Utility Bar */}
+      <div className="w-full flex justify-between items-center px-2 py-1 mb-4 border-b border-muted">
         <Button 
           variant="ghost" 
           size="sm" 
           onClick={handleAuthAction}
-          className="text-muted-foreground hover:text-primary transition-colors h-7 text-[10px] uppercase font-bold"
+          className="text-muted-foreground hover:text-primary transition-colors h-8 text-[10px] uppercase font-black tracking-widest"
         >
           {user ? (
-            <>
-              <LogOut className="h-3 w-3 mr-1.5" />
-              Sign Out
-            </>
+            <><LogOut className="h-3 w-3 mr-2" /> Sign Out</>
           ) : (
-            <>
-              <LogIn className="h-3 w-3 mr-1.5" />
-              Sign In
-            </>
+            <><LogIn className="h-3 w-3 mr-2" /> Sign In</>
           )}
         </Button>
-      </div>
-
-      {/* Top Right Credits Section */}
-      <div className="absolute top-0 right-0 text-right">
-        <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em]">Developer Gift Suzyo Chilufya</p>
-        <p className="text-[10px] font-black text-accent uppercase tracking-[0.2em]">Teachers Assistant</p>
-      </div>
-
-      {/* MINISTRY OF EDUCATION */}
-      <div className="space-y-1 pt-12 md:pt-6">
-        <h2 className="text-xs font-bold text-primary uppercase tracking-[0.4em] mb-1">Republic of Zambia</h2>
-        <h1 className="text-3xl font-headline font-black uppercase tracking-tight text-foreground border-y-2 border-primary/10 py-2 px-6">
-          Ministry of Education
-        </h1>
-      </div>
-
-      {/* SCHOOL NAME & ADDRESS */}
-      <div className="space-y-2 w-full max-w-4xl">
-        <div className="relative group">
-          <input
-            type="text"
-            value={schoolName}
-            onChange={(e) => setSchoolName(e.target.value)}
-            disabled={!!teacherData?.schoolName || userData?.role === 'admin'}
-            placeholder="TYPE SCHOOL NAME"
-            className="w-full text-center text-4xl font-headline font-black text-primary bg-transparent border-none focus:outline-none focus:ring-0 uppercase placeholder:opacity-20 transition-all hover:bg-primary/5 rounded-lg py-2 disabled:cursor-default"
-          />
-          {!teacherData?.schoolName && userData?.role !== 'admin' && (
-            <div className="absolute inset-0 border-2 border-dashed border-transparent group-hover:border-primary/20 pointer-events-none rounded-lg" />
-          )}
+        <div className="flex items-center gap-4">
+          <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em]">Developer Gift Suzyo Chilufya</p>
+          <div className="h-4 w-px bg-muted" />
+          <p className="text-[10px] font-black text-accent uppercase tracking-[0.2em]">Academic Workspace</p>
         </div>
-        
-        <div className="relative group">
-          <input
-            type="text"
-            value={schoolAddress}
-            onChange={(e) => setSchoolAddress(e.target.value)}
-            disabled={userData?.role === 'admin'}
-            placeholder="TYPE SCHOOL ADDRESS"
-            className="w-full text-center text-base font-semibold text-muted-foreground bg-transparent border-none focus:outline-none focus:ring-0 placeholder:opacity-20 transition-all hover:bg-muted/50 rounded-lg py-1 disabled:cursor-default"
+      </div>
+
+      {/* Main Official Content */}
+      <div className="flex flex-col md:flex-row items-center gap-8 md:gap-12">
+        <div className="relative h-28 w-28 group">
+          <div className="absolute inset-0 bg-primary/5 rounded-full blur-xl group-hover:bg-primary/10 transition-colors" />
+          <Image 
+            src={moeLogo?.imageUrl || "https://picsum.photos/seed/zambia/400/400"} 
+            alt="Ministry Logo"
+            width={112}
+            height={112}
+            data-ai-hint="Official crest"
+            className="relative object-contain p-2"
           />
-          {userData?.role !== 'admin' && (
-            <div className="absolute inset-0 border border-dashed border-transparent group-hover:border-muted-foreground/20 pointer-events-none rounded-lg" />
-          )}
+        </div>
+
+        <div className="space-y-3 md:text-left">
+          <div className="space-y-1">
+            <h2 className="text-xs font-black text-primary uppercase tracking-[0.5em] opacity-80">Republic of Zambia</h2>
+            <h1 className="text-4xl font-headline font-black uppercase tracking-tighter text-foreground">
+              Ministry of Education
+            </h1>
+          </div>
+          
+          <div className="space-y-1 max-w-xl">
+            <input
+              type="text"
+              value={schoolName}
+              onChange={(e) => setSchoolName(e.target.value)}
+              disabled={!!teacherData?.schoolName || userData?.role === 'admin'}
+              className="w-full md:text-left text-center text-3xl font-headline font-black text-primary bg-transparent border-none focus:outline-none focus:ring-0 uppercase placeholder:opacity-10 transition-all hover:bg-primary/5 rounded-lg py-1 disabled:cursor-default"
+              placeholder="SCHOOL NAME"
+            />
+            <input
+              type="text"
+              value={schoolAddress}
+              onChange={(e) => setSchoolAddress(e.target.value)}
+              disabled={userData?.role === 'admin'}
+              className="w-full md:text-left text-center text-sm font-bold text-muted-foreground bg-transparent border-none focus:outline-none focus:ring-0 placeholder:opacity-10 transition-all hover:bg-muted/50 rounded-lg py-1 disabled:cursor-default"
+              placeholder="STATION ADDRESS"
+            />
+          </div>
+        </div>
+
+        <div className="hidden lg:flex flex-col items-end gap-2 pl-12 border-l border-muted">
+          <div className="flex items-center gap-2 bg-primary/5 px-4 py-2 rounded-full border border-primary/10">
+            <ShieldCheck className="h-5 w-5 text-primary" />
+            <span className="text-xs font-black uppercase tracking-widest text-primary">Certified Portal</span>
+          </div>
+          <div className="text-[10px] font-black text-muted-foreground uppercase tracking-tighter">
+            System Identity Verified
+          </div>
         </div>
       </div>
     </div>
