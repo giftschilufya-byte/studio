@@ -1,19 +1,11 @@
-
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
 import { 
-  ClipboardList, 
   Search, 
   Calendar, 
   MoreHorizontal, 
-  CheckCircle2, 
-  XCircle,
-  Clock,
-  MessageSquare,
-  Users,
-  Landmark
+  Users
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -27,7 +19,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { PlaceHolderImages } from "@/lib/placeholder-images"
 import { OfficialHeader } from "@/components/official-header"
 
 export default function RecordsPage() {
@@ -41,8 +32,6 @@ export default function RecordsPage() {
 
   const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "Loading...";
   const formattedTime = currentDateTime ? currentDateTime.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : "Loading...";
-
-  const moeLogo = PlaceHolderImages.find(img => img.id === 'zambia-moe-logo');
 
   return (
     <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
@@ -136,19 +125,7 @@ export default function RecordsPage() {
             <p className="text-sm font-medium">Head of Department</p>
           </div>
           <div className="space-y-4">
-            <div className="flex justify-center">
-              <div className="relative w-16 h-16 flex items-center justify-center opacity-50">
-                 <Image 
-                    src={moeLogo?.imageUrl || "https://picsum.photos/seed/moe/200/200"} 
-                    alt={moeLogo?.description || "Ministry of Education Logo"}
-                    width={48}
-                    height={48}
-                    data-ai-hint={moeLogo?.imageHint}
-                    className="object-contain"
-                  />
-              </div>
-            </div>
-            <div className="space-y-1">
+            <div className="space-y-1 text-center">
               <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">Ministry of Education</p>
               <p className="text-xs font-medium text-muted-foreground">Republic of Zambia</p>
             </div>

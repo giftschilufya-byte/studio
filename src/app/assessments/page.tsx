@@ -1,11 +1,9 @@
-
 "use client"
 
 import * as React from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import Image from "next/image"
 import { generateAssessmentItems, GenerateAssessmentItemsOutput } from "@/ai/flows/generate-assessment-items"
 import { Button } from "@/components/ui/button"
 import {
@@ -45,13 +43,10 @@ import {
   Plus, 
   Copy, 
   Trash2,
-  Filter,
-  CheckCircle,
   FileText
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { OfficialHeader } from "@/components/official-header"
-import { PlaceHolderImages } from "@/lib/placeholder-images"
 
 const formSchema = z.object({
   topic: z.string().min(2, "Topic is required"),
@@ -71,7 +66,6 @@ export default function AssessmentBankPage() {
 
   const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "Loading...";
   const formattedTime = currentDateTime ? currentDateTime.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : "Loading...";
-  const moeLogo = PlaceHolderImages.find(img => img.id === 'zambia-moe-logo');
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -259,19 +253,7 @@ export default function AssessmentBankPage() {
               <p className="text-sm font-medium">Head of Subject Department</p>
             </div>
             <div className="space-y-4">
-              <div className="flex justify-center">
-                <div className="relative w-16 h-16 flex items-center justify-center opacity-50">
-                  <Image 
-                    src={moeLogo?.imageUrl || "https://picsum.photos/seed/zambia-moe/200/200"} 
-                    alt={moeLogo?.description || "Ministry of Education Logo"}
-                    width={48}
-                    height={48}
-                    data-ai-hint={moeLogo?.imageHint}
-                    className="object-contain"
-                  />
-                </div>
-              </div>
-              <div className="space-y-1">
+              <div className="space-y-1 text-center">
                 <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">Ministry of Education</p>
                 <p className="text-xs font-medium text-muted-foreground">Republic of Zambia</p>
               </div>
