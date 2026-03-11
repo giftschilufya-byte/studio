@@ -89,7 +89,7 @@ export default function DashboardPage() {
         <section className="space-y-4">
           <h2 className="text-2xl font-headline font-semibold flex items-center gap-2">
             <Zap className="h-5 w-5 text-primary" />
-            Core Modules
+            Teachers Dashboard
           </h2>
           <div className="grid gap-4">
             {[
