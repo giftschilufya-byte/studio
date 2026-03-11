@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -34,26 +35,83 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useFirebase, useDoc, useMemoFirebase, useCollection } from "@/firebase";
-import { doc, collection } from "firebase/firestore";
+import { doc, collection, query, where } from "firebase/firestore";
 
 export default function DashboardPage() {
   const { user, firestore, isUserLoading } = useFirebase();
 
+  // Fetch core user document
   const userDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return doc(firestore, 'users', user.uid);
   }, [firestore, user]);
 
   const { data: userData, isLoading: profileLoading } = useDoc(userDocRef);
+  const isAdmin = userData?.role === 'admin';
 
+  // Admin specific queries
   const usersQuery = useMemoFirebase(() => {
-    if (!firestore || userData?.role !== 'admin') return null;
+    if (!firestore || !isAdmin) return null;
     return collection(firestore, 'users');
-  }, [firestore, userData?.role]);
+  }, [firestore, isAdmin]);
 
   const { data: allUsers, isLoading: usersLoading } = useCollection(usersQuery);
 
-  if (isUserLoading || profileLoading || (userData?.role === 'admin' && usersLoading)) {
+  // Teacher specific queries for real-time progress
+  const lessonPlansQuery = useMemoFirebase(() => {
+    if (!firestore || !user || isAdmin) return null;
+    return query(collection(firestore, 'lessonPlans'), where('userId', '==', user.uid));
+  }, [firestore, user, isAdmin]);
+
+  const assessmentBanksQuery = useMemoFirebase(() => {
+    if (!firestore || !user || isAdmin) return null;
+    return query(collection(firestore, 'assessmentBanks'), where('userId', '==', user.uid));
+  }, [firestore, user, isAdmin]);
+
+  const activityLogsQuery = useMemoFirebase(() => {
+    if (!firestore || !user || isAdmin) return null;
+    return query(collection(firestore, 'activityLogs'), where('userId', '==', user.uid));
+  }, [firestore, user, isAdmin]);
+
+  const schemesQuery = useMemoFirebase(() => {
+    if (!firestore || !user || isAdmin) return null;
+    return query(collection(firestore, 'schemes'), where('userId', '==', user.uid));
+  }, [firestore, user, isAdmin]);
+
+  const { data: lessons } = useCollection(lessonPlansQuery);
+  const { data: assessments } = useCollection(assessmentBanksQuery);
+  const { data: logs } = useCollection(activityLogsQuery);
+  const { data: schemes } = useCollection(schemesQuery);
+
+  // Real-time Progress Calculations
+  const progressMetrics = React.useMemo(() => {
+    if (isAdmin) return [];
+
+    const lessonCount = lessons?.length || 0;
+    const latestScheme = schemes?.[0]; // Use most recent scheme as baseline
+    const assessmentCount = assessments?.length || 0;
+    const logCount = logs?.length || 0;
+
+    const lessonProgress = Math.min(100, (lessonCount / 20) * 100);
+    const syllabusProgress = latestScheme ? Math.min(100, ((latestScheme.schemeOfWork?.length || 0) / (latestScheme.termDuration || 12)) * 100) : 0;
+    const assessmentProgress = Math.min(100, (assessmentCount / 10) * 100);
+    const loggingProgress = Math.min(100, (logCount / 30) * 100);
+
+    return [
+      { area: "Lesson Generation", progress: Math.round(lessonProgress), detail: `${lessonCount}/20 Sessions Ready`, color: "bg-primary" },
+      { area: "Syllabus Alignment", progress: Math.round(syllabusProgress), detail: latestScheme ? `${latestScheme.subject} Planned` : "No Active Scheme", color: "bg-emerald-500" },
+      { area: "Assessment Prep", progress: Math.round(assessmentProgress), detail: `${assessmentCount} Items Generated`, color: "bg-accent" },
+      { area: "Daily Logging", progress: Math.round(loggingProgress), detail: `${logCount} Logs recorded`, color: "bg-orange-500" },
+    ];
+  }, [lessons, assessments, logs, schemes, isAdmin]);
+
+  const readinessScore = React.useMemo(() => {
+    if (progressMetrics.length === 0) return 0;
+    const sum = progressMetrics.reduce((acc, m) => acc + m.progress, 0);
+    return Math.round(sum / progressMetrics.length);
+  }, [progressMetrics]);
+
+  if (isUserLoading || profileLoading || (isAdmin && usersLoading)) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
@@ -61,7 +119,6 @@ export default function DashboardPage() {
     );
   }
 
-  const isAdmin = userData?.role === 'admin';
   const displayName = userData?.firstName ? userData.firstName : "User";
 
   return (
@@ -127,7 +184,7 @@ export default function DashboardPage() {
           },
           { 
             label: isAdmin ? "Avg Usage" : "Completion Score", 
-            value: isAdmin ? "84%" : "0%",
+            value: isAdmin ? "84%" : `${readinessScore}%`,
             sub: isAdmin ? "Daily active teachers" : "Term material readiness",
             icon: isAdmin ? BarChart3 : Award,
             color: "text-green-600",
@@ -147,7 +204,7 @@ export default function DashboardPage() {
                 </div>
               </div>
               <div className="mt-8">
-                <Progress value={100} className="h-2 bg-muted" />
+                <Progress value={isAdmin ? 100 : readinessScore} className="h-2 bg-muted" />
               </div>
             </CardContent>
           </Card>
@@ -309,12 +366,7 @@ export default function DashboardPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {[
-                      { area: "Lesson Generation", progress: 0, detail: "0/20 Sessions Ready", color: "bg-primary" },
-                      { area: "Syllabus Alignment", progress: 0, detail: "Term Week 1", color: "bg-emerald-500" },
-                      { area: "Assessment Prep", progress: 0, detail: "No items generated", color: "bg-accent" },
-                      { area: "Daily Logging", progress: 0, detail: "0 Logs found", color: "bg-orange-500" },
-                    ].map((item, i) => (
+                    {progressMetrics.map((item, i) => (
                       <TableRow key={i} className="h-20 hover:bg-muted/5 transition-colors">
                         <TableCell className="pl-8">
                           <div className="font-black text-base">{item.area}</div>
@@ -322,13 +374,13 @@ export default function DashboardPage() {
                         </TableCell>
                         <TableCell className="w-[200px]">
                           <div className="space-y-2">
-                            <Progress value={item.progress} className="h-2" />
+                            <Progress value={item.progress} className={`h-2 ${item.color}`} />
                             <span className="text-[10px] font-black text-primary tracking-widest uppercase">{item.progress}% Complete</span>
                           </div>
                         </TableCell>
                         <TableCell className="text-right pr-8">
-                          <Badge variant="outline" className="text-[10px] font-black uppercase tracking-widest border-2">
-                            Pending
+                          <Badge variant={item.progress >= 100 ? "default" : "outline"} className="text-[10px] font-black uppercase tracking-widest border-2">
+                            {item.progress >= 100 ? "Certified" : "Pending"}
                           </Badge>
                         </TableCell>
                       </TableRow>
@@ -340,15 +392,19 @@ export default function DashboardPage() {
             <div className="p-8 bg-gradient-to-br from-primary to-emerald-900 rounded-2xl shadow-xl text-white space-y-4">
               <div className="flex items-center gap-4">
                 <div className="p-3 bg-white/10 rounded-xl">
-                  <CheckCircle2 className="h-8 w-8 text-accent" />
+                  {readinessScore >= 80 ? <CheckCircle2 className="h-8 w-8 text-accent" /> : <Activity className="h-8 w-8 text-accent" />}
                 </div>
                 <div>
                   <p className="text-xs font-black uppercase tracking-widest text-accent/80">Readiness Score</p>
-                  <p className="text-xl font-headline font-black">Begin your term planning to unlock analytics.</p>
+                  <p className="text-xl font-headline font-black">
+                    {readinessScore === 0 ? "Begin your term planning to unlock analytics." : `You are ${readinessScore}% ready for the current term.`}
+                  </p>
                 </div>
               </div>
               <Button variant="secondary" className="w-full h-12 font-black uppercase tracking-widest text-xs" asChild>
-                <Link href="/scheme">Initialize New Term Scheme</Link>
+                <Link href={schemes && schemes.length > 0 ? "/lessons" : "/scheme"}>
+                  {schemes && schemes.length > 0 ? "Continue Lesson Generation" : "Initialize New Term Scheme"}
+                </Link>
               </Button>
             </div>
           </section>
