@@ -50,7 +50,8 @@ import {
   Clock, 
   UserCircle,
   AlertCircle,
-  CheckCircle2
+  CheckCircle2,
+  StickyNote
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -371,6 +372,23 @@ export default function LessonPlannerPage() {
                         <p className="text-sm italic text-muted-foreground leading-relaxed">
                           {lesson.homeworkAssignment}
                         </p>
+                      </div>
+                    </div>
+
+                    {/* Free-form Lesson Notes (Not in columns/rows) */}
+                    <div className="pt-6 border-t">
+                      <div className="flex items-center gap-2 mb-4">
+                        <StickyNote className="h-5 w-5 text-primary" />
+                        <h3 className="text-lg font-headline font-bold">Teacher's Lesson Notes</h3>
+                      </div>
+                      <div className="bg-amber-50/50 rounded-xl p-6 border border-amber-200/50 shadow-inner">
+                        <div className="prose prose-sm max-w-none text-muted-foreground space-y-4">
+                          <p className="font-medium text-amber-900/80">Preparation Checklist & Reflections:</p>
+                          <p>• Ensure all student tablets are charged before the Exposition phase.</p>
+                          <p>• Monitor group 3 closely during Practice as they struggled with {lesson.topic} last week.</p>
+                          <p>• Prepare the physical demonstration materials listed in the materials section 10 minutes prior to class.</p>
+                          <p>• Note for future: Consider extending the Starter activity if engagement is high, reducing exposition time accordingly.</p>
+                        </div>
                       </div>
                     </div>
                   </div>

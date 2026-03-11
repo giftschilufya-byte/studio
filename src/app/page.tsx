@@ -9,7 +9,8 @@ import {
   Clock, 
   AlertCircle,
   FileText,
-  BarChart3
+  BarChart3,
+  ClipboardList
 } from "lucide-react";
 import Link from "next/link";
 import { OfficialHeader } from "@/components/official-header";
@@ -112,6 +113,13 @@ export default function DashboardPage() {
                 icon: FileText,
                 href: "/tests",
                 color: "bg-red-50 text-red-600"
+              },
+              { 
+                title: "Records of Work", 
+                desc: "Track lesson delivery and accountability for Ministry reporting.", 
+                icon: ClipboardList,
+                href: "/records",
+                color: "bg-teal-50 text-teal-600"
               },
               { 
                 title: "Weekly Forecast", 
