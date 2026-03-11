@@ -1,9 +1,11 @@
+
 "use client"
 
 import * as React from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
+import Image from "next/image"
 import { generateAssessmentItems, GenerateAssessmentItemsOutput } from "@/ai/flows/generate-assessment-items"
 import { Button } from "@/components/ui/button"
 import {
@@ -30,15 +32,26 @@ import {
   SelectValue 
 } from "@/components/ui/select"
 import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table"
+import { 
   ShieldCheck, 
   Loader2, 
   Plus, 
   Copy, 
   Trash2,
-  Filter
+  Filter,
+  CheckCircle,
+  FileText
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { OfficialHeader } from "@/components/official-header"
+import { PlaceHolderImages } from "@/lib/placeholder-images"
 
 const formSchema = z.object({
   topic: z.string().min(2, "Topic is required"),
@@ -48,6 +61,17 @@ const formSchema = z.object({
 export default function AssessmentBankPage() {
   const [isGenerating, setIsGenerating] = React.useState(false)
   const [items, setItems] = React.useState<GenerateAssessmentItemsOutput | null>(null)
+  const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
+
+  React.useEffect(() => {
+    setCurrentDateTime(new Date());
+    const timer = setInterval(() => setCurrentDateTime(new Date()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "Loading...";
+  const formattedTime = currentDateTime ? currentDateTime.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : "Loading...";
+  const moeLogo = PlaceHolderImages.find(img => img.id === 'zambia-moe-logo');
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -78,129 +102,188 @@ export default function AssessmentBankPage() {
           <h1 className="text-3xl font-headline font-bold text-primary">Exam Assistant</h1>
           <p className="text-muted-foreground">Build high-quality item banks by Bloom's Taxonomy levels.</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm"><Filter className="h-4 w-4 mr-2" /> Filter Bank</Button>
-          <Button size="sm" className="bg-accent hover:bg-accent/90"><Plus className="h-4 w-4 mr-2" /> Add Manually</Button>
-        </div>
+        {items && (
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => window.print()}><FileText className="h-4 w-4 mr-2" /> Export to Exam Paper</Button>
+            <Button size="sm" className="bg-accent hover:bg-accent/90" onClick={() => setItems(null)}><Plus className="h-4 w-4 mr-2" /> New Generation</Button>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        <div className="lg:col-span-1 space-y-6">
-          <Card className="border-none shadow-md">
-            <CardHeader>
-              <CardTitle className="text-lg">Generator</CardTitle>
-              <CardDescription>Specify the focus for new questions.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="topic"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Topic</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g. Plate Tectonics" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="bloomLevel"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Bloom's Level</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+        {!items && (
+          <div className="lg:col-span-1 space-y-6">
+            <Card className="border-none shadow-md">
+              <CardHeader>
+                <CardTitle className="text-lg">Generator</CardTitle>
+                <CardDescription>Specify the focus for new questions.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="topic"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Topic</FormLabel>
                           <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select level" />
-                            </SelectTrigger>
+                            <Input placeholder="e.g. Plate Tectonics" {...field} />
                           </FormControl>
-                          <SelectContent>
-                            <SelectItem value="Remember">Remember</SelectItem>
-                            <SelectItem value="Understand">Understand</SelectItem>
-                            <SelectItem value="Apply">Apply</SelectItem>
-                            <SelectItem value="Analyze">Analyze</SelectItem>
-                            <SelectItem value="Evaluate">Evaluate</SelectItem>
-                            <SelectItem value="Create">Create</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  <Button type="submit" className="w-full bg-primary" disabled={isGenerating}>
-                    {isGenerating ? (
-                      <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating...</>
-                    ) : (
-                      "Generate Questions"
-                    )}
-                  </Button>
-                </form>
-              </Form>
-            </CardContent>
-          </Card>
-        </div>
+                    <FormField
+                      control={form.control}
+                      name="bloomLevel"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Bloom's Level</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select level" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="Remember">Remember</SelectItem>
+                              <SelectItem value="Understand">Understand</SelectItem>
+                              <SelectItem value="Apply">Apply</SelectItem>
+                              <SelectItem value="Analyze">Analyze</SelectItem>
+                              <SelectItem value="Evaluate">Evaluate</SelectItem>
+                              <SelectItem value="Create">Create</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-        <div className="lg:col-span-3">
+                    <Button type="submit" className="w-full bg-primary" disabled={isGenerating}>
+                      {isGenerating ? (
+                        <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating Items...</>
+                      ) : (
+                        "Generate Questions"
+                      )}
+                    </Button>
+                  </form>
+                </Form>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        <div className={items ? "lg:col-span-4" : "lg:col-span-3"}>
           {!items ? (
-            <div className="h-full border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-12 text-center bg-white/50">
+            <div className="h-full border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-12 text-center bg-white/50 min-h-[400px]">
               <ShieldCheck className="h-16 w-16 mb-4 text-primary/10" />
               <h3 className="text-xl font-headline font-semibold text-muted-foreground">Empty Item Bank</h3>
               <p className="max-w-xs mt-2 text-muted-foreground/60">Your generated questions will appear here for review and export.</p>
             </div>
           ) : (
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-              <div className="flex items-center justify-between px-2">
-                <h2 className="font-headline font-bold text-xl">{items.assessmentItems.length} New Questions</h2>
-                <Badge variant="outline" className="text-xs uppercase bg-primary/5 text-primary border-primary/20">
-                  Bloom Level: {form.getValues().bloomLevel}
-                </Badge>
-              </div>
-              
-              <div className="grid gap-4">
-                {items.assessmentItems.map((item, idx) => (
-                  <Card key={idx} className="border-none shadow-sm hover:shadow-md transition-shadow group">
-                    <CardHeader className="flex flex-row items-start justify-between pb-2">
-                      <div className="space-y-1">
-                        <Badge variant="secondary" className="text-[10px] uppercase font-bold tracking-tighter rounded-sm">
-                          {item.type}
-                        </Badge>
-                        <CardTitle className="text-lg font-medium leading-relaxed">{item.question}</CardTitle>
-                      </div>
-                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary">
-                          <Copy className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </CardHeader>
-                    {item.options && (
-                      <CardContent>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
-                          {item.options.map((opt, i) => (
-                            <div key={i} className="flex items-center gap-3 p-3 rounded-lg border bg-muted/20 text-sm">
-                              <span className="font-bold text-muted-foreground">{String.fromCharCode(65 + i)}</span>
-                              {opt.text}
+              <Card className="border-none shadow-lg bg-white overflow-hidden">
+                <CardHeader className="bg-primary text-white">
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <CardTitle className="text-xl uppercase tracking-widest font-black">Item Bank Report</CardTitle>
+                      <CardDescription className="text-white/80">Topic: {form.getValues().topic} | Bloom Level: {form.getValues().bloomLevel}</CardDescription>
+                    </div>
+                    <Badge className="bg-white/20 text-white border-none">{items.assessmentItems.length} Total Items</Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <Table>
+                    <TableHeader className="bg-muted/50">
+                      <TableRow>
+                        <TableHead className="w-[60px] font-black uppercase text-xs">#</TableHead>
+                        <TableHead className="w-[120px] font-black uppercase text-xs">Type</TableHead>
+                        <TableHead className="font-black uppercase text-xs">Assessment Question & Options</TableHead>
+                        <TableHead className="w-[100px] text-right font-black uppercase text-xs">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {items.assessmentItems.map((item, idx) => (
+                        <TableRow key={idx} className="group hover:bg-muted/5 transition-colors">
+                          <TableCell className="font-bold text-primary align-top pt-5">{idx + 1}</TableCell>
+                          <TableCell className="align-top pt-5">
+                            <Badge variant="outline" className="uppercase text-[9px] font-bold tracking-tighter rounded-sm">
+                              {item.type}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="py-5">
+                            <div className="space-y-4">
+                              <p className="font-bold text-sm leading-relaxed">{item.question}</p>
+                              {item.options && (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                  {item.options.map((opt, i) => (
+                                    <div key={i} className="flex items-center gap-2 p-2 rounded border bg-muted/10 text-xs">
+                                      <span className="font-black text-primary/60">{String.fromCharCode(65 + i)}</span>
+                                      {opt.text}
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
                             </div>
-                          ))}
-                        </div>
-                      </CardContent>
-                    )}
-                  </Card>
-                ))}
-              </div>
+                          </TableCell>
+                          <TableCell className="text-right align-top pt-4">
+                            <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary">
+                                <Copy className="h-4 w-4" />
+                              </Button>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive">
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
             </div>
           )}
         </div>
       </div>
+
+      {/* Official Bottom Model */}
+      {items && (
+        <div className="border-t-2 border-dashed border-muted pt-8 mt-12 print:mt-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
+            <div className="space-y-2">
+              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Internal Reviewer</h4>
+              <div className="h-10 border-b border-primary/20 w-48 mx-auto md:mx-0"></div>
+              <p className="text-sm font-medium">Head of Subject Department</p>
+            </div>
+            <div className="space-y-4">
+              <div className="flex justify-center">
+                <div className="relative w-16 h-16 flex items-center justify-center opacity-50">
+                  <Image 
+                    src={moeLogo?.imageUrl || "https://picsum.photos/seed/zambia-moe/200/200"} 
+                    alt={moeLogo?.description || "Ministry of Education Logo"}
+                    width={48}
+                    height={48}
+                    data-ai-hint={moeLogo?.imageHint}
+                    className="object-contain"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">Ministry of Education</p>
+                <p className="text-xs font-medium text-muted-foreground">Republic of Zambia</p>
+              </div>
+            </div>
+            <div className="space-y-2 md:text-right">
+              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Security Token</h4>
+              <p className="text-sm font-bold text-primary">BANK REF: EB-{form.getValues().topic.substring(0,3).toUpperCase()}-99</p>
+              <p className="text-[10px] text-muted-foreground">Verified: {formattedDate} {formattedTime}</p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

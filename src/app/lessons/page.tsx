@@ -1,6 +1,8 @@
+
 "use client"
 
 import * as React from "react"
+import Image from "next/image"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -33,17 +35,27 @@ import {
   SelectValue 
 } from "@/components/ui/select"
 import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table"
+import { 
   Zap, 
   Loader2, 
   FileDown, 
   Printer, 
   Clock, 
   UserCircle,
-  AlertCircle
+  AlertCircle,
+  CheckCircle2
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { OfficialHeader } from "@/components/official-header"
+import { PlaceHolderImages } from "@/lib/placeholder-images"
 
 const lessonSchema = z.object({
   topic: z.string().min(2, "Topic is required"),
@@ -58,13 +70,24 @@ export default function LessonPlannerPage() {
   const searchParams = useSearchParams()
   const [isGenerating, setIsGenerating] = React.useState(false)
   const [lesson, setLesson] = React.useState<GenerateLessonPlanOutput | null>(null)
+  const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
+
+  React.useEffect(() => {
+    setCurrentDateTime(new Date());
+    const timer = setInterval(() => setCurrentDateTime(new Date()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "Loading...";
+  const formattedTime = currentDateTime ? currentDateTime.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : "Loading...";
+  const moeLogo = PlaceHolderImages.find(img => img.id === 'zambia-moe-logo');
 
   const form = useForm<z.infer<typeof lessonSchema>>({
     resolver: zodResolver(lessonSchema),
     defaultValues: {
       topic: searchParams.get('topic') || "",
-      gradeLevel: "Grade 8",
-      subject: "Mathematics",
+      gradeLevel: searchParams.get('gradeLevel') || "Grade 8",
+      subject: searchParams.get('subject') || "Mathematics",
       durationMinutes: 45,
       templateType: "direct instruction",
       previousKnowledge: "",
@@ -94,7 +117,7 @@ export default function LessonPlannerPage() {
         </div>
         {lesson && (
           <div className="flex gap-2">
-            <Button variant="outline" size="sm"><Printer className="h-4 w-4 mr-2" /> Print</Button>
+            <Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="h-4 w-4 mr-2" /> Print</Button>
             <Button variant="outline" size="sm" className="bg-accent text-white border-none hover:bg-accent/90">
               <FileDown className="h-4 w-4 mr-2" /> Export to PDF
             </Button>
@@ -160,7 +183,7 @@ export default function LessonPlannerPage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Duration (Mins)</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value.toString()}>
+                        <Select onValueChange={(val) => field.onChange(parseInt(val))} defaultValue={field.value.toString()}>
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="Select time" />
@@ -246,97 +269,153 @@ export default function LessonPlannerPage() {
             </div>
           ) : (
             <div className="space-y-6 animate-in fade-in zoom-in-95 duration-500">
-              <Card className="border-none shadow-lg overflow-hidden">
-                <div className="bg-primary p-6 text-white">
-                  <div className="flex justify-between items-start mb-4">
-                    <Badge className="bg-white/20 hover:bg-white/30 text-white border-none uppercase tracking-widest text-[10px]">
+              <Card className="border-none shadow-lg overflow-hidden bg-white">
+                <CardHeader className="bg-primary text-white space-y-2">
+                  <div className="flex justify-between items-start">
+                    <Badge variant="outline" className="text-white border-white/40 uppercase tracking-widest text-[10px]">
                       {lesson.templateType}
                     </Badge>
-                    <div className="flex items-center gap-4 text-xs font-medium text-white/80">
+                    <div className="flex gap-4 text-xs font-bold uppercase text-white/80">
                       <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {lesson.durationMinutes}m</span>
                       <span className="flex items-center gap-1"><UserCircle className="h-3 w-3" /> {lesson.gradeLevel}</span>
                     </div>
                   </div>
-                  <h2 className="text-3xl font-headline font-bold">{lesson.lessonTitle}</h2>
-                  <p className="mt-2 text-white/90 italic">{lesson.subject} | {lesson.lessonTitle}</p>
-                </div>
+                  <CardTitle className="text-3xl font-headline font-black uppercase">{lesson.lessonTitle}</CardTitle>
+                  <CardDescription className="text-white/80 font-medium">
+                    {lesson.subject} | {lesson.gradeLevel} | {lesson.lessonTitle}
+                  </CardDescription>
+                </CardHeader>
                 
                 <CardContent className="p-0">
-                  <Tabs defaultValue="overview" className="w-full">
-                    <TabsList className="w-full justify-start rounded-none border-b h-12 bg-muted/20 px-4">
-                      <TabsTrigger value="overview" className="data-[state=active]:bg-transparent data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none shadow-none">Overview</TabsTrigger>
-                      <TabsTrigger value="sequence" className="data-[state=active]:bg-transparent data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none shadow-none">Sequence</TabsTrigger>
-                      <TabsTrigger value="support" className="data-[state=active]:bg-transparent data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none shadow-none">Support & Homework</TabsTrigger>
-                    </TabsList>
-                    
-                    <TabsContent value="overview" className="p-6 space-y-6">
-                      <section>
-                        <h3 className="text-sm font-bold uppercase tracking-wider text-primary mb-3">Learning Objectives</h3>
-                        <ul className="space-y-2">
-                          {lesson.learningObjectives.map((obj, i) => (
-                            <li key={i} className="flex gap-3 text-sm p-3 bg-secondary/30 rounded-lg border border-secondary">
-                              <span className="text-primary font-bold">0{i+1}</span>
-                              {obj}
+                  <div className="p-6 space-y-8">
+                    {/* Rows & Columns Section: Objectives & Materials */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-3">
+                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary border-l-4 border-primary pl-3">Learning Objectives</h3>
+                        <div className="bg-muted/30 rounded-lg border p-4">
+                          <ul className="space-y-3">
+                            {lesson.learningObjectives.map((obj, i) => (
+                              <li key={i} className="text-sm flex gap-3">
+                                <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+                                {obj}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                      <div className="space-y-3">
+                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary border-l-4 border-primary pl-3">Instructional Materials</h3>
+                        <div className="bg-muted/30 rounded-lg border p-4">
+                          <div className="flex flex-wrap gap-2">
+                            {lesson.materialsNeeded.map((mat, i) => (
+                              <Badge key={i} variant="secondary" className="bg-white border text-primary font-bold">
+                                {mat}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Detailed Sequence Table (Rows & Columns) */}
+                    <div className="space-y-3">
+                      <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary border-l-4 border-primary pl-3">Lesson Sequence / Activities</h3>
+                      <div className="rounded-lg border overflow-hidden">
+                        <Table>
+                          <TableHeader className="bg-muted/50">
+                            <TableRow>
+                              <TableHead className="w-[100px] font-black uppercase text-[10px]">Timing</TableHead>
+                              <TableHead className="w-[180px] font-black uppercase text-[10px]">Section</TableHead>
+                              <TableHead className="font-black uppercase text-[10px]">Description of Activities</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {lesson.sections.map((section, i) => (
+                              <TableRow key={i} className="hover:bg-muted/10 transition-colors">
+                                <TableCell className="font-bold text-primary">{section.estimatedTimeMinutes} mins</TableCell>
+                                <TableCell className="font-black uppercase text-xs">{section.sectionTitle}</TableCell>
+                                <TableCell>
+                                  <ul className="space-y-2">
+                                    {section.activities.map((act, j) => (
+                                      <li key={j} className="text-sm flex gap-2">
+                                        <span className="text-primary font-bold">•</span>
+                                        {act}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+                    </div>
+
+                    {/* Support & Homework (Rows & Columns) */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="p-4 rounded-xl bg-accent/5 border border-accent/20 space-y-3">
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-accent flex items-center gap-2">
+                          <AlertCircle className="h-3 w-3" /> Differentiation Strategies
+                        </h4>
+                        <ul className="space-y-2 text-sm">
+                          {lesson.differentiationStrategies.map((strat, i) => (
+                            <li key={i} className="flex gap-2">
+                              <span className="text-accent font-bold">•</span>
+                              {strat}
                             </li>
                           ))}
                         </ul>
-                      </section>
-
-                      <section>
-                        <h3 className="text-sm font-bold uppercase tracking-wider text-primary mb-3">Materials Needed</h3>
-                        <div className="flex flex-wrap gap-2">
-                          {lesson.materialsNeeded.map((mat, i) => (
-                            <Badge key={i} variant="outline" className="text-xs">{mat}</Badge>
-                          ))}
-                        </div>
-                      </section>
-                    </TabsContent>
-
-                    <TabsContent value="sequence" className="p-6">
-                      <div className="space-y-4">
-                        {lesson.sections.map((section, i) => (
-                          <div key={i} className="relative pl-6 border-l-2 border-primary/20 pb-6 last:pb-0">
-                            <div className="absolute left-[-9px] top-0 h-4 w-4 rounded-full bg-primary border-4 border-white shadow-sm" />
-                            <div className="flex justify-between items-center mb-2">
-                              <h4 className="font-headline font-bold text-lg">{section.sectionTitle}</h4>
-                              <Badge variant="secondary" className="font-mono text-[10px]">{section.estimatedTimeMinutes}m</Badge>
-                            </div>
-                            <ul className="space-y-2">
-                              {section.activities.map((act, j) => (
-                                <li key={j} className="text-sm text-muted-foreground flex gap-2">
-                                  <span className="text-primary/50">•</span> {act}
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
                       </div>
-                    </TabsContent>
-
-                    <TabsContent value="support" className="p-6 space-y-6">
-                      <section className="bg-purple-50 p-4 rounded-xl border border-purple-100">
-                        <h3 className="text-sm font-bold uppercase tracking-wider text-purple-700 mb-3 flex items-center gap-2">
-                          <AlertCircle className="h-4 w-4" /> Differentiation Strategies
-                        </h3>
-                        <ul className="space-y-2">
-                          {lesson.differentiationStrategies.map((strat, i) => (
-                            <li key={i} className="text-sm text-purple-900 list-disc ml-4">{strat}</li>
-                          ))}
-                        </ul>
-                      </section>
-
-                      <section className="bg-orange-50 p-4 rounded-xl border border-orange-100">
-                        <h3 className="text-sm font-bold uppercase tracking-wider text-orange-700 mb-3">Homework Assignment</h3>
-                        <p className="text-sm text-orange-900">{lesson.homeworkAssignment}</p>
-                      </section>
-                    </TabsContent>
-                  </Tabs>
+                      <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 space-y-3">
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Homework Assignment</h4>
+                        <p className="text-sm italic text-muted-foreground leading-relaxed">
+                          {lesson.homeworkAssignment}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             </div>
           )}
         </div>
       </div>
+
+      {/* Official Bottom Model */}
+      {lesson && (
+        <div className="border-t-2 border-dashed border-muted pt-8 mt-12 print:mt-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
+            <div className="space-y-2">
+              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Certified By</h4>
+              <div className="h-10 border-b border-primary/20 w-48 mx-auto md:mx-0"></div>
+              <p className="text-sm font-medium">Head of Department</p>
+            </div>
+            <div className="space-y-4">
+              <div className="flex justify-center">
+                <div className="relative w-16 h-16 flex items-center justify-center opacity-50">
+                  <Image 
+                    src={moeLogo?.imageUrl || "https://picsum.photos/seed/zambia-moe/200/200"} 
+                    alt={moeLogo?.description || "Ministry of Education Logo"}
+                    width={48}
+                    height={48}
+                    data-ai-hint={moeLogo?.imageHint}
+                    className="object-contain"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">Ministry of Education</p>
+                <p className="text-xs font-medium text-muted-foreground">Republic of Zambia</p>
+              </div>
+            </div>
+            <div className="space-y-2 md:text-right">
+              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Audit Log</h4>
+              <p className="text-sm font-bold text-primary">LP ID: LP-{lesson.lessonTitle.substring(0, 3).toUpperCase()}-2023</p>
+              <p className="text-[10px] text-muted-foreground">Verified: {formattedDate} {formattedTime}</p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

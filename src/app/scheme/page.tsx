@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -36,17 +37,27 @@ import {
   SelectValue 
 } from "@/components/ui/select"
 import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table"
+import { 
   BookOpen, 
   Loader2, 
   Calendar, 
   ChevronRight, 
   Download, 
   Share2,
-  Clock
+  Clock,
+  ExternalLink
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { PlaceHolderImages } from "@/lib/placeholder-images"
 import { OfficialHeader } from "@/components/official-header"
+import Link from "next/link"
 
 const formSchema = z.object({
   subject: z.string().min(2, "Subject is required"),
@@ -104,14 +115,14 @@ export default function SchemePage() {
         </div>
         {result && (
           <div className="flex gap-2">
-            <Button variant="outline" size="sm"><Download className="h-4 w-4 mr-2" /> Export PDF</Button>
-            <Button variant="outline" size="sm"><Share2 className="h-4 w-4 mr-2" /> Sync Calendar</Button>
+            <Button variant="outline" size="sm" onClick={() => window.print()}><Download className="h-4 w-4 mr-2" /> Print PDF</Button>
+            <Button variant="outline" size="sm" onClick={() => setResult(null)}>Edit Parameters</Button>
           </div>
         )}
       </div>
 
       {!result ? (
-        <Card className="border-none shadow-xl bg-white max-w-2xl">
+        <Card className="border-none shadow-xl bg-white max-w-2xl mx-auto">
           <CardHeader>
             <CardTitle>Define Term Parameters</CardTitle>
             <CardDescription>Fill in the details below to generate your comprehensive scheme.</CardDescription>
@@ -196,89 +207,85 @@ export default function SchemePage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <div className="lg:col-span-1 space-y-4">
-            <Card className="border-none shadow-md">
-              <CardHeader>
-                <CardTitle className="text-lg">Overview</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Subject:</span>
-                  <span className="font-medium">{form.getValues().subject}</span>
+        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <Card className="border-none shadow-md bg-white overflow-hidden">
+            <CardHeader className="bg-primary/5 border-b">
+              <div className="flex flex-wrap gap-6 text-sm">
+                <div className="space-y-1">
+                  <span className="text-muted-foreground uppercase text-[10px] font-bold">Subject</span>
+                  <p className="font-bold text-primary">{form.getValues().subject}</p>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Grade:</span>
-                  <span className="font-medium">{form.getValues().gradeLevel}</span>
+                <div className="space-y-1">
+                  <span className="text-muted-foreground uppercase text-[10px] font-bold">Grade</span>
+                  <p className="font-bold text-primary">{form.getValues().gradeLevel}</p>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Duration:</span>
-                  <span className="font-medium">{form.getValues().termDuration} Weeks</span>
+                <div className="space-y-1">
+                  <span className="text-muted-foreground uppercase text-[10px] font-bold">Duration</span>
+                  <p className="font-bold text-primary">{form.getValues().termDuration} Weeks</p>
                 </div>
-                <Button variant="ghost" className="w-full text-accent" onClick={() => setResult(null)}>
-                  Edit Parameters
-                </Button>
-              </CardContent>
-            </Card>
-
-            <div className="bg-primary/5 p-4 rounded-xl border border-primary/10">
-              <h3 className="font-headline font-semibold text-primary flex items-center gap-2">
-                <Calendar className="h-4 w-4" />
-                Next Steps
-              </h3>
-              <p className="text-xs text-muted-foreground mt-2">
-                You can now select a week to generate specific daily lesson plans or export this scheme to your LMS.
-              </p>
-            </div>
-          </div>
-
-          <div className="lg:col-span-2 space-y-6">
-            {result.schemeOfWork.map((week) => (
-              <Card key={week.week} className="border-none shadow-sm hover:shadow-md transition-shadow group overflow-hidden">
-                <div className="bg-primary h-1 w-full opacity-10 group-hover:opacity-100 transition-opacity" />
-                <CardHeader className="flex flex-row items-start justify-between">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="rounded-md font-bold">WEEK {week.week}</Badge>
-                      <CardTitle className="text-xl font-headline">{week.topic}</CardTitle>
-                    </div>
-                    <CardDescription className="max-w-xl">{week.pacingNotes}</CardDescription>
-                  </div>
-                  <Button variant="ghost" size="icon" asChild>
-                    <a href={`/lessons?week=${week.week}&topic=${encodeURIComponent(week.topic)}`}>
-                      <ChevronRight className="h-5 w-5 text-muted-foreground" />
-                    </a>
-                  </Button>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Learning Objectives</h4>
-                    <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                      {week.learningObjectives.map((obj, i) => (
-                        <li key={i} className="text-sm flex items-start gap-2">
-                          <div className="h-1.5 w-1.5 rounded-full bg-primary mt-1.5" />
-                          {obj}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Key Activities</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {week.keyActivities.map((act, i) => (
-                        <Badge key={i} variant="secondary" className="font-normal">{act}</Badge>
-                      ))}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                <div className="space-y-1">
+                  <span className="text-muted-foreground uppercase text-[10px] font-bold">Syllabus</span>
+                  <p className="font-bold text-primary">{form.getValues().curriculumStandards}</p>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader className="bg-muted/30">
+                  <TableRow>
+                    <TableHead className="w-[80px] font-black text-xs uppercase text-center">Week</TableHead>
+                    <TableHead className="w-[200px] font-black text-xs uppercase">Topic / Theme</TableHead>
+                    <TableHead className="font-black text-xs uppercase">Learning Objectives</TableHead>
+                    <TableHead className="font-black text-xs uppercase">Key Activities</TableHead>
+                    <TableHead className="w-[100px] text-right font-black text-xs uppercase">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {result.schemeOfWork.map((week) => (
+                    <TableRow key={week.week} className="hover:bg-muted/10 transition-colors">
+                      <TableCell className="text-center font-bold text-primary">{week.week}</TableCell>
+                      <TableCell>
+                        <div className="font-bold">{week.topic}</div>
+                        <div className="text-[10px] text-muted-foreground italic mt-1">{week.pacingNotes}</div>
+                      </TableCell>
+                      <TableCell>
+                        <ul className="space-y-1">
+                          {week.learningObjectives.map((obj, idx) => (
+                            <li key={idx} className="text-xs flex gap-2">
+                              <span className="text-primary font-bold">•</span>
+                              {obj}
+                            </li>
+                          ))}
+                        </ul>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1">
+                          {week.keyActivities.map((act, idx) => (
+                            <Badge key={idx} variant="secondary" className="text-[9px] font-normal rounded-sm">
+                              {act}
+                            </Badge>
+                          ))}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="ghost" size="sm" className="h-8 px-2" asChild>
+                          <Link href={`/lessons?topic=${encodeURIComponent(week.topic)}&gradeLevel=${encodeURIComponent(form.getValues().gradeLevel)}&subject=${encodeURIComponent(form.getValues().subject)}`}>
+                            <ExternalLink className="h-3.5 w-3.5 mr-1" />
+                            Plan
+                          </Link>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
         </div>
       )}
 
       {/* Official Bottom Model */}
-      <div className="border-t-2 border-dashed border-muted pt-8 mt-12">
+      <div className="border-t-2 border-dashed border-muted pt-8 mt-12 print:mt-8">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
           <div className="space-y-2">
             <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Approved By</h4>
@@ -289,7 +296,7 @@ export default function SchemePage() {
             <div className="flex justify-center">
               <div className="relative w-16 h-16 flex items-center justify-center opacity-50">
                 <Image 
-                  src={moeLogo?.imageUrl || "https://picsum.photos/seed/moe/200/200"} 
+                  src={moeLogo?.imageUrl || "https://picsum.photos/seed/zambia-moe/200/200"} 
                   alt={moeLogo?.description || "Ministry of Education Logo"}
                   width={48}
                   height={48}
