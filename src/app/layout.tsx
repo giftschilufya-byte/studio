@@ -1,4 +1,3 @@
-
 import type {Metadata} from 'next';
 import './globals.css';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
@@ -26,12 +25,16 @@ export default function RootLayout({
       <body className="font-body antialiased">
         <FirebaseClientProvider>
           <SidebarProvider>
-            <AppSidebar />
-            <SidebarInset>
-              <main className="flex-1 overflow-y-auto">
-                {children}
-              </main>
-            </SidebarInset>
+            <div className="flex w-full print:block">
+              <div className="print:hidden">
+                <AppSidebar />
+              </div>
+              <SidebarInset className="flex-1 print:m-0 print:p-0">
+                <main className="flex-1 overflow-y-auto print:overflow-visible print:p-0">
+                  {children}
+                </main>
+              </SidebarInset>
+            </div>
             <Toaster />
           </SidebarProvider>
         </FirebaseClientProvider>
