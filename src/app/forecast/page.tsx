@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -33,6 +34,13 @@ import {
   FormLabel, 
   FormMessage 
 } from "@/components/ui/form"
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import {
   Table,
@@ -43,9 +51,10 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { generateWeeklyForecast, GenerateWeeklyForecastOutput } from "@/ai/flows/generate-weekly-forecast"
+import { ZAMBIAN_GRADES, ZAMBIAN_SUBJECTS } from "@/app/lib/zambian-curriculum"
 
 const forecastSchema = z.object({
-  subject: z.string().min(2, "Subject is required"),
+  subject: z.string().min(1, "Subject is required"),
   gradeLevel: z.string().min(1, "Grade level is required"),
   weekNumber: z.coerce.number().min(1).max(15),
   additionalContext: z.string().optional(),
@@ -109,9 +118,18 @@ export default function WeeklyForecastPage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Subject</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g. Science" {...field} />
-                        </FormControl>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select Subject" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {ZAMBIAN_SUBJECTS.map((s) => (
+                              <SelectItem key={s} value={s}>{s}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -122,9 +140,18 @@ export default function WeeklyForecastPage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Grade Level</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g. Grade 10" {...field} />
-                        </FormControl>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select Level" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {ZAMBIAN_GRADES.map((g) => (
+                              <SelectItem key={g} value={g}>{g}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <FormMessage />
                       </FormItem>
                     )}

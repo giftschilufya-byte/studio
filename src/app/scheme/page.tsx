@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -29,6 +30,13 @@ import {
   CardDescription 
 } from "@/components/ui/card"
 import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select"
+import { 
   Table, 
   TableBody, 
   TableCell, 
@@ -48,9 +56,10 @@ import { Badge } from "@/components/ui/badge"
 import { PlaceHolderImages } from "@/lib/placeholder-images"
 import { OfficialHeader } from "@/components/official-header"
 import Link from "next/link"
+import { ZAMBIAN_GRADES, ZAMBIAN_SUBJECTS } from "@/app/lib/zambian-curriculum"
 
 const formSchema = z.object({
-  subject: z.string().min(2, "Subject is required"),
+  subject: z.string().min(1, "Subject is required"),
   gradeLevel: z.string().min(1, "Level is required"),
   termDuration: z.coerce.number().min(1).max(20),
   curriculumStandards: z.string().min(5, "Standards description is required"),
@@ -152,9 +161,18 @@ export default function SchemePage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Subject</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g. Geography" {...field} />
-                        </FormControl>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select Subject" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {ZAMBIAN_SUBJECTS.map((s) => (
+                              <SelectItem key={s} value={s}>{s}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -164,10 +182,19 @@ export default function SchemePage() {
                     name="gradeLevel"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Level (Form 1-6 / Grade 1-6)</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g. Form 4" {...field} />
-                        </FormControl>
+                        <FormLabel>Level (3-6-6-3 Structure)</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select Level" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {ZAMBIAN_GRADES.map((g) => (
+                              <SelectItem key={g} value={g}>{g}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -180,7 +207,7 @@ export default function SchemePage() {
                     name="termDuration"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Weeks</FormLabel>
+                        <FormLabel>Term Duration (Weeks)</FormLabel>
                         <FormControl>
                           <Input type="number" {...field} />
                         </FormControl>

@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -49,9 +50,10 @@ import { OfficialHeader } from "@/components/official-header"
 import { generateAssessmentItems, GenerateAssessmentItemsOutput } from "@/ai/flows/generate-assessment-items"
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase"
 import { collection, query, where } from "firebase/firestore"
+import { ZAMBIAN_GRADES, ZAMBIAN_SUBJECTS } from "@/app/lib/zambian-curriculum"
 
 const formSchema = z.object({
-  subject: z.string().min(2, "Subject is required"),
+  subject: z.string().min(1, "Subject is required"),
   gradeLevel: z.string().min(1, "Grade level is required"),
   topic: z.string().min(2, "Topic is required"),
   testType: z.enum(['Quiz', 'Mid-Term', 'Final Exam', 'Monthly Test']),
@@ -151,9 +153,18 @@ export default function TestModulePage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Subject</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g. Physics" {...field} />
-                        </FormControl>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select Subject" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {ZAMBIAN_SUBJECTS.map((s) => (
+                              <SelectItem key={s} value={s}>{s}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -164,9 +175,18 @@ export default function TestModulePage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Grade Level</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g. Grade 12" {...field} />
-                        </FormControl>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select Level" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {ZAMBIAN_GRADES.map((g) => (
+                              <SelectItem key={g} value={g}>{g}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <FormMessage />
                       </FormItem>
                     )}

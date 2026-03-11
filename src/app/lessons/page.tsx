@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -55,6 +56,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { OfficialHeader } from "@/components/official-header"
 import { PlaceHolderImages } from "@/lib/placeholder-images"
+import { ZAMBIAN_GRADES, ZAMBIAN_SUBJECTS } from "@/app/lib/zambian-curriculum"
 
 const lessonSchema = z.object({
   topic: z.string().min(2, "Topic is required"),
@@ -154,9 +156,18 @@ export default function LessonPlannerPage() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Subject</FormLabel>
-                          <FormControl>
-                            <Input placeholder="History" {...field} />
-                          </FormControl>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Subject" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {ZAMBIAN_SUBJECTS.map((s) => (
+                                <SelectItem key={s} value={s}>{s}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -166,10 +177,19 @@ export default function LessonPlannerPage() {
                       name="gradeLevel"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Level (Form 1-6)</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Form 2" {...field} />
-                          </FormControl>
+                          <FormLabel>Level</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Level" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {ZAMBIAN_GRADES.map((g) => (
+                                <SelectItem key={g} value={g}>{g}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                           <FormMessage />
                         </FormItem>
                       )}
