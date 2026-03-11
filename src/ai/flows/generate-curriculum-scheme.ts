@@ -14,7 +14,8 @@ const GenerateCurriculumSchemeInputSchema = z.object({
   subject: z.string().describe('The subject for which to generate the scheme of work (e.g., "Mathematics", "History").'),
   gradeLevel: z.string().describe('The grade level or age group for the curriculum (e.g., "Grade 7", "Year 10", "Kindergarten").'),
   termDuration: z.number().int().positive().describe('The duration of the term in weeks (e.g., 10, 12).'),
-  curriculumStandards: z.string().describe('Specific curriculum standards or syllabus to follow (e.g., "Cambridge IGCSE Mathematics Syllabus 0580", "Zambian Primary School Curriculum").'),
+  curriculumStandards: z.string().describe('Specific curriculum standards or syllabus name to follow.'),
+  referenceContent: z.string().optional().describe('The extracted text content from an uploaded curriculum document to be used as the primary reference.'),
 });
 export type GenerateCurriculumSchemeInput = z.infer<typeof GenerateCurriculumSchemeInputSchema>;
 
@@ -39,17 +40,23 @@ const prompt = ai.definePrompt({
   name: 'generateCurriculumSchemePrompt',
   input: {schema: GenerateCurriculumSchemeInputSchema},
   output: {schema: GenerateCurriculumSchemeOutputSchema},
-  prompt: `You are an expert curriculum designer. Your task is to create a detailed, term-long scheme of work for a given subject and grade level, adhering to specified curriculum standards.
+  prompt: `You are an expert curriculum designer. Your task is to create a detailed, term-long scheme of work for a given subject and grade level.
 
-The scheme of work should be broken down week-by-week, outlining topics, specific learning objectives, pacing notes, and key activities for each week. Ensure the content is structured and paced appropriately for the specified term duration and grade level.
+CRITICAL INSTRUCTION:
+{{#if referenceContent}}
+A reference document (Uploaded Curriculum) has been provided. You MUST prioritize the content, sequencing, and specific learning objectives found in this reference document over any general knowledge.
+Reference Content:
+{{{referenceContent}}}
+{{/if}}
+
+Adhere to these standards: {{{curriculumStandards}}}
 
 Inputs:
 Subject: {{{subject}}}
 Grade Level: {{{gradeLevel}}}
 Term Duration (weeks): {{{termDuration}}}
-Curriculum Standards: {{{curriculumStandards}}}
 
-Generate a comprehensive scheme of work for the entire term, ensuring logical sequencing and appropriate depth for each week.`,
+The scheme of work should be broken down week-by-week, outlining topics, specific learning objectives, pacing notes, and key activities for each week. Ensure the content is structured and paced appropriately for the specified term duration and grade level. Generate a comprehensive scheme for the entire term.`,
 });
 
 const generateCurriculumSchemeFlow = ai.defineFlow(

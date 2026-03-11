@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -30,13 +29,6 @@ import {
   CardDescription 
 } from "@/components/ui/card"
 import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from "@/components/ui/select"
-import { 
   Table, 
   TableBody, 
   TableCell, 
@@ -47,12 +39,10 @@ import {
 import { 
   BookOpen, 
   Loader2, 
-  Calendar, 
-  ChevronRight, 
   Download, 
-  Share2,
-  Clock,
-  ExternalLink
+  ExternalLink,
+  FileUp,
+  X
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { PlaceHolderImages } from "@/lib/placeholder-images"
@@ -64,12 +54,14 @@ const formSchema = z.object({
   gradeLevel: z.string().min(1, "Grade level is required"),
   termDuration: z.coerce.number().min(1).max(20),
   curriculumStandards: z.string().min(5, "Standards description is required"),
+  referenceContent: z.string().optional(),
 })
 
 export default function SchemePage() {
   const [isGenerating, setIsGenerating] = React.useState(false)
   const [result, setResult] = React.useState<GenerateCurriculumSchemeOutput | null>(null)
   const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
+  const [fileName, setFileName] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     setCurrentDateTime(new Date());
@@ -89,8 +81,31 @@ export default function SchemePage() {
       gradeLevel: "Grade 8",
       termDuration: 12,
       curriculumStandards: "Zambian Junior Secondary School Syllabus",
+      referenceContent: "",
     },
   })
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.type !== 'text/plain') {
+        alert('Please upload a .txt file for accuracy.');
+        return;
+      }
+      setFileName(file.name);
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const text = event.target?.result as string;
+        form.setValue('referenceContent', text);
+      };
+      reader.readAsText(file);
+    }
+  };
+
+  const removeFile = () => {
+    setFileName(null);
+    form.setValue('referenceContent', "");
+  };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsGenerating(true)
@@ -125,7 +140,7 @@ export default function SchemePage() {
         <Card className="border-none shadow-xl bg-white max-w-2xl mx-auto">
           <CardHeader>
             <CardTitle>Define Term Parameters</CardTitle>
-            <CardDescription>Fill in the details below to generate your comprehensive scheme.</CardDescription>
+            <CardDescription>Fill in details and upload your official curriculum for maximum accuracy.</CardDescription>
           </CardHeader>
           <CardContent>
             <Form {...form}>
@@ -159,30 +174,59 @@ export default function SchemePage() {
                   />
                 </div>
                 
-                <FormField
-                  control={form.control}
-                  name="termDuration"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Term Duration (Weeks)</FormLabel>
-                      <FormControl>
-                        <Input type="number" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="termDuration"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Term Duration (Weeks)</FormLabel>
+                        <FormControl>
+                          <Input type="number" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormItem>
+                    <FormLabel>Upload Curriculum Reference (.txt)</FormLabel>
+                    <FormControl>
+                      <div className="flex flex-col gap-2">
+                        {!fileName ? (
+                          <div className="relative">
+                            <Input 
+                              type="file" 
+                              accept=".txt" 
+                              onChange={handleFileUpload} 
+                              className="cursor-pointer opacity-0 absolute inset-0 z-10"
+                            />
+                            <div className="flex items-center justify-center p-2 border-2 border-dashed rounded-md bg-muted/30 text-muted-foreground text-xs">
+                              <FileUp className="h-4 w-4 mr-2" /> Click to upload curriculum text
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-between p-2 bg-primary/5 border border-primary/20 rounded-md text-xs font-medium text-primary">
+                            <span className="truncate">{fileName}</span>
+                            <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={removeFile}>
+                              <X className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </FormControl>
+                    <FormDescription>AI will prioritize this content for accuracy.</FormDescription>
+                  </FormItem>
+                </div>
 
                 <FormField
                   control={form.control}
                   name="curriculumStandards"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Curriculum Standards / Syllabus</FormLabel>
+                      <FormLabel>Curriculum Standards / Syllabus Name</FormLabel>
                       <FormControl>
                         <Input placeholder="e.g. CDC Zambian Syllabus" {...field} />
                       </FormControl>
-                      <FormDescription>Mention specific codes or curriculum bodies for better accuracy.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -196,7 +240,7 @@ export default function SchemePage() {
                   {isGenerating ? (
                     <>
                       <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                      Designing Curriculum Structure...
+                      Analyzing Documents & Building Scheme...
                     </>
                   ) : (
                     "Generate Term Scheme"
@@ -224,8 +268,8 @@ export default function SchemePage() {
                   <p className="font-bold text-primary">{form.getValues().termDuration} Weeks</p>
                 </div>
                 <div className="space-y-1">
-                  <span className="text-muted-foreground uppercase text-[10px] font-bold">Syllabus</span>
-                  <p className="font-bold text-primary">{form.getValues().curriculumStandards}</p>
+                  <span className="text-muted-foreground uppercase text-[10px] font-bold">Reference Status</span>
+                  <p className="font-bold text-primary">{fileName ? "Custom Document Used" : "Standard Library"}</p>
                 </div>
               </div>
             </CardHeader>
