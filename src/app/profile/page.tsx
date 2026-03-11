@@ -2,7 +2,7 @@
 'use client';
 
 import * as React from 'react';
-import { useFirebase, useDoc, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
+import { useFirebase, useDoc, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
 import { doc, serverTimestamp } from 'firebase/firestore';
 import { OfficialHeader } from '@/components/official-header';
 import { useForm } from 'react-hook-form';
@@ -13,8 +13,7 @@ import {
   CardContent, 
   CardHeader, 
   CardTitle, 
-  CardDescription,
-  CardFooter
+  CardDescription
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -100,7 +99,6 @@ export default function ProfilePage() {
     },
   });
 
-  // Sync form with data when entering edit mode
   React.useEffect(() => {
     if (isEditing && userData) {
       form.reset({
@@ -143,23 +141,26 @@ export default function ProfilePage() {
     setIsSaving(true);
 
     try {
-      // Update Core User
-      updateDocumentNonBlocking(doc(firestore, 'users', user.uid), {
+      // 1. Update Core User Record
+      setDocumentNonBlocking(doc(firestore, 'users', user.uid), {
         firstName: values.firstName,
         lastName: values.lastName,
         updatedAt: serverTimestamp(),
-      });
+      }, { merge: true });
 
-      // Update Role Profile
+      // 2. Update Role-Specific Profile
       if (isTeacher) {
-        updateDocumentNonBlocking(doc(firestore, 'teacherProfiles', user.uid), {
-          schoolName: values.schoolName,
+        // Use setDocumentNonBlocking with merge:true instead of updateDocumentNonBlocking
+        // This ensures the operation succeeds even if the profile doc was never created
+        setDocumentNonBlocking(doc(firestore, 'teacherProfiles', user.uid), {
+          id: user.uid,
+          userId: user.uid,
+          schoolName: values.schoolName || '',
           gradeLevelsTaught: values.gradeLevels?.split(',').map(s => s.trim()).filter(Boolean) || [],
           subjectsTaught: values.subjects?.split(',').map(s => s.trim()).filter(Boolean) || [],
-          qualificationImageDataUri: values.qualificationImage,
+          qualificationImageDataUri: values.qualificationImage || teacherData?.qualificationImageDataUri || '',
           updatedAt: serverTimestamp(),
-          userId: user.uid,
-        });
+        }, { merge: true });
       }
 
       toast({
@@ -168,6 +169,7 @@ export default function ProfilePage() {
       });
       setIsEditing(false);
     } catch (error: any) {
+      // Central error emitter will handle standard permissions, this catch handles logic errors
       toast({
         variant: 'destructive',
         title: 'Update Failed',
@@ -183,7 +185,6 @@ export default function ProfilePage() {
       <OfficialHeader />
 
       <div className="flex flex-col md:flex-row gap-8">
-        {/* Left Column: Basic Info */}
         <div className="w-full md:w-1/3 space-y-6">
           <Card className="border-none shadow-lg bg-white overflow-hidden">
             <div className={`h-24 ${isTeacher ? 'bg-primary' : 'bg-accent'}`} />
@@ -243,7 +244,6 @@ export default function ProfilePage() {
           </Card>
         </div>
 
-        {/* Right Column: Profile Specifics */}
         <div className="flex-1 space-y-6">
           <Card className="border-none shadow-lg">
             <CardHeader className="flex flex-row items-center justify-between">
@@ -323,7 +323,6 @@ export default function ProfilePage() {
                       )}
                     </div>
 
-                    {/* Professional Qualifications Preview/Update */}
                     <div className="pt-6 border-t">
                       <div className="flex items-center justify-between mb-4">
                         <h4 className="text-xs font-bold uppercase tracking-widest text-primary flex items-center gap-2">

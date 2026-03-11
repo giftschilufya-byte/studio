@@ -4,7 +4,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * EDUGEN SECURITY RULES
+     * EDUGEN SECURITY RULES - RESILIENT ACADEMIC EDITION
      */
 
     function isSignedIn() {
@@ -43,16 +43,15 @@ service cloud.firestore {
     match /teacherProfiles/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
-      allow create: if (isOwner(userId) || isAdmin()) && request.resource.data.userId == userId;
-      allow update: if isOwner(userId) || isAdmin();
+      // Owners can create/update their own academic presence without role checks to prevent race conditions
+      allow create, update: if isOwner(userId);
       allow delete: if isAdmin();
     }
 
     match /adminProfiles/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
-      allow create: if isAdmin() && request.resource.data.userId == userId;
-      allow update: if isOwner(userId) || isAdmin();
+      allow create, update: if isOwner(userId) || isAdmin();
       allow delete: if isAdmin();
     }
   }

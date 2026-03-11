@@ -16,7 +16,6 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-  FormDescription,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { 
@@ -112,33 +111,35 @@ export default function OnboardingPage() {
     setIsLoading(true);
 
     try {
-      // Update core user record
+      // 1. Update Core User Record
+      // Using merge: true to ensure we don't overwrite role or accessPoints
       await setDoc(doc(firestore, 'users', user.uid), {
+        id: user.uid,
         firstName: values.firstName,
         lastName: values.lastName,
         updatedAt: serverTimestamp(),
       }, { merge: true });
 
+      // 2. Initialize Role Profile
       if (userData.role === 'admin') {
-        // Initialize Admin Profile
         await setDoc(doc(firestore, 'adminProfiles', user.uid), {
           id: user.uid,
           userId: user.uid,
           adminLevel: values.adminLevel || 'support',
           onboardedAt: serverTimestamp(),
           lastActivityAt: serverTimestamp(),
-        });
+        }, { merge: true });
       } else {
-        // Initialize Teacher Profile
         await setDoc(doc(firestore, 'teacherProfiles', user.uid), {
           id: user.uid,
           userId: user.uid,
           schoolName: values.schoolName || 'NOT SPECIFIED',
           gradeLevelsTaught: values.gradeLevels?.split(',').map(s => s.trim()).filter(Boolean) || [],
           subjectsTaught: values.subjects?.split(',').map(s => s.trim()).filter(Boolean) || [],
-          qualificationImageDataUri: values.qualificationImage,
+          qualificationImageDataUri: values.qualificationImage || '',
           onboardedAt: serverTimestamp(),
-        });
+          updatedAt: serverTimestamp(),
+        }, { merge: true });
       }
 
       toast({
