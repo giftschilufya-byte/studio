@@ -50,7 +50,7 @@ import {
 import { OfficialHeader } from "@/components/official-header"
 import { generateAssessmentItems, GenerateAssessmentItemsOutput } from "@/ai/flows/generate-assessment-items"
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase"
-import { collection, query, where, orderBy } from "firebase/firestore"
+import { collection, query, where } from "firebase/firestore"
 import { ZAMBIAN_GRADES, ZAMBIAN_SUBJECTS } from "@/app/lib/zambian-curriculum"
 
 const formSchema = z.object({
@@ -69,13 +69,12 @@ export default function TestModulePage() {
   const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
   const [selectedSchemeId, setSelectedSchemeId] = React.useState<string | null>(null);
 
-  // Fetch saved schemes for the user
+  // Fetch saved schemes for the user - Simplified query to match rules perfectly
   const schemesQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
       collection(firestore, 'schemes'), 
-      where('userId', '==', user.uid),
-      orderBy('createdAt', 'desc')
+      where('userId', '==', user.uid)
     ); 
   }, [firestore, user]);
 
