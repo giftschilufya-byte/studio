@@ -74,44 +74,47 @@ export function OfficialHeader() {
       </div>
 
       {/* Main Official Content */}
-      <div className="flex flex-col md:flex-row items-center gap-8 md:gap-12">
-        {logo && (
-          <div className="shrink-0 flex items-center justify-center">
-            <Image 
-              src={logo.imageUrl} 
-              alt={logo.description} 
-              width={100} 
-              height={100} 
-              className="object-contain"
-              data-ai-hint={logo.imageHint}
-            />
-          </div>
-        )}
-        <div className="space-y-3 md:text-left">
-          <div className="space-y-1">
-            <h2 className="text-xs font-black text-primary uppercase tracking-[0.5em] opacity-80">Republic of Zambia</h2>
-            <h1 className="text-4xl font-headline font-black uppercase tracking-tighter text-foreground">
-              Ministry of Education
-            </h1>
-          </div>
+      <div className="flex flex-col md:flex-row items-center gap-8 md:gap-12 w-full justify-center">
+        <div className="flex flex-col items-center md:items-start space-y-4">
+          {logo && (
+            <div className="shrink-0 flex items-center justify-center mb-2">
+              <Image 
+                src={logo.imageUrl} 
+                alt={logo.description} 
+                width={80} 
+                height={80} 
+                className="object-contain"
+                data-ai-hint={logo.imageHint}
+              />
+            </div>
+          )}
           
-          <div className="space-y-1 max-w-xl">
-            <input
-              type="text"
-              value={schoolName}
-              onChange={(e) => setSchoolName(e.target.value)}
-              disabled={!!teacherData?.schoolName || userData?.role === 'admin'}
-              className="w-full md:text-left text-center text-3xl font-headline font-black text-primary bg-transparent border-none focus:outline-none focus:ring-0 uppercase placeholder:opacity-10 transition-all hover:bg-primary/5 rounded-lg py-1 disabled:cursor-default"
-              placeholder="SCHOOL NAME"
-            />
-            <input
-              type="text"
-              value={schoolAddress}
-              onChange={(e) => setSchoolAddress(e.target.value)}
-              disabled={userData?.role === 'admin'}
-              className="w-full md:text-left text-center text-sm font-bold text-muted-foreground bg-transparent border-none focus:outline-none focus:ring-0 placeholder:opacity-10 transition-all hover:bg-muted/50 rounded-lg py-1 disabled:cursor-default"
-              placeholder="STATION ADDRESS"
-            />
+          <div className="space-y-3 md:text-left">
+            <div className="space-y-1">
+              <h2 className="text-xs font-black text-primary uppercase tracking-[0.5em] opacity-80">Republic of Zambia</h2>
+              <h1 className="text-4xl font-headline font-black uppercase tracking-tighter text-foreground">
+                Ministry of Education
+              </h1>
+            </div>
+            
+            <div className="space-y-1 max-w-xl">
+              <input
+                type="text"
+                value={schoolName}
+                onChange={(e) => setSchoolName(e.target.value)}
+                disabled={!!teacherData?.schoolName || userData?.role === 'admin'}
+                className="w-full md:text-left text-center text-3xl font-headline font-black text-primary bg-transparent border-none focus:outline-none focus:ring-0 uppercase placeholder:opacity-10 transition-all hover:bg-primary/5 rounded-lg py-1 disabled:cursor-default"
+                placeholder="SCHOOL NAME"
+              />
+              <input
+                type="text"
+                value={schoolAddress}
+                onChange={(e) => setSchoolAddress(e.target.value)}
+                disabled={userData?.role === 'admin'}
+                className="w-full md:text-left text-center text-sm font-bold text-muted-foreground bg-transparent border-none focus:outline-none focus:ring-0 placeholder:opacity-10 transition-all hover:bg-muted/50 rounded-lg py-1 disabled:cursor-default"
+                placeholder="STATION ADDRESS"
+              />
+            </div>
           </div>
         </div>
 
