@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -12,7 +11,8 @@ import {
   Zap,
   LogIn,
   LogOut,
-  UserCog
+  UserCog,
+  FileText
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
@@ -47,6 +47,11 @@ const baseMenuItems = [
     title: "Lesson Planner",
     icon: Zap,
     url: "/lessons",
+  },
+  {
+    title: "Test Module",
+    icon: FileText,
+    url: "/tests",
   },
   {
     title: "Weekly Forecast",

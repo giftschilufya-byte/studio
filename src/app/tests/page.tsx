@@ -1,0 +1,247 @@
+"use client"
+
+import * as React from "react"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { z } from "zod"
+import { Button } from "@/components/ui/button"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import { 
+  Card, 
+  CardContent, 
+  CardHeader, 
+  CardTitle, 
+  CardDescription 
+} from "@/components/ui/card"
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table"
+import { 
+  Loader2, 
+  FileText, 
+  Printer,
+  Download,
+  Plus
+} from "lucide-react"
+import { OfficialHeader } from "@/components/official-header"
+import { generateAssessmentItems, GenerateAssessmentItemsOutput } from "@/ai/flows/generate-assessment-items"
+
+const formSchema = z.object({
+  subject: z.string().min(2, "Subject is required"),
+  gradeLevel: z.string().min(1, "Grade level is required"),
+  topic: z.string().min(2, "Topic is required"),
+  testType: z.enum(['Quiz', 'Mid-Term', 'Final Exam', 'Monthly Test']),
+})
+
+export default function TestModulePage() {
+  const [isGenerating, setIsGenerating] = React.useState(false)
+  const [testData, setTestData] = React.useState<GenerateAssessmentItemsOutput | null>(null)
+  const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
+
+  React.useEffect(() => {
+    setCurrentDateTime(new Date());
+  }, []);
+
+  const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "Loading...";
+  const formattedTime = currentDateTime ? currentDateTime.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : "Loading...";
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      subject: "Mathematics",
+      gradeLevel: "Grade 10",
+      topic: "",
+      testType: "Monthly Test",
+    },
+  })
+
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsGenerating(true)
+    try {
+      // Re-using the assessment items flow for the MVP of the Test Module
+      const data = await generateAssessmentItems({
+        topic: `${values.testType} for ${values.subject} on ${values.topic}`,
+        bloomLevel: 'Understand'
+      })
+      setTestData(data)
+    } catch (error) {
+      console.error(error)
+    } finally {
+      setIsGenerating(false)
+    }
+  }
+
+  return (
+    <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
+      <OfficialHeader />
+
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-headline font-bold text-primary">Test Module</h1>
+          <p className="text-muted-foreground">Construct structured examination papers with AI assistance.</p>
+        </div>
+        {testData && (
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="h-4 w-4 mr-2" /> Print Paper</Button>
+            <Button size="sm" className="bg-accent hover:bg-accent/90" onClick={() => setTestData(null)}><Plus className="h-4 w-4 mr-2" /> New Test</Button>
+          </div>
+        )}
+      </div>
+
+      {!testData ? (
+        <Card className="border-none shadow-xl bg-white max-w-2xl mx-auto">
+          <CardHeader>
+            <CardTitle>Construct New Test</CardTitle>
+            <CardDescription>Enter test details to generate a formal examination paper.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="subject"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Subject</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g. Physics" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="gradeLevel"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Grade Level</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g. Grade 12" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <FormField
+                  control={form.control}
+                  name="topic"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Test Focus / Topics</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g. Mechanics and Energy" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <Button 
+                  type="submit" 
+                  className="w-full bg-primary py-6 text-lg" 
+                  disabled={isGenerating}
+                >
+                  {isGenerating ? (
+                    <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Drafting Examination Paper...</>
+                  ) : (
+                    "Generate Formal Test"
+                  )}
+                </Button>
+              </form>
+            </Form>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <Card className="border-none shadow-lg overflow-hidden bg-white">
+            <CardHeader className="bg-primary/5 border-b text-center py-10">
+              <h2 className="text-2xl font-headline font-black uppercase tracking-widest">{form.getValues().testType}</h2>
+              <div className="mt-4 flex flex-wrap justify-center gap-6 text-sm font-bold uppercase text-primary">
+                <span>SUBJECT: {form.getValues().subject}</span>
+                <span>GRADE: {form.getValues().gradeLevel}</span>
+                <span>TIME ALLOWED: 1 HOUR</span>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table className="border-collapse border">
+                <TableHeader className="bg-muted/50">
+                  <TableRow>
+                    <TableHead className="w-[80px] font-black uppercase text-xs border text-center">No.</TableHead>
+                    <TableHead className="font-black uppercase text-xs border">Examination Question</TableHead>
+                    <TableHead className="w-[100px] text-right font-black uppercase text-xs border">Marks</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {testData.assessmentItems.map((item, idx) => (
+                    <TableRow key={idx} className="hover:bg-muted/5">
+                      <TableCell className="font-bold border text-center">{idx + 1}</TableCell>
+                      <TableCell className="py-6 border">
+                        <div className="space-y-4">
+                          <p className="font-bold leading-relaxed">{item.question}</p>
+                          {item.options && (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                              {item.options.map((opt, i) => (
+                                <div key={i} className="flex items-center gap-3 text-sm">
+                                  <span className="h-6 w-6 rounded-full border border-primary/20 flex items-center justify-center text-[10px] font-black shrink-0">
+                                    {String.fromCharCode(65 + i)}
+                                  </span>
+                                  {opt.text}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {item.type !== 'multiple-choice' && (
+                            <div className="h-20 border border-dashed border-primary/10 rounded-lg mt-4 flex items-center justify-center text-[10px] text-muted-foreground uppercase font-bold tracking-widest">
+                              Space for response
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right border font-bold">[5]</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          {/* Official Footer */}
+          <div className="border-t-2 border-dashed border-muted pt-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
+              <div className="space-y-2">
+                <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Invigilator Name</h4>
+                <div className="h-10 border-b border-primary/20 w-48 mx-auto md:mx-0"></div>
+              </div>
+              <div className="space-y-2 text-center">
+                 <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Examination Center Stamp</h4>
+                 <div className="h-16 w-16 border-2 border-dashed border-primary/20 rounded-full mx-auto"></div>
+              </div>
+              <div className="space-y-2 md:text-right">
+                <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Verification Date</h4>
+                <p className="text-sm font-bold text-primary">{formattedDate} {formattedTime}</p>
+                <p className="text-[10px] text-muted-foreground uppercase">Ref: {form.getValues().testType.substring(0,3)}-{form.getValues().subject.substring(0,3)}-999</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

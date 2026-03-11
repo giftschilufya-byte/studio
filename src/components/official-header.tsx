@@ -1,21 +1,17 @@
-
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { useFirebase } from "@/firebase"
 import { signOut } from "firebase/auth"
 import { Button } from "@/components/ui/button"
 import { LogIn, LogOut } from "lucide-react"
-import { PlaceHolderImages } from "@/lib/placeholder-images"
 
 export function OfficialHeader() {
   const { auth, user } = useFirebase()
   const router = useRouter()
   const [schoolName, setSchoolName] = React.useState("KABWATA SECONDARY SCHOOL")
   const [schoolAddress, setSchoolAddress] = React.useState("P.O. Box 31234, Lusaka, Zambia")
-  const moeLogo = PlaceHolderImages.find(img => img.id === 'zambia-moe-logo');
 
   const handleAuthAction = async () => {
     if (user) {
@@ -50,19 +46,8 @@ export function OfficialHeader() {
         </Button>
       </div>
 
-      {/* 1. LOGO */}
-      <div className="relative h-32 w-32 drop-shadow-md">
-        <Image 
-          src={moeLogo?.imageUrl || "https://picsum.photos/seed/zambia-moe/200/200"} 
-          alt={moeLogo?.description || "Ministry of Education Logo"}
-          fill
-          className="object-contain"
-          data-ai-hint="zambia coat of arms"
-        />
-      </div>
-
       {/* 2. MINISTRY OF EDUCATION */}
-      <div className="space-y-1">
+      <div className="space-y-1 pt-8">
         <h2 className="text-xs font-bold text-primary uppercase tracking-[0.4em] mb-1">Republic of Zambia</h2>
         <h1 className="text-3xl font-headline font-black uppercase tracking-tight text-foreground border-y-2 border-primary/10 py-2 px-6">
           Ministry of Education

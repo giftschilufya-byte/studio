@@ -7,7 +7,9 @@ import {
   ArrowRight, 
   CheckCircle2, 
   Clock, 
-  AlertCircle 
+  AlertCircle,
+  ShieldCheck,
+  FileText
 } from "lucide-react";
 import Link from "next/link";
 import { OfficialHeader } from "@/components/official-header";
@@ -19,7 +21,7 @@ export default function DashboardPage() {
       
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-headline font-bold text-primary">Welcome back, Professor</h1>
+          <h1 className="text-4xl font-headline font-bold text-primary">Welcome back, Teacher</h1>
           <p className="text-muted-foreground mt-2">Here's your teaching workspace overview for the current term.</p>
         </div>
         <div className="flex gap-3">
@@ -90,6 +92,13 @@ export default function DashboardPage() {
                 icon: Zap,
                 href: "/lessons",
                 color: "bg-purple-50 text-purple-600"
+              },
+              { 
+                title: "Test Module", 
+                desc: "Generate formal test papers with structured sections and marking keys.", 
+                icon: FileText,
+                href: "/tests",
+                color: "bg-red-50 text-red-600"
               },
               { 
                 title: "Weekly Forecast", 
