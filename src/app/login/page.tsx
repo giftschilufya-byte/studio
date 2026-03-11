@@ -7,11 +7,10 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { 
-  getAuth, 
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword 
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useFirebase } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import {
@@ -37,13 +36,21 @@ import {
   TabsList, 
   TabsTrigger 
 } from '@/components/ui/tabs';
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from '@/components/ui/select';
 import { OfficialHeader } from '@/components/official-header';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, LogIn, UserPlus } from 'lucide-react';
+import { Loader2, LogIn, UserPlus, ShieldCheck, GraduationCap } from 'lucide-react';
 
 const authSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
+  role: z.enum(['teacher', 'admin']).optional(),
 });
 
 type AuthValues = z.infer<typeof authSchema>;
@@ -61,7 +68,7 @@ export default function LoginPage() {
 
   const form = useForm<AuthValues>({
     resolver: zodResolver(authSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: '', password: '', role: 'teacher' },
   });
 
   async function handleSignIn(values: AuthValues) {
@@ -86,11 +93,11 @@ export default function LoginPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const newUser = userCredential.user;
 
-      // Initialize the core User document
+      // Initialize the core User document with the selected role
       await setDoc(doc(firestore, 'users', newUser.uid), {
         id: newUser.uid,
         email: values.email,
-        role: 'teacher', // Default to teacher
+        role: values.role || 'teacher',
         isActive: true,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -198,6 +205,39 @@ export default function LoginPage() {
                       </FormItem>
                     )}
                   />
+                  
+                  <FormField
+                    control={form.control}
+                    name="role"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Access Role</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select access role" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="teacher">
+                              <div className="flex items-center gap-2 font-medium">
+                                <GraduationCap className="h-4 w-4 text-primary" />
+                                <span>Certified Teacher</span>
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="admin">
+                              <div className="flex items-center gap-2 font-medium">
+                                <ShieldCheck className="h-4 w-4 text-accent" />
+                                <span>System Administrator</span>
+                              </div>
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
                   <Button type="submit" className="w-full bg-accent hover:bg-accent/90" disabled={isLoading}>
                     {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
                     Create Account
