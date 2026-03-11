@@ -40,12 +40,10 @@ import { Loader2, CheckCircle, ShieldCheck, FileUp, CheckCircle2 } from 'lucide-
 const onboardingSchema = z.object({
   firstName: z.string().min(2, 'First name is required'),
   lastName: z.string().min(2, 'Last name is required'),
-  // Teacher specific
   schoolName: z.string().optional(),
   gradeLevels: z.string().optional(),
   subjects: z.string().optional(),
-  qualificationImage: z.string().min(1, 'Professional qualification image is mandatory for teachers'),
-  // Admin specific
+  qualificationImage: z.string().optional(),
   adminLevel: z.enum(['superAdmin', 'support', 'contentManager']).optional(),
 });
 
@@ -75,13 +73,15 @@ export default function OnboardingPage() {
     defaultValues: {
       firstName: '',
       lastName: '',
-      schoolName: 'KABWATA SECONDARY SCHOOL',
+      schoolName: '',
       gradeLevels: '',
       subjects: '',
       qualificationImage: '',
       adminLevel: 'support',
     },
   });
+
+  const isTeacher = userData?.role === 'teacher';
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -98,6 +98,17 @@ export default function OnboardingPage() {
 
   async function onSubmit(values: OnboardingValues) {
     if (!user || !userData) return;
+
+    // Manual validation for teachers
+    if (isTeacher && !values.qualificationImage) {
+      toast({
+        variant: 'destructive',
+        title: 'Qualification Required',
+        description: 'Certified teachers must upload a professional qualification image.',
+      });
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -113,7 +124,7 @@ export default function OnboardingPage() {
         await setDoc(doc(firestore, 'adminProfiles', user.uid), {
           id: user.uid,
           userId: user.uid,
-          adminLevel: values.adminLevel,
+          adminLevel: values.adminLevel || 'support',
           onboardedAt: serverTimestamp(),
           lastActivityAt: serverTimestamp(),
         });
@@ -122,9 +133,9 @@ export default function OnboardingPage() {
         await setDoc(doc(firestore, 'teacherProfiles', user.uid), {
           id: user.uid,
           userId: user.uid,
-          schoolName: values.schoolName,
-          gradeLevelsTaught: values.gradeLevels?.split(',').map(s => s.trim()) || [],
-          subjectsTaught: values.subjects?.split(',').map(s => s.trim()) || [],
+          schoolName: values.schoolName || 'NOT SPECIFIED',
+          gradeLevelsTaught: values.gradeLevels?.split(',').map(s => s.trim()).filter(Boolean) || [],
+          subjectsTaught: values.subjects?.split(',').map(s => s.trim()).filter(Boolean) || [],
           qualificationImageDataUri: values.qualificationImage,
           onboardedAt: serverTimestamp(),
         });
@@ -154,8 +165,6 @@ export default function OnboardingPage() {
       </div>
     );
   }
-
-  const isTeacher = userData?.role === 'teacher';
 
   return (
     <div className="min-h-screen bg-background p-6 md:p-10 flex flex-col items-center justify-center gap-8">
@@ -216,7 +225,7 @@ export default function OnboardingPage() {
                       <FormItem>
                         <FormLabel>School Name</FormLabel>
                         <FormControl>
-                          <Input {...field} />
+                          <Input placeholder="e.g. Kabwata Secondary" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -252,46 +261,34 @@ export default function OnboardingPage() {
                     />
                   </div>
 
-                  <FormField
-                    control={form.control}
-                    name="qualificationImage"
-                    render={() => (
-                      <FormItem>
-                        <FormLabel>Professional Qualifications (Mandatory)</FormLabel>
-                        <FormControl>
-                          <div className="relative">
-                            <Input 
-                              type="file" 
-                              accept="image/*" 
-                              onChange={handleFileChange}
-                              className="cursor-pointer opacity-0 absolute inset-0 z-10"
-                            />
-                            <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-lg bg-muted/30 text-muted-foreground transition-colors hover:bg-muted/50">
-                              {qualificationBase64 ? (
-                                <div className="flex flex-col items-center gap-2">
-                                  <div className="p-2 rounded-full bg-green-100">
-                                    <CheckCircle2 className="h-6 w-6 text-green-600" />
-                                  </div>
-                                  <span className="text-sm font-bold text-primary">Qualification Loaded</span>
-                                  <span className="text-[10px] opacity-50">Click to change image</span>
-                                </div>
-                              ) : (
-                                <>
-                                  <FileUp className="h-8 w-8 mb-2 opacity-50" />
-                                  <span className="text-sm font-bold">Upload Certificate / Degree</span>
-                                  <span className="text-[10px] opacity-50">JPG, PNG, GIF (Max 1MB suggested)</span>
-                                </>
-                              )}
+                  <div className="space-y-3">
+                    <FormLabel>Professional Qualifications (Mandatory for Teachers)</FormLabel>
+                    <div className="relative group">
+                      <Input 
+                        type="file" 
+                        accept="image/*" 
+                        onChange={handleFileChange}
+                        className="cursor-pointer opacity-0 absolute inset-0 z-10 h-full"
+                      />
+                      <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-lg bg-muted/30 text-muted-foreground transition-all hover:bg-muted/50 hover:border-primary/50">
+                        {qualificationBase64 ? (
+                          <div className="flex flex-col items-center gap-2">
+                            <div className="p-2 rounded-full bg-green-100">
+                              <CheckCircle2 className="h-6 w-6 text-green-600" />
                             </div>
+                            <span className="text-sm font-bold text-primary">Credential Loaded</span>
+                            <span className="text-[10px] opacity-50 uppercase font-black">Click area to change image</span>
                           </div>
-                        </FormControl>
-                        <FormDescription>
-                          You must upload a clear picture of your teaching credentials.
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                        ) : (
+                          <>
+                            <FileUp className="h-8 w-8 mb-2 opacity-50" />
+                            <span className="text-sm font-bold">Upload Certificate / Degree</span>
+                            <span className="text-[10px] opacity-50 uppercase font-black">JPG, PNG allowed</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
                 </>
               ) : (
                 <FormField
@@ -318,8 +315,8 @@ export default function OnboardingPage() {
                 />
               )}
 
-              <Button type="submit" className={`w-full ${isTeacher ? 'bg-primary' : 'bg-accent'}`} disabled={isLoading}>
-                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
+              <Button type="submit" className={`w-full h-12 text-lg font-bold ${isTeacher ? 'bg-primary' : 'bg-accent'}`} disabled={isLoading}>
+                {isLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <CheckCircle className="mr-2 h-5 w-5" />}
                 Complete Onboarding
               </Button>
             </form>

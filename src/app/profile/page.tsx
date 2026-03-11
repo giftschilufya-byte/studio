@@ -42,7 +42,8 @@ import {
   X,
   ImageIcon,
   Eye,
-  CheckCircle2
+  CheckCircle2,
+  FileUp
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import {
@@ -59,12 +60,14 @@ const editProfileSchema = z.object({
   schoolName: z.string().optional(),
   gradeLevels: z.string().optional(),
   subjects: z.string().optional(),
+  qualificationImage: z.string().optional(),
 });
 
 export default function ProfilePage() {
   const { user, firestore, isUserLoading } = useFirebase();
   const [isEditing, setIsEditing] = React.useState(false);
   const [isSaving, setIsSaving] = React.useState(false);
+  const [newImageBase64, setNewImageBase64] = React.useState<string | null>(null);
 
   const userDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -93,6 +96,7 @@ export default function ProfilePage() {
       schoolName: '',
       gradeLevels: '',
       subjects: '',
+      qualificationImage: '',
     },
   });
 
@@ -105,9 +109,24 @@ export default function ProfilePage() {
         schoolName: teacherData?.schoolName || '',
         gradeLevels: teacherData?.gradeLevelsTaught?.join(', ') || '',
         subjects: teacherData?.subjectsTaught?.join(', ') || '',
+        qualificationImage: teacherData?.qualificationImageDataUri || '',
       });
+      setNewImageBase64(null);
     }
   }, [isEditing, userData, teacherData, form]);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64 = reader.result as string;
+        setNewImageBase64(base64);
+        form.setValue('qualificationImage', base64);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   if (isUserLoading || profileLoading) {
     return (
@@ -137,8 +156,9 @@ export default function ProfilePage() {
           schoolName: values.schoolName,
           gradeLevelsTaught: values.gradeLevels?.split(',').map(s => s.trim()).filter(Boolean) || [],
           subjectsTaught: values.subjects?.split(',').map(s => s.trim()).filter(Boolean) || [],
+          qualificationImageDataUri: values.qualificationImage,
           updatedAt: serverTimestamp(),
-          userId: user.uid, // Explicitly include userId to ensure consistency
+          userId: user.uid,
         });
       }
 
@@ -303,13 +323,13 @@ export default function ProfilePage() {
                       )}
                     </div>
 
-                    {/* Professional Qualifications Preview */}
+                    {/* Professional Qualifications Preview/Update */}
                     <div className="pt-6 border-t">
                       <div className="flex items-center justify-between mb-4">
                         <h4 className="text-xs font-bold uppercase tracking-widest text-primary flex items-center gap-2">
                           <CheckCircle2 className="h-4 w-4" /> Professional Credentials
                         </h4>
-                        {teacherData?.qualificationImageDataUri && (
+                        {!isEditing && teacherData?.qualificationImageDataUri && (
                           <Dialog>
                             <DialogTrigger asChild>
                               <Button variant="outline" size="sm" className="h-8 gap-2">
@@ -328,22 +348,54 @@ export default function ProfilePage() {
                         )}
                       </div>
                       
-                      {!teacherData?.qualificationImageDataUri ? (
-                        <div className="p-8 border-2 border-dashed rounded-xl bg-destructive/5 text-center space-y-2">
-                          <ImageIcon className="h-8 w-8 mx-auto text-destructive opacity-30" />
-                          <p className="text-sm font-bold text-destructive">Missing Professional Qualification</p>
-                          <p className="text-xs text-muted-foreground">Please update your profile to include a mandatory image of your degree or certification.</p>
+                      {isEditing ? (
+                        <div className="space-y-3">
+                          <div className="relative group">
+                            <Input 
+                              type="file" 
+                              accept="image/*" 
+                              onChange={handleFileChange}
+                              className="cursor-pointer opacity-0 absolute inset-0 z-10 h-full"
+                            />
+                            <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-lg bg-muted/30 text-muted-foreground transition-all hover:bg-muted/50 hover:border-primary/50">
+                              {newImageBase64 || teacherData?.qualificationImageDataUri ? (
+                                <div className="flex flex-col items-center gap-2">
+                                  <div className="p-2 rounded-full bg-green-100">
+                                    <CheckCircle2 className="h-6 w-6 text-green-600" />
+                                  </div>
+                                  <span className="text-sm font-bold text-primary">
+                                    {newImageBase64 ? 'New Credential Ready' : 'Existing Credential Kept'}
+                                  </span>
+                                  <span className="text-[10px] opacity-50 uppercase font-black">Click area to change image</span>
+                                </div>
+                              ) : (
+                                <>
+                                  <FileUp className="h-8 w-8 mb-2 opacity-50" />
+                                  <span className="text-sm font-bold">Update Certificate / Degree</span>
+                                  <span className="text-[10px] opacity-50 uppercase font-black">JPG, PNG allowed</span>
+                                </>
+                              )}
+                            </div>
+                          </div>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-4 p-4 rounded-xl bg-green-50 border border-green-100">
-                          <div className="h-16 w-16 rounded border bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
-                            <img src={teacherData.qualificationImageDataUri} alt="Thumbnail" className="object-cover h-full w-full" />
+                        !teacherData?.qualificationImageDataUri ? (
+                          <div className="p-8 border-2 border-dashed rounded-xl bg-destructive/5 text-center space-y-2">
+                            <ImageIcon className="h-8 w-8 mx-auto text-destructive opacity-30" />
+                            <p className="text-sm font-bold text-destructive">Missing Professional Qualification</p>
+                            <p className="text-xs text-muted-foreground">Please update your profile to include a mandatory image of your degree or certification.</p>
                           </div>
-                          <div className="flex-1">
-                            <p className="text-sm font-bold text-green-700">Credential Verified</p>
-                            <p className="text-[10px] text-green-600 uppercase font-black">Secure System Record</p>
+                        ) : (
+                          <div className="flex items-center gap-4 p-4 rounded-xl bg-green-50 border border-green-100">
+                            <div className="h-16 w-16 rounded border bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                              <img src={teacherData.qualificationImageDataUri} alt="Thumbnail" className="object-cover h-full w-full" />
+                            </div>
+                            <div className="flex-1">
+                              <p className="text-sm font-bold text-green-700">Credential Verified</p>
+                              <p className="text-[10px] text-green-600 uppercase font-black">Secure System Record</p>
+                            </div>
                           </div>
-                        </div>
+                        )
                       )}
                     </div>
                   </form>
