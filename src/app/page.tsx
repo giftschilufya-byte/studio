@@ -1,3 +1,6 @@
+'use client';
+
+import * as React from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { 
@@ -10,7 +13,8 @@ import {
   AlertCircle,
   FileText,
   BarChart3,
-  ClipboardList
+  ClipboardList,
+  Loader2
 } from "lucide-react";
 import Link from "next/link";
 import { OfficialHeader } from "@/components/official-header";
@@ -24,16 +28,37 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { useFirebase, useDoc, useMemoFirebase } from "@/firebase";
+import { doc } from "firebase/firestore";
 
 export default function DashboardPage() {
+  const { user, firestore, isUserLoading } = useFirebase();
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+
+  const { data: userData, isLoading: profileLoading } = useDoc(userDocRef);
+
+  if (isUserLoading || profileLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const displayName = userData?.firstName ? `Teacher ${userData.firstName}` : "Teacher";
+
   return (
     <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
       <OfficialHeader />
       
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-headline font-bold text-primary">Welcome back, Teacher</h1>
-          <p className="text-muted-foreground mt-2">Here's your teaching workspace overview for the current term.</p>
+          <h1 className="text-4xl font-headline font-bold text-primary">Welcome back, {displayName}</h1>
+          <p className="text-muted-foreground mt-2">Initialize your teaching workspace for the new term.</p>
         </div>
         <div className="flex gap-3">
           <Button variant="outline" size="sm">Export Term Report</Button>
@@ -48,10 +73,10 @@ export default function DashboardPage() {
             <Calendar className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">Week 7</div>
-            <p className="text-xs text-muted-foreground mt-1">2/5 Lessons completed today</p>
+            <div className="text-2xl font-bold">Week 1</div>
+            <p className="text-xs text-muted-foreground mt-1">0/5 Lessons completed today</p>
             <div className="mt-4">
-              <Progress value={40} className="h-2" />
+              <Progress value={0} className="h-2" />
             </div>
           </CardContent>
         </Card>
@@ -62,10 +87,10 @@ export default function DashboardPage() {
             <CheckCircle2 className="h-4 w-4 text-green-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">85% Ready</div>
-            <p className="text-xs text-muted-foreground mt-1">Tomorrow's resources finalized</p>
+            <div className="text-2xl font-bold">0% Ready</div>
+            <p className="text-xs text-muted-foreground mt-1">Initialize your term plans to start</p>
             <div className="mt-4">
-              <Progress value={85} className="h-2 bg-secondary" />
+              <Progress value={0} className="h-2 bg-secondary" />
             </div>
           </CardContent>
         </Card>
@@ -76,10 +101,10 @@ export default function DashboardPage() {
             <AlertCircle className="h-4 w-4 text-accent" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">3 Tasks</div>
-            <p className="text-xs text-muted-foreground mt-1">Assessments bank due in 2 days</p>
+            <div className="text-2xl font-bold">0 Tasks</div>
+            <p className="text-xs text-muted-foreground mt-1">No pending tasks for the current week</p>
             <div className="mt-4">
-              <Progress value={60} className="h-2" />
+              <Progress value={0} className="h-2" />
             </div>
           </CardContent>
         </Card>
@@ -164,11 +189,11 @@ export default function DashboardPage() {
                 </TableHeader>
                 <TableBody>
                   {[
-                    { area: "Lesson Planning", progress: 85, detail: "17/20 Plans generated" },
-                    { area: "Syllabus Coverage", progress: 60, detail: "Week 7 of 12" },
-                    { area: "Assessment Bank", progress: 45, detail: "90 Questions generated" },
-                    { area: "Weekly Records", progress: 95, detail: "Up to date" },
-                    { area: "Lab Preparations", progress: 30, detail: "2 Labs pending setup" },
+                    { area: "Lesson Planning", progress: 0, detail: "0/20 Plans generated" },
+                    { area: "Syllabus Coverage", progress: 0, detail: "Week 1 of 12" },
+                    { area: "Assessment Bank", progress: 0, detail: "0 Questions generated" },
+                    { area: "Weekly Records", progress: 0, detail: "Awaiting first log" },
+                    { area: "Lab Preparations", progress: 0, detail: "No labs setup" },
                   ].map((item, i) => (
                     <TableRow key={i} className="hover:bg-muted/30 transition-colors">
                       <TableCell className="border">
@@ -182,8 +207,8 @@ export default function DashboardPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-right border">
-                        <Badge variant={item.progress > 80 ? "default" : item.progress > 40 ? "secondary" : "outline"} className="text-[9px] uppercase font-bold px-2 py-0">
-                          {item.progress > 80 ? "On Track" : item.progress > 40 ? "In Progress" : "Pending"}
+                        <Badge variant="outline" className="text-[9px] uppercase font-bold px-2 py-0">
+                          Pending
                         </Badge>
                       </TableCell>
                     </TableRow>
@@ -197,7 +222,7 @@ export default function DashboardPage() {
               <CheckCircle2 className="h-5 w-5 text-primary" />
               <div>
                 <p className="text-xs font-bold text-primary uppercase">Overall Readiness</p>
-                <p className="text-sm font-medium">Your term preparation is currently ahead of schedule.</p>
+                <p className="text-sm font-medium">Start generating your term materials to see your readiness score.</p>
               </div>
             </div>
           </div>
