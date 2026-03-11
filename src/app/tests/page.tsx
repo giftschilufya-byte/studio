@@ -12,6 +12,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { 
@@ -30,26 +31,58 @@ import {
   TableRow 
 } from "@/components/ui/table"
 import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select"
+import { 
   Loader2, 
   FileText, 
   Printer,
   Download,
-  Plus
+  Plus,
+  BookOpen
 } from "lucide-react"
 import { OfficialHeader } from "@/components/official-header"
 import { generateAssessmentItems, GenerateAssessmentItemsOutput } from "@/ai/flows/generate-assessment-items"
+import { useFirebase, useCollection, useMemoFirebase } from "@/firebase"
+import { collection, query, where } from "firebase/firestore"
 
 const formSchema = z.object({
   subject: z.string().min(2, "Subject is required"),
   gradeLevel: z.string().min(1, "Grade level is required"),
   topic: z.string().min(2, "Topic is required"),
   testType: z.enum(['Quiz', 'Mid-Term', 'Final Exam', 'Monthly Test']),
+  preferredType: z.enum(['multiple-choice', 'short-answer', 'essay', 'mixed']),
 })
 
 export default function TestModulePage() {
+  const { firestore, user } = useFirebase()
   const [isGenerating, setIsGenerating] = React.useState(false)
   const [testData, setTestData] = React.useState<GenerateAssessmentItemsOutput | null>(null)
   const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
+
+  // Fetch schemes to populate the topic dropdown
+  const schemesQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return collection(firestore, 'schemes'); // Assuming schemes are saved here
+  }, [firestore, user]);
+
+  const { data: savedSchemes } = useCollection(schemesQuery);
+
+  // Extract all unique topics from saved schemes
+  const schemeTopics = React.useMemo(() => {
+    if (!savedSchemes) return [];
+    const topics = new Set<string>();
+    savedSchemes.forEach((scheme: any) => {
+      scheme.schemeOfWork?.forEach((week: any) => {
+        if (week.topic) topics.add(week.topic);
+      });
+    });
+    return Array.from(topics);
+  }, [savedSchemes]);
 
   React.useEffect(() => {
     setCurrentDateTime(new Date());
@@ -65,16 +98,17 @@ export default function TestModulePage() {
       gradeLevel: "Grade 10",
       topic: "",
       testType: "Monthly Test",
+      preferredType: "mixed",
     },
   })
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsGenerating(true)
     try {
-      // Re-using the assessment items flow for the MVP of the Test Module
       const data = await generateAssessmentItems({
-        topic: `${values.testType} for ${values.subject} on ${values.topic}`,
-        bloomLevel: 'Understand'
+        topic: values.topic,
+        bloomLevel: 'Apply',
+        preferredType: values.preferredType
       })
       setTestData(data)
     } catch (error) {
@@ -139,19 +173,60 @@ export default function TestModulePage() {
                   />
                 </div>
 
-                <FormField
-                  control={form.control}
-                  name="topic"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Test Focus / Topics</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g. Mechanics and Energy" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="topic"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Test Focus / Topic</FormLabel>
+                        <div className="flex gap-2">
+                          <FormControl>
+                            <Input placeholder="Enter topic..." {...field} />
+                          </FormControl>
+                          {schemeTopics.length > 0 && (
+                            <Select onValueChange={(val) => form.setValue('topic', val)}>
+                              <SelectTrigger className="w-[60px]">
+                                <BookOpen className="h-4 w-4" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {schemeTopics.map((t) => (
+                                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          )}
+                        </div>
+                        <FormDescription>Type a topic or use the book icon to select from your saved schemes.</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="preferredType"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Question Format</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="mixed">Mixed Types</SelectItem>
+                            <SelectItem value="multiple-choice">Multiple Choice</SelectItem>
+                            <SelectItem value="short-answer">Short Answers</SelectItem>
+                            <SelectItem value="essay">Paragraph / Essay</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
                 <Button 
                   type="submit" 
@@ -207,14 +282,18 @@ export default function TestModulePage() {
                               ))}
                             </div>
                           )}
-                          {item.type !== 'multiple-choice' && (
-                            <div className="h-20 border border-dashed border-primary/10 rounded-lg mt-4 flex items-center justify-center text-[10px] text-muted-foreground uppercase font-bold tracking-widest">
-                              Space for response
+                          {(item.type === 'short-answer' || item.type === 'essay') && (
+                            <div className="mt-4 space-y-2">
+                              {Array.from({ length: item.type === 'essay' ? 6 : 3 }).map((_, i) => (
+                                <div key={i} className="h-6 border-b border-muted border-dotted" />
+                              ))}
                             </div>
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="text-right border font-bold">[5]</TableCell>
+                      <TableCell className="text-right border font-bold">
+                        [{item.type === 'essay' ? '10' : item.type === 'short-answer' ? '5' : '1'}]
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

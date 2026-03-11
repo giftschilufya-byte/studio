@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview A Genkit flow for generating diverse assessment questions based on a topic and Bloom's Taxonomy level.
+ * @fileOverview A Genkit flow for generating diverse assessment questions based on a topic, Bloom's Taxonomy level, and preferred format.
  *
  * - generateAssessmentItems - A function that generates assessment questions.
  * - GenerateAssessmentItemsInput - The input type for the generateAssessmentItems function.
@@ -13,6 +13,7 @@ import {z} from 'genkit';
 const GenerateAssessmentItemsInputSchema = z.object({
   topic: z.string().describe('The specific topic for which to generate assessment questions.'),
   bloomLevel: z.enum(['Remember', 'Understand', 'Apply', 'Analyze', 'Evaluate', 'Create']).describe("The desired Bloom's Taxonomy level for the assessment questions."),
+  preferredType: z.enum(['multiple-choice', 'short-answer', 'essay', 'mixed']).optional().describe('The preferred format of the questions.'),
 });
 export type GenerateAssessmentItemsInput = z.infer<typeof GenerateAssessmentItemsInputSchema>;
 
@@ -39,7 +40,33 @@ const prompt = ai.definePrompt({
   name: 'generateAssessmentItemsPrompt',
   input: {schema: GenerateAssessmentItemsInputSchema},
   output: {schema: GenerateAssessmentItemsOutputSchema},
-  prompt: `You are an expert educator tasked with creating a bank of diverse assessment questions.\n\nGenerate a list of assessment questions for the following specifications:\nTopic: {{{topic}}}\nBloom's Taxonomy Level: {{{bloomLevel}}}\n\nInclude a mix of multiple-choice, short-answer, and essay questions.\nFor multiple-choice questions, provide at least 4 options. Ensure the options are plausible.\nThe questions should accurately reflect the specified topic and Bloom's Taxonomy level.\nAim for at least 5-7 questions, ensuring diversity in type.\n\nExample of expected output for a multiple-choice question:\n{\n  "type": "multiple-choice",\n  "question": "What is the capital of France?",\n  "options": [\n    {"text": "Berlin"},\n    {"text": "Madrid"},\n    {"text": "Paris"},\n    {"text": "Rome"}\n  ]\n}\n\nExample of expected output for a short-answer question:\n{\n  "type": "short-answer",\n  "question": "Explain the primary function of photosynthesis."\n}\n\nExample of expected output for an essay question:\n{\n  "type": "essay",\n  "question": "Discuss the socio-economic impacts of the Industrial Revolution on 19th-century Europe."\n}\n`,
+  prompt: `You are an expert educator tasked with creating a bank of assessment questions.
+
+Generate a list of assessment questions for the following specifications:
+Topic: {{{topic}}}
+Bloom's Taxonomy Level: {{{bloomLevel}}}
+Preferred Format: {{#if preferredType}}{{{preferredType}}}{{else}}mixed{{/if}}
+
+Instructions:
+- If format is "multiple-choice", provide ONLY multiple-choice questions with 4 plausible options.
+- If format is "short-answer", provide questions requiring a few sentences.
+- If format is "essay", provide complex, open-ended paragraph-style questions.
+- If format is "mixed", provide a variety of all types.
+
+Aim for exactly 10 questions. Ensure the questions strictly reflect the specified topic and Bloom's Taxonomy level.
+
+Example of expected output for a multiple-choice question:
+{
+  "type": "multiple-choice",
+  "question": "What is the capital of France?",
+  "options": [
+    {"text": "Berlin"},
+    {"text": "Madrid"},
+    {"text": "Paris"},
+    {"text": "Rome"}
+  ]
+}
+`,
 });
 
 const generateAssessmentItemsFlow = ai.defineFlow(
