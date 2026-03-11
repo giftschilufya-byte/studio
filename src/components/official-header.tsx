@@ -2,11 +2,13 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
+import Image from "next/image"
 import { useFirebase, useDoc, useMemoFirebase } from "@/firebase"
 import { signOut } from "firebase/auth"
 import { doc } from "firebase/firestore"
 import { Button } from "@/components/ui/button"
 import { LogIn, LogOut, ShieldCheck } from "lucide-react"
+import { PlaceHolderImages } from "@/lib/placeholder-images"
 
 export function OfficialHeader() {
   const { auth, user, firestore } = useFirebase()
@@ -27,6 +29,8 @@ export function OfficialHeader() {
 
   const [schoolName, setSchoolName] = React.useState("TYPE SCHOOL NAME")
   const [schoolAddress, setSchoolAddress] = React.useState("TYPE SCHOOL ADDRESS")
+
+  const logo = PlaceHolderImages.find(img => img.id === 'zambia-moe-logo');
 
   React.useEffect(() => {
     if (teacherData?.schoolName) {
@@ -71,6 +75,18 @@ export function OfficialHeader() {
 
       {/* Main Official Content */}
       <div className="flex flex-col md:flex-row items-center gap-8 md:gap-12">
+        {logo && (
+          <div className="shrink-0 flex items-center justify-center">
+            <Image 
+              src={logo.imageUrl} 
+              alt={logo.description} 
+              width={100} 
+              height={100} 
+              className="object-contain"
+              data-ai-hint={logo.imageHint}
+            />
+          </div>
+        )}
         <div className="space-y-3 md:text-left">
           <div className="space-y-1">
             <h2 className="text-xs font-black text-primary uppercase tracking-[0.5em] opacity-80">Republic of Zambia</h2>
