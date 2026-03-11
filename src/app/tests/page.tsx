@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -43,12 +44,13 @@ import {
   Printer,
   Download,
   Plus,
-  BookOpen
+  BookOpen,
+  CalendarDays
 } from "lucide-react"
 import { OfficialHeader } from "@/components/official-header"
 import { generateAssessmentItems, GenerateAssessmentItemsOutput } from "@/ai/flows/generate-assessment-items"
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase"
-import { collection, query, where } from "firebase/firestore"
+import { collection, query, where, orderBy } from "firebase/firestore"
 import { ZAMBIAN_GRADES, ZAMBIAN_SUBJECTS } from "@/app/lib/zambian-curriculum"
 
 const formSchema = z.object({
@@ -65,26 +67,23 @@ export default function TestModulePage() {
   const [isGenerating, setIsGenerating] = React.useState(false)
   const [testData, setTestData] = React.useState<GenerateAssessmentItemsOutput | null>(null)
   const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
+  const [selectedSchemeId, setSelectedSchemeId] = React.useState<string | null>(null);
 
-  // Fetch schemes to populate the topic dropdown
+  // Fetch saved schemes for the user
   const schemesQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return collection(firestore, 'schemes'); 
+    return query(
+      collection(firestore, 'schemes'), 
+      where('userId', '==', user.uid),
+      orderBy('createdAt', 'desc')
+    ); 
   }, [firestore, user]);
 
-  const { data: savedSchemes } = useCollection(schemesQuery);
+  const { data: savedSchemes, isLoading: schemesLoading } = useCollection(schemesQuery);
 
-  // Extract all unique topics from saved schemes
-  const schemeTopics = React.useMemo(() => {
-    if (!savedSchemes) return [];
-    const topics = new Set<string>();
-    savedSchemes.forEach((scheme: any) => {
-      scheme.schemeOfWork?.forEach((week: any) => {
-        if (week.topic) topics.add(week.topic);
-      });
-    });
-    return Array.from(topics);
-  }, [savedSchemes]);
+  const activeScheme = React.useMemo(() => {
+    return savedSchemes?.find(s => s.id === selectedSchemeId);
+  }, [savedSchemes, selectedSchemeId]);
 
   React.useEffect(() => {
     setCurrentDateTime(new Date());
@@ -122,6 +121,19 @@ export default function TestModulePage() {
     }
   }
 
+  const handleSchemeSelect = (id: string) => {
+    setSelectedSchemeId(id);
+    const scheme = savedSchemes?.find(s => s.id === id);
+    if (scheme) {
+      form.setValue('subject', scheme.subject);
+      form.setValue('gradeLevel', scheme.gradeLevel);
+    }
+  };
+
+  const handleWeekSelect = (weekData: any) => {
+    form.setValue('topic', weekData.topic);
+  };
+
   return (
     <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
       <OfficialHeader />
@@ -140,155 +152,226 @@ export default function TestModulePage() {
       </div>
 
       {!testData ? (
-        <Card className="border-none shadow-xl bg-white max-w-2xl mx-auto">
-          <CardHeader>
-            <CardTitle>Construct New Test</CardTitle>
-            <CardDescription>Enter test details to generate a formal examination paper.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="subject"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Subject</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select Subject" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {ZAMBIAN_SUBJECTS.map((s) => (
-                              <SelectItem key={s} value={s}>{s}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="gradeLevel"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Grade Level</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select Level" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {ZAMBIAN_GRADES.map((g) => (
-                              <SelectItem key={g} value={g}>{g}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-4 space-y-6">
+            <Card className="border-none shadow-lg bg-white">
+              <CardHeader className="bg-primary/5">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <BookOpen className="h-5 w-5 text-primary" />
+                  Source Curriculum
+                </CardTitle>
+                <CardDescription>Select a saved scheme to pull topics.</CardDescription>
+              </CardHeader>
+              <CardContent className="pt-6 space-y-4">
+                <div className="space-y-2">
+                  <label className="text-xs font-black uppercase tracking-widest text-muted-foreground">Professional Scheme</label>
+                  <Select onValueChange={handleSchemeSelect} value={selectedSchemeId || undefined}>
+                    <SelectTrigger>
+                      <SelectValue placeholder={schemesLoading ? "Loading schemes..." : "Choose Scheme"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {savedSchemes && savedSchemes.length > 0 ? (
+                        savedSchemes.map((s) => (
+                          <SelectItem key={s.id} value={s.id}>
+                            {s.subject} - {s.gradeLevel}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <div className="p-2 text-center text-xs text-muted-foreground italic">No schemes found</div>
+                      )}
+                    </SelectContent>
+                  </Select>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="topic"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Test Focus / Topic</FormLabel>
-                        <div className="flex gap-2">
-                          <FormControl>
-                            <Input placeholder="Enter topic..." {...field} />
-                          </FormControl>
-                          {schemeTopics.length > 0 && (
-                            <Select onValueChange={(val) => form.setValue('topic', val)}>
-                              <SelectTrigger className="w-[60px]">
-                                <BookOpen className="h-4 w-4" />
-                              </SelectTrigger>
+                {activeScheme && (
+                  <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
+                    <label className="text-xs font-black uppercase tracking-widest text-muted-foreground">Curriculum Week</label>
+                    <Select onValueChange={(val) => handleWeekSelect(JSON.parse(val))}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select Week Focus" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {activeScheme.schemeOfWork?.map((week: any, idx: number) => (
+                          <SelectItem key={idx} value={JSON.stringify(week)}>
+                            Week {week.week}: {week.topic}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {!selectedSchemeId && (
+              <div className="p-6 border-2 border-dashed rounded-xl bg-muted/20 text-center">
+                <p className="text-sm text-muted-foreground">Pro-tip: Save your curriculum schemes first to generate aligned tests automatically.</p>
+              </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-8">
+            <Card className="border-none shadow-xl bg-white h-full">
+              <CardHeader>
+                <CardTitle>Examination Details</CardTitle>
+                <CardDescription>Refine parameters for your formal test paper.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="subject"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Subject</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value} disabled={!!selectedSchemeId}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select Subject" />
+                                </SelectTrigger>
+                              </FormControl>
                               <SelectContent>
-                                {schemeTopics.map((t) => (
-                                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                                {ZAMBIAN_SUBJECTS.map((s) => (
+                                  <SelectItem key={s} value={s}>{s}</SelectItem>
                                 ))}
                               </SelectContent>
                             </Select>
-                          )}
-                        </div>
-                        <FormDescription>Type a topic or use the book icon to select from your saved schemes.</FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="gradeLevel"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Grade Level</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value} disabled={!!selectedSchemeId}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select Level" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {ZAMBIAN_GRADES.map((g) => (
+                                  <SelectItem key={g} value={g}>{g}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
 
-                  <FormField
-                    control={form.control}
-                    name="numQuestions"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Question Count</FormLabel>
-                        <Select onValueChange={(v) => field.onChange(parseInt(v))} defaultValue={field.value.toString()}>
+                    <FormField
+                      control={form.control}
+                      name="topic"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Test Focus / Topic</FormLabel>
                           <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select amount" />
-                            </SelectTrigger>
+                            <Input placeholder="Enter topic..." {...field} />
                           </FormControl>
-                          <SelectContent>
-                            <SelectItem value="5">5 Items</SelectItem>
-                            <SelectItem value="10">10 Items</SelectItem>
-                            <SelectItem value="15">15 Items</SelectItem>
-                            <SelectItem value="20">20 Items</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
+                          <FormDescription>Pulled from curriculum week or entered manually.</FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                <FormField
-                  control={form.control}
-                  name="preferredType"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Question Format</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select type" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="mixed">Mixed Types</SelectItem>
-                          <SelectItem value="multiple-choice">Multiple Choice</SelectItem>
-                          <SelectItem value="short-answer">Short Answers</SelectItem>
-                          <SelectItem value="essay">Paragraph / Essay</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="testType"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Type of Test</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Format" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="Quiz">Quiz</SelectItem>
+                                <SelectItem value="Monthly Test">Monthly Test</SelectItem>
+                                <SelectItem value="Mid-Term">Mid-Term Examination</SelectItem>
+                                <SelectItem value="Final Exam">Final Examination</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                <Button 
-                  type="submit" 
-                  className="w-full bg-primary py-6 text-lg" 
-                  disabled={isGenerating}
-                >
-                  {isGenerating ? (
-                    <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Drafting Examination Paper...</>
-                  ) : (
-                    "Generate Formal Test"
-                  )}
-                </Button>
-              </form>
-            </Form>
-          </CardContent>
-        </Card>
+                      <FormField
+                        control={form.control}
+                        name="numQuestions"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Question Count</FormLabel>
+                            <Select onValueChange={(v) => field.onChange(parseInt(v))} defaultValue={field.value.toString()}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Amount" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="5">5 Items</SelectItem>
+                                <SelectItem value="10">10 Items</SelectItem>
+                                <SelectItem value="15">15 Items</SelectItem>
+                                <SelectItem value="20">20 Items</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="preferredType"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Question Format</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select type" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="mixed">Mixed Types</SelectItem>
+                              <SelectItem value="multiple-choice">Multiple Choice</SelectItem>
+                              <SelectItem value="short-answer">Short Answers</SelectItem>
+                              <SelectItem value="essay">Paragraph / Essay</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <Button 
+                      type="submit" 
+                      className="w-full bg-primary py-6 text-lg" 
+                      disabled={isGenerating}
+                    >
+                      {isGenerating ? (
+                        <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Drafting Examination Paper...</>
+                      ) : (
+                        "Generate Aligned Test"
+                      )}
+                    </Button>
+                  </form>
+                </Form>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       ) : (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
           <Card className="border-none shadow-lg overflow-hidden bg-white">

@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -45,12 +46,17 @@ import {
   Download, 
   ExternalLink,
   FileUp,
-  X
+  X,
+  Save,
+  CheckCircle
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { OfficialHeader } from "@/components/official-header"
 import Link from "next/link"
 import { ZAMBIAN_GRADES, ZAMBIAN_SUBJECTS } from "@/app/lib/zambian-curriculum"
+import { useFirebase, addDocumentNonBlocking } from "@/firebase"
+import { collection, serverTimestamp } from "firebase/firestore"
+import { toast } from "@/hooks/use-toast"
 
 const formSchema = z.object({
   subject: z.string().min(1, "Subject is required"),
@@ -61,7 +67,9 @@ const formSchema = z.object({
 })
 
 export default function SchemePage() {
+  const { firestore, user } = useFirebase()
   const [isGenerating, setIsGenerating] = React.useState(false)
+  const [isSaving, setIsSaving] = React.useState(false)
   const [result, setResult] = React.useState<GenerateCurriculumSchemeOutput | null>(null)
   const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
   const [fileName, setFileName] = React.useState<string | null>(null);
@@ -120,6 +128,31 @@ export default function SchemePage() {
     }
   }
 
+  const handleSaveScheme = () => {
+    if (!firestore || !user || !result) return;
+    setIsSaving(true);
+    
+    const values = form.getValues();
+    const schemeRef = collection(firestore, 'schemes');
+    
+    addDocumentNonBlocking(schemeRef, {
+      userId: user.uid,
+      subject: values.subject,
+      gradeLevel: values.gradeLevel,
+      termDuration: values.termDuration,
+      curriculumStandards: values.curriculumStandards,
+      schemeOfWork: result.schemeOfWork,
+      createdAt: serverTimestamp(),
+    }).then(() => {
+      toast({
+        title: "Scheme Saved",
+        description: "Curriculum scheme has been stored in your professional portal.",
+      });
+    }).finally(() => {
+      setIsSaving(false);
+    });
+  };
+
   return (
     <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8 print:p-0 print:max-w-full print:m-0">
       <OfficialHeader />
@@ -131,6 +164,10 @@ export default function SchemePage() {
         </div>
         {result && (
           <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={handleSaveScheme} disabled={isSaving} className="bg-primary text-white hover:bg-primary/90">
+              {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+              Save to Portal
+            </Button>
             <Button variant="outline" size="sm" onClick={() => window.print()}><Download className="h-4 w-4 mr-2" /> Print PDF</Button>
             <Button variant="outline" size="sm" onClick={() => setResult(null)}>Edit Parameters</Button>
           </div>
