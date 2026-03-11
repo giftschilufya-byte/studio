@@ -1,117 +1,66 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
      * EDUGEN SECURITY RULES
-     *
-     * CORE PHILOSOPHY:
-     * This ruleset implements a dual-layered security model combining strict Identity-Based 
-     * Ownership and Role-Based Access Control (RBAC). Access is primarily governed by the 
-     * 'role' and 'isActive' flags stored in the core user document.
-     *
-     * DATA STRUCTURE:
-     * - /users/{userId}: The source of truth for identity, roles ('teacher', 'admin'), and access status.
-     * - /teacherProfiles/{userId}: Extended data for teachers, 1:1 mapping with the user document.
-     * - /adminProfiles/{userId}: Extended data for admins, 1:1 mapping with the user document.
      */
 
-    // --- HELPER FUNCTIONS ---
-
-    /**
-     * @description Checks if the request is from a signed-in user.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * @description Checks if the signed-in user's UID matches the provided ID.
-     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /**
-     * @description Fetches the core user document for a given UID.
-     * IMPORTANT: This helper triggers a recursive rule check on the /users/{userId} path.
-     */
     function getUserData(userId) {
       return get(/databases/$(database)/documents/users/$(userId)).data;
     }
 
-    /**
-     * @description Determines if the current user has an 'admin' role AND is active.
-     */
     function isAdmin() {
       return isSignedIn() 
              && getUserData(request.auth.uid).role == 'admin'
              && getUserData(request.auth.uid).isActive == true;
     }
 
-    /**
-     * @description Verifies that a document belongs to an 'active' user.
-     */
     function isUserActive(userId) {
       return getUserData(userId).isActive == true;
     }
 
     // --- COLLECTION RULES ---
 
-    /**
-     * @description Core user account documents.
-     * @path /users/{userId}
-     */
     match /users/{userId} {
-      // allow get: Owner can always see their own account (prevents circular dependency on isActive).
-      // Admins can see any account.
       allow get: if isOwner(userId) || isAdmin();
-      
-      // Only active admins can list users.
       allow list: if isAdmin();
-      
-      // Creating own user document - allowed during initial signup.
-      allow create: if isOwner(userId) 
-                    && request.resource.data.id == userId;
-      
-      // Owner must be active to update their own profile, or request must be from an active admin.
-      // Note: isUserActive(userId) works here because the 'get' rule allows the recursive fetch.
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if ((isOwner(userId) && isUserActive(userId)) || isAdmin())
                     && request.resource.data.id == userId;
-                    
-      // Only active admins can delete user documents.
       allow delete: if isAdmin();
     }
 
-    /**
-     * @description Specific profile data for teacher users.
-     */
+    match /paymentRequests/{requestId} {
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow get, list, update, delete: if isAdmin();
+    }
+
     match /teacherProfiles/{userId} {
       allow get: if (isOwner(userId) && isUserActive(userId)) || isAdmin();
       allow list: if isAdmin();
-      
       allow create: if ((isOwner(userId) && isUserActive(userId)) || isAdmin())
                     && request.resource.data.userId == userId;
-      
       allow update: if ((isOwner(userId) && isUserActive(userId)) || isAdmin())
                     && request.resource.data.userId == userId;
-      
       allow delete: if isAdmin();
     }
 
-    /**
-     * @description Specific profile and permission data for admin users.
-     */
     match /adminProfiles/{userId} {
       allow get: if (isOwner(userId) && isUserActive(userId)) || isAdmin();
       allow list: if isAdmin();
-      
-      allow create: if isAdmin() 
-                    && request.resource.data.userId == userId;
-      
+      allow create: if isAdmin() && request.resource.data.userId == userId;
       allow update: if ((isOwner(userId) && isUserActive(userId)) || isAdmin())
                     && request.resource.data.userId == userId;
-      
       allow delete: if isAdmin();
     }
   }

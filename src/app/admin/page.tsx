@@ -1,8 +1,9 @@
+
 'use client';
 
 import * as React from 'react';
-import { useFirebase, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
-import { collection, doc, serverTimestamp } from 'firebase/firestore';
+import { useFirebase, useCollection, useMemoFirebase, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, doc, serverTimestamp, query, orderBy } from 'firebase/firestore';
 import { 
   Card, 
   CardContent, 
@@ -18,6 +19,12 @@ import {
   TableHeader, 
   TableRow 
 } from '@/components/ui/table';
+import { 
+  Tabs, 
+  TabsContent, 
+  TabsList, 
+  TabsTrigger 
+} from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { OfficialHeader } from '@/components/official-header';
@@ -34,7 +41,13 @@ import {
   Calendar,
   BarChart3,
   PieChart as PieChartIcon,
-  TrendingUp
+  TrendingUp,
+  CreditCard,
+  MessageSquare,
+  Eye,
+  CheckCircle,
+  XCircle,
+  Image as ImageIcon
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { 
@@ -57,6 +70,15 @@ import {
   Area,
   Tooltip
 } from "recharts";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+  DialogDescription
+} from "@/components/ui/dialog";
 
 const roleChartConfig = {
   teacher: {
@@ -78,13 +100,20 @@ const accessChartConfig = {
 
 export default function AdminDashboardPage() {
   const { firestore, user, isUserLoading } = useFirebase();
+  const [selectedProof, setSelectedProof] = React.useState<string | null>(null);
   
   const usersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return collection(firestore, 'users');
   }, [firestore]);
 
+  const requestsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'paymentRequests'), orderBy('createdAt', 'desc'));
+  }, [firestore]);
+
   const { data: users, isLoading: usersLoading } = useCollection(usersQuery);
+  const { data: requests, isLoading: requestsLoading } = useCollection(requestsQuery);
 
   const currentUserData = React.useMemo(() => {
     if (!users || !user) return null;
@@ -126,7 +155,6 @@ export default function AdminDashboardPage() {
     return Object.entries(brackets).map(([name, count]) => ({ name, count }));
   }, [users]);
 
-  // Mock Trend Data
   const trendData = [
     { month: 'Jan', active: 10 },
     { month: 'Feb', active: 25 },
@@ -138,12 +166,10 @@ export default function AdminDashboardPage() {
 
   const toggleUserAccess = (targetUserId: string, currentStatus: boolean) => {
     if (!firestore) return;
-    
     updateDocumentNonBlocking(doc(firestore, 'users', targetUserId), {
       isActive: !currentStatus,
       updatedAt: serverTimestamp(),
     });
-
     toast({
       title: currentStatus ? 'Access Terminated' : 'Access Restored',
       description: `User access has been ${currentStatus ? 'disabled' : 'enabled'}.`,
@@ -152,17 +178,45 @@ export default function AdminDashboardPage() {
 
   const adjustPoints = (targetUserId: string, currentPoints: number, amount: number) => {
     if (!firestore) return;
-    
     const newPoints = Math.max(0, (currentPoints || 0) + amount);
-    
     updateDocumentNonBlocking(doc(firestore, 'users', targetUserId), {
       accessPoints: newPoints,
       updatedAt: serverTimestamp(),
     });
-
     toast({
       title: 'Access Updated',
       description: `User's access changed by ${amount} day(s). New balance: ${newPoints} days.`,
+    });
+  };
+
+  const handleApproveRequest = (request: any) => {
+    if (!firestore) return;
+    
+    // Grant points to user (default 30 points for a verification)
+    const targetUser = users?.find(u => u.id === request.userId);
+    const currentPoints = targetUser?.accessPoints || 0;
+    
+    updateDocumentNonBlocking(doc(firestore, 'users', request.userId), {
+      accessPoints: currentPoints + 30, // Default 30 days on approval
+      updatedAt: serverTimestamp(),
+    });
+
+    // Delete request after approval
+    deleteDocumentNonBlocking(doc(firestore, 'paymentRequests', request.id));
+
+    toast({
+      title: 'Payment Approved',
+      description: `Account for ${request.userName} has been activated for 30 days.`,
+    });
+  };
+
+  const handleRejectRequest = (requestId: string) => {
+    if (!firestore) return;
+    deleteDocumentNonBlocking(doc(firestore, 'paymentRequests', requestId));
+    toast({
+      variant: 'destructive',
+      title: 'Request Rejected',
+      description: 'The verification request has been removed.',
     });
   };
 
@@ -202,238 +256,233 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Tableau-like Analytics Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="border-none shadow-lg bg-white">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-              <PieChartIcon className="h-4 w-4 text-primary" />
-              Role Distribution
-            </CardTitle>
-            <CardDescription>Composition of system personnel</CardDescription>
-          </CardHeader>
-          <CardContent className="h-[250px]">
-            <ChartContainer config={roleChartConfig} className="h-full w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={roleData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={80}
-                    paddingAngle={5}
-                    dataKey="value"
-                  >
-                    {roleData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.fill} />
-                    ))}
-                  </Pie>
-                  <Tooltip content={<ChartTooltipContent />} />
-                </PieChart>
-              </ResponsiveContainer>
-            </ChartContainer>
-            <div className="flex justify-center gap-4 mt-2 text-[10px] font-bold uppercase">
-              <div className="flex items-center gap-1"><div className="h-2 w-2 rounded-full bg-primary" /> Teachers</div>
-              <div className="flex items-center gap-1"><div className="h-2 w-2 rounded-full bg-accent" /> Admins</div>
-            </div>
-          </CardContent>
-        </Card>
+      <Tabs defaultValue="overview" className="space-y-6">
+        <TabsList className="bg-white border p-1 h-12 shadow-sm rounded-xl">
+          <TabsTrigger value="overview" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white">
+            <Activity className="h-4 w-4 mr-2" /> Analytics Overview
+          </TabsTrigger>
+          <TabsTrigger value="users" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white">
+            <Users className="h-4 w-4 mr-2" /> User Management
+          </TabsTrigger>
+          <TabsTrigger value="verifications" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white relative">
+            <CreditCard className="h-4 w-4 mr-2" /> Verification Queue
+            {requests && requests.length > 0 && (
+              <Badge className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center bg-destructive text-white border-white">
+                {requests.length}
+              </Badge>
+            )}
+          </TabsTrigger>
+        </TabsList>
 
-        <Card className="border-none shadow-lg bg-white">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-              <BarChart3 className="h-4 w-4 text-primary" />
-              Subscription Health
-            </CardTitle>
-            <CardDescription>User counts by access day brackets</CardDescription>
-          </CardHeader>
-          <CardContent className="h-[250px]">
-            <ChartContainer config={accessChartConfig} className="h-full w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={accessHealthData}>
-                  <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.1} />
-                  <XAxis 
-                    dataKey="name" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fontSize: 10, fontWeight: 'bold' }} 
-                  />
-                  <YAxis hide />
-                  <Tooltip content={<ChartTooltipContent />} />
-                  <Bar 
-                    dataKey="count" 
-                    fill="hsl(var(--primary))" 
-                    radius={[4, 4, 0, 0]} 
-                    barSize={40} 
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartContainer>
-          </CardContent>
-        </Card>
+        <TabsContent value="overview" className="space-y-8">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <Card className="border-none shadow-lg bg-white">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
+                  <PieChartIcon className="h-4 w-4 text-primary" />
+                  Role Distribution
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="h-[250px]">
+                <ChartContainer config={roleChartConfig} className="h-full w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie data={roleData} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
+                        {roleData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.fill} />
+                        ))}
+                      </Pie>
+                      <Tooltip content={<ChartTooltipContent />} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </ChartContainer>
+              </CardContent>
+            </Card>
 
-        <Card className="border-none shadow-lg bg-white">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-primary" />
-              Portal Growth
-            </CardTitle>
-            <CardDescription>Active user trend (Last 6 Months)</CardDescription>
-          </CardHeader>
-          <CardContent className="h-[250px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={trendData}>
-                <defs>
-                  <linearGradient id="colorActive" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.1} />
-                <XAxis 
-                  dataKey="month" 
-                  axisLine={false} 
-                  tickLine={false} 
-                  tick={{ fontSize: 10, fontWeight: 'bold' }} 
-                />
-                <Tooltip />
-                <Area 
-                  type="monotone" 
-                  dataKey="active" 
-                  stroke="hsl(var(--primary))" 
-                  fillOpacity={1} 
-                  fill="url(#colorActive)" 
-                  strokeWidth={3}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      </div>
+            <Card className="border-none shadow-lg bg-white">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
+                  <BarChart3 className="h-4 w-4 text-primary" />
+                  Subscription Health
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="h-[250px]">
+                <ChartContainer config={accessChartConfig} className="h-full w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={accessHealthData}>
+                      <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.1} />
+                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 'bold' }} />
+                      <YAxis hide />
+                      <Tooltip content={<ChartTooltipContent />} />
+                      <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} barSize={40} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartContainer>
+              </CardContent>
+            </Card>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="border-none shadow-md">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium uppercase tracking-wider">Total Users</CardTitle>
-            <Users className="h-4 w-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{users?.length || 0}</div>
-            <p className="text-xs text-muted-foreground mt-1">Registered in system</p>
-          </CardContent>
-        </Card>
-        
-        <Card className="border-none shadow-md">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium uppercase tracking-wider">Active Subscriptions</CardTitle>
-            <Calendar className="h-4 w-4 text-accent" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {users?.filter(u => (u.accessPoints || 0) > 0).length || 0}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">Users with active portal access</p>
-          </CardContent>
-        </Card>
+            <Card className="border-none shadow-lg bg-white">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 text-primary" />
+                  Portal Growth
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="h-[250px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={trendData}>
+                    <defs>
+                      <linearGradient id="colorActive" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.1} />
+                    <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 'bold' }} />
+                    <Tooltip />
+                    <Area type="monotone" dataKey="active" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorActive)" strokeWidth={3} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
 
-        <Card className="border-none shadow-md">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium uppercase tracking-wider">System Health</CardTitle>
-            <Activity className="h-4 w-4 text-green-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">Optimal</div>
-            <p className="text-xs text-muted-foreground mt-1">Security policies active</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card className="border-none shadow-lg bg-white overflow-hidden">
-        <CardHeader className="bg-muted/10 border-b">
-          <CardTitle className="text-lg">Subscription & Access Management</CardTitle>
-          <CardDescription>Grant access points (1 pt = 1 day) to enable teacher platform access.</CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>User Information</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Account Status</TableHead>
-                <TableHead>Access Days (Points)</TableHead>
-                <TableHead className="text-right">Administration</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {users?.map((u) => (
-                <TableRow key={u.id} className="group">
-                  <TableCell>
-                    <div className="font-bold">{u.firstName || 'New'} {u.lastName || 'User'}</div>
-                    <div className="text-xs text-muted-foreground">{u.email}</div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary" className="capitalize">
-                      {u.role}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Badge className={u.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}>
-                      {u.isActive ? 'Active' : 'Terminated'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    {u.role === 'admin' ? (
-                      <Badge variant="outline" className="text-primary font-bold">Unlimited Access</Badge>
-                    ) : (
-                      <div className="flex items-center gap-3">
-                        <div className="font-black text-lg text-primary">{u.accessPoints || 0}</div>
-                        <div className="flex gap-1">
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-6 w-6 text-red-500"
-                            onClick={() => adjustPoints(u.id, u.accessPoints, -1)}
-                          >
-                            <MinusCircle className="h-4 w-4" />
-                          </Button>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-6 w-6 text-green-500"
-                            onClick={() => adjustPoints(u.id, u.accessPoints, 1)}
-                          >
-                            <PlusCircle className="h-4 w-4" />
-                          </Button>
+        <TabsContent value="users">
+          <Card className="border-none shadow-lg bg-white overflow-hidden">
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>User Information</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Access Days</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {users?.map((u) => (
+                    <TableRow key={u.id}>
+                      <TableCell>
+                        <div className="font-bold">{u.firstName} {u.lastName}</div>
+                        <div className="text-xs text-muted-foreground">{u.email}</div>
+                      </TableCell>
+                      <TableCell><Badge variant="outline">{u.role}</Badge></TableCell>
+                      <TableCell>
+                        <Badge className={u.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}>
+                          {u.isActive ? 'Active' : 'Terminated'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <span className="font-black text-primary">{u.accessPoints || 0}</span>
+                          <div className="flex gap-1">
+                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => adjustPoints(u.id, u.accessPoints, 1)}><PlusCircle className="h-3 w-3" /></Button>
+                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => adjustPoints(u.id, u.accessPoints, -1)}><MinusCircle className="h-3 w-3" /></Button>
+                          </div>
                         </div>
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {u.id !== user?.uid && (
-                      <Button 
-                        variant={u.isActive ? 'destructive' : 'outline'} 
-                        size="sm"
-                        onClick={() => toggleUserAccess(u.id, u.isActive)}
-                        className="h-8"
-                      >
-                        {u.isActive ? (
-                          <><UserMinus className="h-4 w-4 mr-2" /> Terminate</>
-                        ) : (
-                          <><UserCheck className="h-4 w-4 mr-2" /> Activate</>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {u.id !== user?.uid && (
+                          <Button variant={u.isActive ? 'destructive' : 'outline'} size="sm" onClick={() => toggleUserAccess(u.id, u.isActive)}>
+                            {u.isActive ? <UserMinus className="h-3 w-3 mr-1" /> : <UserCheck className="h-3 w-3 mr-1" />}
+                            {u.isActive ? 'Suspend' : 'Activate'}
+                          </Button>
                         )}
-                      </Button>
-                    )}
-                    {u.id === user?.uid && (
-                      <span className="text-xs text-muted-foreground italic">Current Session</span>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="verifications">
+          <Card className="border-none shadow-lg bg-white overflow-hidden">
+            <CardHeader className="bg-primary/5">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <CreditCard className="h-5 w-5 text-primary" />
+                Pending Activation Requests
+              </CardTitle>
+              <CardDescription>Review messages and proof images to activate accounts.</CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              {requests && requests.length > 0 ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Teacher</TableHead>
+                      <TableHead>Message / Narrative</TableHead>
+                      <TableHead>Evidence</TableHead>
+                      <TableHead className="text-right">Administration</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {requests.map((req) => (
+                      <TableRow key={req.id} className="group">
+                        <TableCell>
+                          <div className="font-bold">{req.userName}</div>
+                          <div className="text-[10px] text-muted-foreground uppercase tracking-widest font-black">
+                            {req.createdAt?.toDate().toLocaleDateString()}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-start gap-2">
+                            <MessageSquare className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                            <p className="text-sm italic text-muted-foreground max-w-xs">{req.message}</p>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Dialog>
+                            <DialogTrigger asChild>
+                              <Button variant="outline" size="sm" className="h-8 gap-2">
+                                <ImageIcon className="h-3.5 w-3.5" /> View Proof
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-2xl">
+                              <DialogHeader>
+                                <DialogTitle>Proof of Payment - {req.userName}</DialogTitle>
+                                <DialogDescription>Verify this image against bank or mobile money records.</DialogDescription>
+                              </DialogHeader>
+                              <div className="aspect-video bg-muted rounded-lg overflow-hidden flex items-center justify-center border-2 border-dashed">
+                                <img src={req.proofImageDataUri} alt="Payment Proof" className="max-h-full max-w-full object-contain" />
+                              </div>
+                              <DialogFooter>
+                                <Button variant="destructive" onClick={() => handleRejectRequest(req.id)}><XCircle className="h-4 w-4 mr-2" /> Reject</Button>
+                                <Button className="bg-green-600 hover:bg-green-700" onClick={() => handleApproveRequest(req)}><CheckCircle className="h-4 w-4 mr-2" /> Approve & Grant 30 Days</Button>
+                              </DialogFooter>
+                            </DialogContent>
+                          </Dialog>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-2">
+                            <Button size="sm" className="h-8 bg-green-500 hover:bg-green-600" onClick={() => handleApproveRequest(req)}>
+                              Approve
+                            </Button>
+                            <Button variant="outline" size="sm" className="h-8 text-destructive border-destructive" onClick={() => handleRejectRequest(req.id)}>
+                              Reject
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <div className="p-12 text-center flex flex-col items-center gap-4">
+                  <div className="p-4 rounded-full bg-muted/30">
+                    <CheckCircle className="h-8 w-8 text-muted-foreground" />
+                  </div>
+                  <h3 className="text-lg font-bold">Queue Empty</h3>
+                  <p className="text-xs text-muted-foreground max-w-xs">There are no pending payment verification requests at this time.</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

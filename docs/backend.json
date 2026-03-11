@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "User": {
@@ -59,6 +60,42 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "PaymentRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PaymentRequest",
+      "type": "object",
+      "description": "Stores proof of payment submissions from users seeking account activation.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "userEmail": {
+          "type": "string"
+        },
+        "userName": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "proofImageDataUri": {
+          "type": "string",
+          "description": "Base64 encoded image of the payment proof."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "message", "proofImageDataUri", "status"]
     },
     "TeacherProfile": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -170,6 +207,22 @@
         }
       },
       {
+        "path": "/paymentRequests/{requestId}",
+        "definition": {
+          "entityName": "PaymentRequest",
+          "schema": {
+            "$ref": "#/backend/entities/PaymentRequest"
+          },
+          "description": "Stores activation requests from restricted users.",
+          "params": [
+            {
+              "name": "requestId",
+              "description": "Unique identifier for the request."
+            }
+          ]
+        }
+      },
+      {
         "path": "/teacherProfiles/{userId}",
         "definition": {
           "entityName": "TeacherProfile",
@@ -202,6 +255,6 @@
         }
       }
     ],
-    "reasoning": "The recommended Firestore structure for EDUGEN prioritizes secure, scalable, and debuggable authorization by adhering to the core design principles and strategic mandates. Each user, regardless of their role (teacher or admin), will have their core authentication and access details stored in a `/users/{userId}` document, where `{userId}` is the Firebase Authentication UID. This document contains critical fields like `role` and `isActive`, serving as the primary source of truth for basic access control. Complementary role-specific profiles, `TeacherProfile` and `AdminProfile`, are stored in top-level collections: `/teacherProfiles/{userId}` and `/adminProfiles/{userId}` respectively. These also use the Firebase Auth UID as their document ID, establishing a clear 1:1 relationship with the corresponding `User` entity.\n\n**Authorization Independence:** This structure achieves authorization independence primarily through two mechanisms:\n1.  **Path-Based Ownership:** For a user accessing their own data (e.g., a teacher viewing their `TeacherProfile`), the `request.auth.uid` directly matches the `{userId}` wildcard in the path. This allows for simple, direct authorization rules (`request.auth.uid == userId`) without relying on `get()` calls to parent documents to determine ownership.\n2.  **Explicit Role Storage (DBAC):** The `role` and `isActive` fields are explicitly stored in the `/users/{userId}` document. While a `get()` call to the `/users/{userId}` document might be used in rules to confirm a user's role or active status when accessing their *own* associated profile (e.g., to ensure a user with `role: 'teacher'` can only update `/teacherProfiles/{userId}`), this is a targeted `get()` on a document directly related to the `request.auth.uid`, not a hierarchical dependency that would break atomic operations.\n\n**Support for Query-Aware Security (QAPs):** The design ensures secure `list` operations, particularly for administrative functions:\n1.  **Segregated Top-Level Collections:** By placing `TeacherProfile` and `AdminProfile` in their own top-level collections (`/teacherProfiles` and `/adminProfiles`), administrators can perform efficient `list` operations across all teachers or all admins. If these were subcollections of `/users/{userId}`, listing all profiles would require inefficient fan-out reads or complex client-side logic.\n2.  **Role-Based List Access:** An administrator's ability to `list` documents in `/users`, `/teacherProfiles`, or `/adminProfiles` is determined by their own `adminLevel` as stored in their `/adminProfiles/{request.auth.uid}` document. Firestore rules can check the requesting user's `adminLevel` (via a `get()` on their *own* admin profile) to grant `list` access to these collections. This avoids `get()` calls on *each document being listed*, thereby satisfying QAPs and allowing for efficient, secure `list` queries from administrators to monitor and manage users.\n\nThis robust design ensures that security rules are clear, explicit, and performant, minimizing complexity and maximizing debuggability while supporting the application's core requirements for user and admin management."
+    "reasoning": "The structure maintains strict role segregation while adding a payment verification queue. Payment requests are top-level for easy administrative monitoring via query-aware security policies."
   }
 }
