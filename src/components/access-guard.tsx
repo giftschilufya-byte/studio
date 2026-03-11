@@ -2,7 +2,7 @@
 'use client';
 
 import * as React from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useFirebase, useDoc, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
 import { doc, collection, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import { toast } from '@/hooks/use-toast';
 
 export function AccessGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { user, firestore, isUserLoading } = useFirebase();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [hasSubmitted, setHasSubmitted] = React.useState(false);
@@ -29,6 +30,13 @@ export function AccessGuard({ children }: { children: React.ReactNode }) {
   const { data: userData, isLoading: profileLoading } = useDoc(userDocRef);
 
   const isExemptPath = pathname === '/login' || pathname === '/onboarding';
+
+  // Redirect to login if not authenticated and not on an exempt path
+  React.useEffect(() => {
+    if (!isUserLoading && !user && !isExemptPath) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, isExemptPath, router]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -81,11 +89,23 @@ export function AccessGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (isExemptPath || userData?.role === 'admin') {
+  // If we're on an exempt path or not logged in yet (let useEffect redirect), show children or null
+  if (isExemptPath) {
+    return <>{children}</>;
+  }
+
+  if (!user) {
+    return null; // Handled by the redirect effect
+  }
+
+  // Admins are exempt from the point check
+  if (userData?.role === 'admin') {
     return <>{children}</>;
   }
 
   const points = userData?.accessPoints || 0;
+  
+  // Only check points for authenticated users who are not admins
   if (points <= 0) {
     return (
       <div className="flex h-screen items-center justify-center bg-background p-6">
