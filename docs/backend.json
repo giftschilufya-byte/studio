@@ -1,0 +1,205 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a generic user account in the EDUGEN system, linking to an external authentication provider and defining basic access parameters. This entity serves as the foundation for both TeacherProfile and AdminProfile.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "externalAuthId": {
+          "type": "string",
+          "description": "Identifier from the external authentication system used for login. (Relationship: ExternalAuthSystem 1:1 User)"
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address, serving as a unique identifier for communication and login. It must be unique across all users.",
+          "format": "email"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the user."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the user."
+        },
+        "role": {
+          "type": "string",
+          "description": "The primary role of the user within the application (e.g., 'teacher', 'admin'). This determines the associated profile entity."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates if the user's account is currently active and has access to the system. An admin can terminate access by setting this to false."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was first created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "externalAuthId",
+        "email",
+        "firstName",
+        "lastName",
+        "role",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeacherProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "TeacherProfile",
+      "type": "object",
+      "description": "Stores specific profile information and preferences for a teacher user within the EDUGEN application, enabling tailored content generation and feature access.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the TeacherProfile entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the associated User entity. (Relationship: User 1:1 TeacherProfile)"
+        },
+        "schoolName": {
+          "type": "string",
+          "description": "The name of the educational institution where the teacher is employed."
+        },
+        "gradeLevelsTaught": {
+          "type": "array",
+          "description": "A list of grade levels or years the teacher primarily teaches (e.g., 'Grade 5', 'Year 6', 'Key Stage 3').",
+          "items": {
+            "type": "string"
+          }
+        },
+        "subjectsTaught": {
+          "type": "array",
+          "description": "A list of subjects the teacher is qualified to teach or currently teaches (e.g., 'Mathematics', 'Science', 'English Language Arts').",
+          "items": {
+            "type": "string"
+          }
+        },
+        "onboardedAt": {
+          "type": "string",
+          "description": "Timestamp when the teacher's profile was successfully onboarded or initially configured in the system.",
+          "format": "date-time"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "description": "Timestamp of the teacher's most recent login to the application.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "onboardedAt"
+      ]
+    },
+    "AdminProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AdminProfile",
+      "type": "object",
+      "description": "Stores specific profile information and administrative permission levels for an administrator user within the EDUGEN application, controlling their access to management features.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AdminProfile entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the associated User entity. (Relationship: User 1:1 AdminProfile)"
+        },
+        "adminLevel": {
+          "type": "string",
+          "description": "The administrative permission level assigned to this user (e.g., 'superAdmin', 'support', 'contentManager')."
+        },
+        "onboardedAt": {
+          "type": "string",
+          "description": "Timestamp when the administrator's profile was successfully onboarded or granted administrative access.",
+          "format": "date-time"
+        },
+        "lastActivityAt": {
+          "type": "string",
+          "description": "Timestamp of the administrator's most recent recorded activity in the system, useful for monitoring."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "adminLevel",
+        "onboardedAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores core user information and authentication linkage. The document ID is the Firebase Authentication UID. This document is the source of truth for a user's role ('teacher' or 'admin') and active status (`isActive`).",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user, corresponding to the Firebase Authentication UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/teacherProfiles/{userId}",
+        "definition": {
+          "entityName": "TeacherProfile",
+          "schema": {
+            "$ref": "#/backend/entities/TeacherProfile"
+          },
+          "description": "Stores specific profile details for teachers. The document ID is the Firebase Authentication UID, creating a 1:1 relationship with the /users/{userId} document. Includes a 'userId' field for explicit linkage.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the teacher, corresponding to the Firebase Authentication UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/adminProfiles/{userId}",
+        "definition": {
+          "entityName": "AdminProfile",
+          "schema": {
+            "$ref": "#/backend/entities/AdminProfile"
+          },
+          "description": "Stores specific profile details and administrative permissions for administrators. The document ID is the Firebase Authentication UID, creating a 1:1 relationship with the /users/{userId} document. Includes a 'userId' field for explicit linkage and 'adminLevel' for fine-grained permissions.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the administrator, corresponding to the Firebase Authentication UID."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The recommended Firestore structure for EDUGEN prioritizes secure, scalable, and debuggable authorization by adhering to the core design principles and strategic mandates. Each user, regardless of their role (teacher or admin), will have their core authentication and access details stored in a `/users/{userId}` document, where `{userId}` is the Firebase Authentication UID. This document contains critical fields like `role` and `isActive`, serving as the primary source of truth for basic access control. Complementary role-specific profiles, `TeacherProfile` and `AdminProfile`, are stored in top-level collections: `/teacherProfiles/{userId}` and `/adminProfiles/{userId}` respectively. These also use the Firebase Auth UID as their document ID, establishing a clear 1:1 relationship with the corresponding `User` entity.\n\n**Authorization Independence:** This structure achieves authorization independence primarily through two mechanisms:\n1.  **Path-Based Ownership:** For a user accessing their own data (e.g., a teacher viewing their `TeacherProfile`), the `request.auth.uid` directly matches the `{userId}` wildcard in the path. This allows for simple, direct authorization rules (`request.auth.uid == userId`) without relying on `get()` calls to parent documents to determine ownership.\n2.  **Explicit Role Storage (DBAC):** The `role` and `isActive` fields are explicitly stored in the `/users/{userId}` document. While a `get()` call to the `/users/{userId}` document might be used in rules to confirm a user's role or active status when accessing their *own* associated profile (e.g., to ensure a user with `role: 'teacher'` can only update `/teacherProfiles/{userId}`), this is a targeted `get()` on a document directly related to the `request.auth.uid`, not a hierarchical dependency that would break atomic operations.\n\n**Support for Query-Aware Security (QAPs):** The design ensures secure `list` operations, particularly for administrative functions:\n1.  **Segregated Top-Level Collections:** By placing `TeacherProfile` and `AdminProfile` in their own top-level collections (`/teacherProfiles` and `/adminProfiles`), administrators can perform efficient `list` operations across all teachers or all admins. If these were subcollections of `/users/{userId}`, listing all profiles would require inefficient fan-out reads or complex client-side logic.\n2.  **Role-Based List Access:** An administrator's ability to `list` documents in `/users`, `/teacherProfiles`, or `/adminProfiles` is determined by their own `adminLevel` as stored in their `/adminProfiles/{request.auth.uid}` document. Firestore rules can check the requesting user's `adminLevel` (via a `get()` on their *own* admin profile) to grant `list` access to these collections. This avoids `get()` calls on *each document being listed*, thereby satisfying QAPs and allowing for efficient, secure `list` queries from administrators to monitor and manage users.\n\nThis robust design ensures that security rules are clear, explicit, and performant, minimizing complexity and maximizing debuggability while supporting the application's core requirements for user and admin management."
+  }
+}

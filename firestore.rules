@@ -1,0 +1,156 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * EDUGEN SECURITY RULES
+     *
+     * CORE PHILOSOPHY:
+     * This ruleset implements a dual-layered security model combining strict Identity-Based 
+     * Ownership and Role-Based Access Control (RBAC). Access is primarily governed by the 
+     * 'role' and 'isActive' flags stored in the core user document.
+     *
+     * DATA STRUCTURE:
+     * - /users/{userId}: The source of truth for identity, roles ('teacher', 'admin'), and access status.
+     * - /teacherProfiles/{userId}: Extended data for teachers, 1:1 mapping with the user document.
+     * - /adminProfiles/{userId}: Extended data for admins, 1:1 mapping with the user document.
+     *
+     * KEY SECURITY DECISIONS:
+     * 1. Path-Based Ownership: Users have full read/write access to their own profile documents 
+     *    matching their Firebase Auth UID, ensuring fast and efficient rule evaluation.
+     * 2. Administrative Override: Users with the 'admin' role (verified via the /users collection) 
+     *    possess broad permissions to list, view, and modify all profiles to facilitate 
+     *    onboarding and account termination. Admins themselves must be active.
+     * 3. Identity Consistency: Rules enforce that the document ID and the internal 'id' or 
+     *    'userId' fields remain synchronized to prevent data orphans or misattribution.
+     * 4. Prototyping Flexibility: While authorization is strictly enforced, the internal 
+     *    schema (fields like schoolName or gradeLevels) is not strictly validated to allow 
+     *    for rapid frontend iteration.
+     */
+
+    // --- HELPER FUNCTIONS ---
+
+    /**
+     * @description Checks if the request is from a signed-in user.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the signed-in user's UID matches the provided ID.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Fetches the core user document for a given UID.
+     */
+    function getUserData(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data;
+    }
+
+    /**
+     * @description Determines if the current user has an 'admin' role AND is active.
+     * Relies on the 'role' and 'isActive' fields in the /users/{userId} document.
+     */
+    function isAdmin() {
+      return isSignedIn() 
+             && getUserData(request.auth.uid).role == 'admin'
+             && getUserData(request.auth.uid).isActive == true; // Admin themselves must be active
+    }
+
+    /**
+     * @description Combines ownership check with existence check for updates/deletes.
+     */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    /**
+     * @description Verifies that a document belongs to an 'active' user.
+     */
+    function isUserActive(userId) {
+      return getUserData(userId).isActive == true;
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Core user account documents containing roles and status.
+     * @path /users/{userId}
+     * @allow (create) if the user is setting up their own document.
+     * @allow (get, update) if the user owns the document and is active, or if an admin.
+     * @deny (list) for non-admin users to prevent user enumeration.
+     * @principle Ownership for users, global management for admins.
+     */
+    match /users/{userId} {
+      // Owner must be active, or request must be from an active admin.
+      allow get: if (isOwner(userId) && isUserActive(userId)) || isAdmin();
+      // Only active admins can list users.
+      allow list: if isAdmin();
+      
+      // Creating own user document - user is not yet "active" in the isActive sense.
+      allow create: if isOwner(userId) 
+                    && request.resource.data.id == userId;
+      
+      // Owner must be active to update their own profile, or request must be from an active admin.
+      allow update: if ((isExistingOwner(userId) && isUserActive(userId)) || isAdmin())
+                    && request.resource.data.id == resource.data.id;
+                    
+      // Only active admins can delete user documents.
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description Specific profile data for teacher users.
+     * @path /teacherProfiles/{userId}
+     * @allow (get, create, update) for the profile owner (if active) or any active admin.
+     * @deny (write) if the userId in the document does not match the path.
+     * @principle Relational integrity and path-based ownership.
+     */
+    match /teacherProfiles/{userId} {
+      // Owner must be active, or request must be from an active admin.
+      allow get: if (isOwner(userId) && isUserActive(userId)) || isAdmin();
+      // Only active admins can list teacher profiles.
+      allow list: if isAdmin();
+      
+      // Owner must be active to create their own teacher profile, or request must be from an active admin.
+      allow create: if ((isOwner(userId) && isUserActive(userId)) || isAdmin())
+                    && request.resource.data.userId == userId;
+      
+      // Owner must be active to update their own teacher profile, or request must be from an active admin.
+      allow update: if ((isExistingOwner(userId) && isUserActive(userId)) || isAdmin())
+                    && request.resource.data.userId == resource.data.userId;
+      
+      // Only active admins can delete teacher profiles.
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description Specific profile and permission data for admin users.
+     * @path /adminProfiles/{userId}
+     * @allow (get, update) for the admin owner (if active) or another active admin.
+     * @allow (create) strictly restricted to existing active admins (for onboarding new ones).
+     * @principle Restricted self-creation for administrative roles.
+     */
+    match /adminProfiles/{userId} {
+      // Owner must be active, or request must be from an active admin.
+      allow get: if (isOwner(userId) && isUserActive(userId)) || isAdmin();
+      // Only active admins can list admin profiles.
+      allow list: if isAdmin();
+      
+      // Only an existing, active admin can create a new admin profile to prevent escalation.
+      allow create: if isAdmin() 
+                    && request.resource.data.userId == userId;
+      
+      // Owner must be active to update their own admin profile, or request must be from another active admin.
+      allow update: if ((isExistingOwner(userId) && isUserActive(userId)) || isAdmin())
+                    && request.resource.data.userId == resource.data.userId;
+      
+      // Only active admins can delete admin profiles.
+      allow delete: if isAdmin();
+    }
+  }
+}
