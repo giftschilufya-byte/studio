@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -66,7 +67,7 @@ const lessonSchema = z.object({
   previousKnowledge: z.string().optional(),
 })
 
-export default function LessonPlannerPage() {
+function LessonPlannerContent() {
   const searchParams = useSearchParams()
   const [isGenerating, setIsGenerating] = React.useState(false)
   const [lesson, setLesson] = React.useState<GenerateLessonPlanOutput | null>(null)
@@ -439,5 +440,13 @@ export default function LessonPlannerPage() {
         </div>
       )}
     </div>
+  )
+}
+
+export default function LessonPlannerPage() {
+  return (
+    <React.Suspense fallback={<div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
+      <LessonPlannerContent />
+    </React.Suspense>
   )
 }
