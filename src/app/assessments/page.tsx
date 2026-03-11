@@ -195,25 +195,25 @@ export default function AssessmentBankPage() {
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">
-                  <Table>
+                  <Table className="border-collapse border">
                     <TableHeader className="bg-muted/50">
                       <TableRow>
-                        <TableHead className="w-[60px] font-black uppercase text-xs">#</TableHead>
-                        <TableHead className="w-[120px] font-black uppercase text-xs">Type</TableHead>
-                        <TableHead className="font-black uppercase text-xs">Assessment Question & Options</TableHead>
-                        <TableHead className="w-[100px] text-right font-black uppercase text-xs">Actions</TableHead>
+                        <TableHead className="w-[60px] font-black uppercase text-xs border">#</TableHead>
+                        <TableHead className="w-[120px] font-black uppercase text-xs border">Type</TableHead>
+                        <TableHead className="font-black uppercase text-xs border">Assessment Question & Options</TableHead>
+                        <TableHead className="w-[100px] text-right font-black uppercase text-xs border">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {items.assessmentItems.map((item, idx) => (
                         <TableRow key={idx} className="group hover:bg-muted/5 transition-colors">
-                          <TableCell className="font-bold text-primary align-top pt-5">{idx + 1}</TableCell>
-                          <TableCell className="align-top pt-5">
+                          <TableCell className="font-bold text-primary align-top pt-5 border text-center">{idx + 1}</TableCell>
+                          <TableCell className="align-top pt-5 border">
                             <Badge variant="outline" className="uppercase text-[9px] font-bold tracking-tighter rounded-sm">
                               {item.type}
                             </Badge>
                           </TableCell>
-                          <TableCell className="py-5">
+                          <TableCell className="py-5 border">
                             <div className="space-y-4">
                               <p className="font-bold text-sm leading-relaxed">{item.question}</p>
                               {item.options && (
@@ -228,7 +228,7 @@ export default function AssessmentBankPage() {
                               )}
                             </div>
                           </TableCell>
-                          <TableCell className="text-right align-top pt-4">
+                          <TableCell className="text-right align-top pt-4 border">
                             <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                               <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary">
                                 <Copy className="h-4 w-4" />
@@ -278,7 +278,7 @@ export default function AssessmentBankPage() {
             </div>
             <div className="space-y-2 md:text-right">
               <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Security Token</h4>
-              <p className="text-sm font-bold text-primary">BANK REF: EB-{form.getValues().topic.substring(0,3).toUpperCase()}-99</p>
+              <p className="text-sm font-bold text-primary">BANK REF: EB-{form.getValues().topic.substring(0,3).toUpperCase() || "GEN"}-99</p>
               <p className="text-[10px] text-muted-foreground">Verified: {formattedDate} {formattedTime}</p>
             </div>
           </div>

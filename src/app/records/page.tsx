@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -69,15 +70,15 @@ export default function RecordsPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
+          <Table className="border-collapse border">
             <TableHeader className="bg-muted/5">
               <TableRow>
-                <TableHead className="w-[120px] font-bold">Date</TableHead>
-                <TableHead className="font-bold">Topic & Class</TableHead>
-                <TableHead className="font-bold">Planned vs Actual</TableHead>
-                <TableHead className="font-bold">Attendance</TableHead>
-                <TableHead className="font-bold">Adjustments</TableHead>
-                <TableHead className="text-right font-bold">Actions</TableHead>
+                <TableHead className="w-[120px] font-bold border">Date</TableHead>
+                <TableHead className="font-bold border">Topic & Class</TableHead>
+                <TableHead className="font-bold border">Planned vs Actual</TableHead>
+                <TableHead className="font-bold border">Attendance</TableHead>
+                <TableHead className="font-bold border">Adjustments</TableHead>
+                <TableHead className="text-right font-bold border">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -89,12 +90,12 @@ export default function RecordsPage() {
                 { date: "Oct 20, 2023", topic: "Lab: Conductivity", class: "Grade 10-C", status: "Missed", attendance: "0/30", notes: "Rain delay - Lab flooded." },
               ].map((row, i) => (
                 <TableRow key={i} className="group hover:bg-muted/30">
-                  <TableCell className="font-medium">{row.date}</TableCell>
-                  <TableCell>
+                  <TableCell className="font-medium border">{row.date}</TableCell>
+                  <TableCell className="border">
                     <div className="font-bold text-sm">{row.topic}</div>
                     <div className="text-xs text-muted-foreground">{row.class}</div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="border">
                     <Badge className={`${
                       row.status === 'Matching' ? 'bg-green-100 text-green-700 hover:bg-green-100' :
                       row.status === 'Adjusted' ? 'bg-amber-100 text-amber-700 hover:bg-amber-100' :
@@ -103,18 +104,18 @@ export default function RecordsPage() {
                       {row.status}
                     </Badge>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="border">
                     <div className="flex items-center gap-2">
                       <Users className="h-3 w-3 text-muted-foreground" />
                       <span className="text-xs font-medium">{row.attendance}</span>
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="border">
                     <div className="text-xs text-muted-foreground truncate max-w-[200px]" title={row.notes}>
                       {row.notes}
                     </div>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-right border">
                     <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100">
                       <MoreHorizontal className="h-4 w-4" />
                     </Button>

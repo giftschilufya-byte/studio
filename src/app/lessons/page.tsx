@@ -321,20 +321,20 @@ export default function LessonPlannerPage() {
                     <div className="space-y-3">
                       <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary border-l-4 border-primary pl-3">Lesson Sequence / Activities</h3>
                       <div className="rounded-lg border overflow-hidden">
-                        <Table>
+                        <Table className="border-collapse border">
                           <TableHeader className="bg-muted/50">
                             <TableRow>
-                              <TableHead className="w-[100px] font-black uppercase text-[10px]">Timing</TableHead>
-                              <TableHead className="w-[180px] font-black uppercase text-[10px]">Section</TableHead>
-                              <TableHead className="font-black uppercase text-[10px]">Description of Activities</TableHead>
+                              <TableHead className="w-[100px] font-black uppercase text-[10px] border">Timing</TableHead>
+                              <TableHead className="w-[180px] font-black uppercase text-[10px] border">Section</TableHead>
+                              <TableHead className="font-black uppercase text-[10px] border">Description of Activities</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
                             {lesson.sections.map((section, i) => (
                               <TableRow key={i} className="hover:bg-muted/10 transition-colors">
-                                <TableCell className="font-bold text-primary">{section.estimatedTimeMinutes} mins</TableCell>
-                                <TableCell className="font-black uppercase text-xs">{section.sectionTitle}</TableCell>
-                                <TableCell>
+                                <TableCell className="font-bold text-primary border">{section.estimatedTimeMinutes} mins</TableCell>
+                                <TableCell className="font-black uppercase text-xs border">{section.sectionTitle}</TableCell>
+                                <TableCell className="border">
                                   <ul className="space-y-2">
                                     {section.activities.map((act, j) => (
                                       <li key={j} className="text-sm flex gap-2">

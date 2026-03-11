@@ -230,25 +230,25 @@ export default function SchemePage() {
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              <Table>
+              <Table className="border-collapse border">
                 <TableHeader className="bg-muted/30">
                   <TableRow>
-                    <TableHead className="w-[80px] font-black text-xs uppercase text-center">Week</TableHead>
-                    <TableHead className="w-[200px] font-black text-xs uppercase">Topic / Theme</TableHead>
-                    <TableHead className="font-black text-xs uppercase">Learning Objectives</TableHead>
-                    <TableHead className="font-black text-xs uppercase">Key Activities</TableHead>
-                    <TableHead className="w-[100px] text-right font-black text-xs uppercase">Action</TableHead>
+                    <TableHead className="w-[80px] font-black text-xs uppercase text-center border">Week</TableHead>
+                    <TableHead className="w-[200px] font-black text-xs uppercase border">Topic / Theme</TableHead>
+                    <TableHead className="font-black text-xs uppercase border">Learning Objectives</TableHead>
+                    <TableHead className="font-black text-xs uppercase border">Key Activities</TableHead>
+                    <TableHead className="w-[100px] text-right font-black text-xs uppercase border">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {result.schemeOfWork.map((week) => (
                     <TableRow key={week.week} className="hover:bg-muted/10 transition-colors">
-                      <TableCell className="text-center font-bold text-primary">{week.week}</TableCell>
-                      <TableCell>
+                      <TableCell className="text-center font-bold text-primary border">{week.week}</TableCell>
+                      <TableCell className="border">
                         <div className="font-bold">{week.topic}</div>
                         <div className="text-[10px] text-muted-foreground italic mt-1">{week.pacingNotes}</div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="border">
                         <ul className="space-y-1">
                           {week.learningObjectives.map((obj, idx) => (
                             <li key={idx} className="text-xs flex gap-2">
@@ -258,7 +258,7 @@ export default function SchemePage() {
                           ))}
                         </ul>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="border">
                         <div className="flex flex-wrap gap-1">
                           {week.keyActivities.map((act, idx) => (
                             <Badge key={idx} variant="secondary" className="text-[9px] font-normal rounded-sm">
@@ -267,7 +267,7 @@ export default function SchemePage() {
                           ))}
                         </div>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-right border">
                         <Button variant="ghost" size="sm" className="h-8 px-2" asChild>
                           <Link href={`/lessons?topic=${encodeURIComponent(week.topic)}&gradeLevel=${encodeURIComponent(form.getValues().gradeLevel)}&subject=${encodeURIComponent(form.getValues().subject)}`}>
                             <ExternalLink className="h-3.5 w-3.5 mr-1" />
