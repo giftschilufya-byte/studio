@@ -1,6 +1,8 @@
+
 "use client"
 
 import * as React from "react"
+import Image from "next/image"
 import { 
   ClipboardList, 
   Search, 
@@ -25,6 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { PlaceHolderImages } from "@/lib/placeholder-images"
 
 export default function RecordsPage() {
   const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
@@ -38,18 +41,27 @@ export default function RecordsPage() {
   const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "Loading...";
   const formattedTime = currentDateTime ? currentDateTime.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : "Loading...";
 
+  const moeLogo = PlaceHolderImages.find(img => img.id === 'zambia-moe-logo');
+
   return (
     <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
       {/* Official Top Model */}
       <div className="border-2 border-primary/20 rounded-xl p-6 bg-white shadow-sm mb-6">
         <div className="grid grid-cols-1 md:grid-cols-3 items-center gap-6">
           <div className="flex items-center gap-4">
-            <div className="bg-primary/10 p-3 rounded-full">
-              <Landmark className="h-10 w-10 text-primary" />
+            <div className="relative h-16 w-16 overflow-hidden shrink-0">
+              <Image 
+                src={moeLogo?.imageUrl || "https://picsum.photos/seed/moe/200/200"} 
+                alt={moeLogo?.description || "Ministry of Education Logo"}
+                width={64}
+                height={64}
+                data-ai-hint={moeLogo?.imageHint}
+                className="object-contain"
+              />
             </div>
             <div>
-              <h2 className="font-headline font-bold text-lg leading-tight">REPUBLIC OF ZAMBIA</h2>
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Ministry of Education</p>
+              <h2 className="font-headline font-bold text-lg leading-tight uppercase">Republic of Zambia</h2>
+              <p className="text-xs font-bold text-primary uppercase tracking-widest">Ministry of Education</p>
             </div>
           </div>
           <div className="text-center md:border-x px-4">
@@ -158,8 +170,15 @@ export default function RecordsPage() {
           </div>
           <div className="space-y-4">
             <div className="flex justify-center">
-              <div className="w-16 h-16 border-4 border-primary/10 rounded-full flex items-center justify-center">
-                <Landmark className="h-8 w-8 text-primary/20" />
+              <div className="relative w-16 h-16 flex items-center justify-center opacity-50">
+                 <Image 
+                    src={moeLogo?.imageUrl || "https://picsum.photos/seed/moe/200/200"} 
+                    alt={moeLogo?.description || "Ministry of Education Logo"}
+                    width={48}
+                    height={48}
+                    data-ai-hint={moeLogo?.imageHint}
+                    className="object-contain"
+                  />
               </div>
             </div>
             <div className="space-y-1">

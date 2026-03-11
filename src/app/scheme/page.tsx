@@ -1,6 +1,8 @@
+
 "use client"
 
 import * as React from "react"
+import Image from "next/image"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -45,6 +47,7 @@ import {
   Clock
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { PlaceHolderImages } from "@/lib/placeholder-images"
 
 const formSchema = z.object({
   subject: z.string().min(2, "Subject is required"),
@@ -66,6 +69,8 @@ export default function SchemePage() {
 
   const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "Loading...";
   const formattedTime = currentDateTime ? currentDateTime.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : "Loading...";
+
+  const moeLogo = PlaceHolderImages.find(img => img.id === 'zambia-moe-logo');
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -95,12 +100,19 @@ export default function SchemePage() {
       <div className="border-2 border-primary/20 rounded-xl p-6 bg-white shadow-sm mb-6">
         <div className="grid grid-cols-1 md:grid-cols-3 items-center gap-6">
           <div className="flex items-center gap-4">
-            <div className="bg-primary/10 p-3 rounded-full">
-              <Landmark className="h-10 w-10 text-primary" />
+            <div className="relative h-16 w-16 overflow-hidden shrink-0">
+              <Image 
+                src={moeLogo?.imageUrl || "https://picsum.photos/seed/moe/200/200"} 
+                alt={moeLogo?.description || "Ministry of Education Logo"}
+                width={64}
+                height={64}
+                data-ai-hint={moeLogo?.imageHint}
+                className="object-contain"
+              />
             </div>
             <div>
-              <h2 className="font-headline font-bold text-lg leading-tight">REPUBLIC OF ZAMBIA</h2>
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Ministry of Education</p>
+              <h2 className="font-headline font-bold text-lg leading-tight uppercase">REPUBLIC OF ZAMBIA</h2>
+              <p className="text-xs font-bold text-primary uppercase tracking-widest">Ministry of Education</p>
             </div>
           </div>
           <div className="text-center md:border-x px-4">
@@ -301,33 +313,38 @@ export default function SchemePage() {
       )}
 
       {/* Official Bottom Model */}
-      {result && (
-        <div className="border-t-2 border-dashed border-muted pt-8 mt-12">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
-            <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Approved By</h4>
-              <div className="h-10 border-b border-primary/20 w-48 mx-auto md:mx-0"></div>
-              <p className="text-sm font-medium">Deputy Head Teacher (Academic)</p>
-            </div>
-            <div className="space-y-4">
-              <div className="flex justify-center">
-                <div className="w-16 h-16 border-4 border-primary/10 rounded-full flex items-center justify-center">
-                  <Landmark className="h-8 w-8 text-primary/20" />
-                </div>
+      <div className="border-t-2 border-dashed border-muted pt-8 mt-12">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
+          <div className="space-y-2">
+            <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Approved By</h4>
+            <div className="h-10 border-b border-primary/20 w-48 mx-auto md:mx-0"></div>
+            <p className="text-sm font-medium">Deputy Head Teacher (Academic)</p>
+          </div>
+          <div className="space-y-4">
+            <div className="flex justify-center">
+              <div className="relative w-16 h-16 flex items-center justify-center opacity-50">
+                <Image 
+                  src={moeLogo?.imageUrl || "https://picsum.photos/seed/moe/200/200"} 
+                  alt={moeLogo?.description || "Ministry of Education Logo"}
+                  width={48}
+                  height={48}
+                  data-ai-hint={moeLogo?.imageHint}
+                  className="object-contain"
+                />
               </div>
-              <div className="space-y-1">
-                <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">Ministry of Education</p>
-                <p className="text-xs font-medium text-muted-foreground">Republic of Zambia</p>
-              </div>
             </div>
-            <div className="space-y-2 md:text-right">
-              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Document Authenticity</h4>
-              <p className="text-sm font-bold text-primary">SCHEME ID: CDC-2023-V1</p>
-              <p className="text-[10px] text-muted-foreground">Generated at: {formattedDate} {formattedTime}</p>
+            <div className="space-y-1">
+              <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">Ministry of Education</p>
+              <p className="text-xs font-medium text-muted-foreground">Republic of Zambia</p>
             </div>
           </div>
+          <div className="space-y-2 md:text-right">
+            <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Document Authenticity</h4>
+            <p className="text-sm font-bold text-primary">SCHEME ID: CDC-2023-V1</p>
+            <p className="text-[10px] text-muted-foreground">Generated at: {formattedDate} {formattedTime}</p>
+          </div>
         </div>
-      )}
+      </div>
     </div>
   )
 }
