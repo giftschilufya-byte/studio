@@ -129,6 +129,10 @@
             "type": "string"
           }
         },
+        "qualificationImageDataUri": {
+          "type": "string",
+          "description": "Base64 encoded image of the teacher's professional qualification/certificate."
+        },
         "onboardedAt": {
           "type": "string",
           "description": "Timestamp when the teacher's profile was successfully onboarded or initially configured in the system.",
@@ -143,7 +147,8 @@
       "required": [
         "id",
         "userId",
-        "onboardedAt"
+        "onboardedAt",
+        "qualificationImageDataUri"
       ]
     },
     "AdminProfile": {

@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -15,6 +16,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { 
@@ -33,7 +35,7 @@ import {
 } from '@/components/ui/card';
 import { OfficialHeader } from '@/components/official-header';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, CheckCircle, ShieldCheck } from 'lucide-react';
+import { Loader2, CheckCircle, ShieldCheck, FileUp, CheckCircle2 } from 'lucide-react';
 
 const onboardingSchema = z.object({
   firstName: z.string().min(2, 'First name is required'),
@@ -42,6 +44,7 @@ const onboardingSchema = z.object({
   schoolName: z.string().optional(),
   gradeLevels: z.string().optional(),
   subjects: z.string().optional(),
+  qualificationImage: z.string().min(1, 'Professional qualification image is mandatory for teachers'),
   // Admin specific
   adminLevel: z.enum(['superAdmin', 'support', 'contentManager']).optional(),
 });
@@ -52,6 +55,7 @@ export default function OnboardingPage() {
   const router = useRouter();
   const { firestore, user, isUserLoading } = useFirebase();
   const [isLoading, setIsLoading] = React.useState(false);
+  const [qualificationBase64, setQualificationBase64] = React.useState<string | null>(null);
 
   const userDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -74,9 +78,23 @@ export default function OnboardingPage() {
       schoolName: 'KABWATA SECONDARY SCHOOL',
       gradeLevels: '',
       subjects: '',
+      qualificationImage: '',
       adminLevel: 'support',
     },
   });
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64 = reader.result as string;
+        setQualificationBase64(base64);
+        form.setValue('qualificationImage', base64);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   async function onSubmit(values: OnboardingValues) {
     if (!user || !userData) return;
@@ -93,6 +111,7 @@ export default function OnboardingPage() {
       if (userData.role === 'admin') {
         // Initialize Admin Profile
         await setDoc(doc(firestore, 'adminProfiles', user.uid), {
+          id: user.uid,
           userId: user.uid,
           adminLevel: values.adminLevel,
           onboardedAt: serverTimestamp(),
@@ -101,10 +120,12 @@ export default function OnboardingPage() {
       } else {
         // Initialize Teacher Profile
         await setDoc(doc(firestore, 'teacherProfiles', user.uid), {
+          id: user.uid,
           userId: user.uid,
           schoolName: values.schoolName,
           gradeLevelsTaught: values.gradeLevels?.split(',').map(s => s.trim()) || [],
           subjectsTaught: values.subjects?.split(',').map(s => s.trim()) || [],
+          qualificationImageDataUri: values.qualificationImage,
           onboardedAt: serverTimestamp(),
         });
       }
@@ -230,6 +251,47 @@ export default function OnboardingPage() {
                       )}
                     />
                   </div>
+
+                  <FormField
+                    control={form.control}
+                    name="qualificationImage"
+                    render={() => (
+                      <FormItem>
+                        <FormLabel>Professional Qualifications (Mandatory)</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Input 
+                              type="file" 
+                              accept="image/*" 
+                              onChange={handleFileChange}
+                              className="cursor-pointer opacity-0 absolute inset-0 z-10"
+                            />
+                            <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-lg bg-muted/30 text-muted-foreground transition-colors hover:bg-muted/50">
+                              {qualificationBase64 ? (
+                                <div className="flex flex-col items-center gap-2">
+                                  <div className="p-2 rounded-full bg-green-100">
+                                    <CheckCircle2 className="h-6 w-6 text-green-600" />
+                                  </div>
+                                  <span className="text-sm font-bold text-primary">Qualification Loaded</span>
+                                  <span className="text-[10px] opacity-50">Click to change image</span>
+                                </div>
+                              ) : (
+                                <>
+                                  <FileUp className="h-8 w-8 mb-2 opacity-50" />
+                                  <span className="text-sm font-bold">Upload Certificate / Degree</span>
+                                  <span className="text-[10px] opacity-50">JPG, PNG, GIF (Max 1MB suggested)</span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </FormControl>
+                        <FormDescription>
+                          You must upload a clear picture of your teaching credentials.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </>
               ) : (
                 <FormField

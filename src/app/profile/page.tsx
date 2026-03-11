@@ -1,17 +1,32 @@
+
 'use client';
 
 import * as React from 'react';
-import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useFirebase, useDoc, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
+import { doc, serverTimestamp } from 'firebase/firestore';
 import { OfficialHeader } from '@/components/official-header';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { 
   Card, 
   CardContent, 
   CardHeader, 
   CardTitle, 
-  CardDescription 
+  CardDescription,
+  CardFooter
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { 
   User, 
   ShieldCheck, 
@@ -21,11 +36,35 @@ import {
   Mail, 
   Clock,
   Loader2,
-  Tag
+  Tag,
+  Edit2,
+  Save,
+  X,
+  ImageIcon,
+  Eye,
+  CheckCircle2
 } from 'lucide-react';
+import { toast } from '@/hooks/use-toast';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+
+const editProfileSchema = z.object({
+  firstName: z.string().min(2, 'First name is required'),
+  lastName: z.string().min(2, 'Last name is required'),
+  schoolName: z.string().optional(),
+  gradeLevels: z.string().optional(),
+  subjects: z.string().optional(),
+});
 
 export default function ProfilePage() {
   const { user, firestore, isUserLoading } = useFirebase();
+  const [isEditing, setIsEditing] = React.useState(false);
+  const [isSaving, setIsSaving] = React.useState(false);
 
   const userDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -46,6 +85,30 @@ export default function ProfilePage() {
   const { data: teacherData } = useDoc(teacherProfileRef);
   const { data: adminData } = useDoc(adminProfileRef);
 
+  const form = useForm<z.infer<typeof editProfileSchema>>({
+    resolver: zodResolver(editProfileSchema),
+    defaultValues: {
+      firstName: '',
+      lastName: '',
+      schoolName: '',
+      gradeLevels: '',
+      subjects: '',
+    },
+  });
+
+  // Sync form with data when entering edit mode
+  React.useEffect(() => {
+    if (isEditing && userData) {
+      form.reset({
+        firstName: userData.firstName || '',
+        lastName: userData.lastName || '',
+        schoolName: teacherData?.schoolName || '',
+        gradeLevels: teacherData?.gradeLevelsTaught?.join(', ') || '',
+        subjects: teacherData?.subjectsTaught?.join(', ') || '',
+      });
+    }
+  }, [isEditing, userData, teacherData, form]);
+
   if (isUserLoading || profileLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -55,6 +118,44 @@ export default function ProfilePage() {
   }
 
   const isTeacher = userData?.role === 'teacher';
+
+  async function onSaveProfile(values: z.infer<typeof editProfileSchema>) {
+    if (!firestore || !user) return;
+    setIsSaving(true);
+
+    try {
+      // Update Core User
+      updateDocumentNonBlocking(doc(firestore, 'users', user.uid), {
+        firstName: values.firstName,
+        lastName: values.lastName,
+        updatedAt: serverTimestamp(),
+      });
+
+      // Update Role Profile
+      if (isTeacher) {
+        updateDocumentNonBlocking(doc(firestore, 'teacherProfiles', user.uid), {
+          schoolName: values.schoolName,
+          gradeLevelsTaught: values.gradeLevels?.split(',').map(s => s.trim()).filter(Boolean) || [],
+          subjectsTaught: values.subjects?.split(',').map(s => s.trim()).filter(Boolean) || [],
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      toast({
+        title: 'Profile Updated',
+        description: 'Your professional profile changes have been saved.',
+      });
+      setIsEditing(false);
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Update Failed',
+        description: error.message,
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  }
 
   return (
     <div className="p-6 md:p-10 max-w-5xl mx-auto space-y-8">
@@ -69,16 +170,33 @@ export default function ProfilePage() {
               <div className="inline-flex h-24 w-24 items-center justify-center rounded-full bg-white border-4 border-white shadow-xl mb-4">
                 <User className={`h-12 w-12 ${isTeacher ? 'text-primary' : 'text-accent'}`} />
               </div>
-              <h2 className="text-2xl font-headline font-bold">
-                {userData?.firstName} {userData?.lastName}
-              </h2>
-              <p className="text-muted-foreground text-sm flex items-center justify-center gap-1 mt-1">
-                <Mail className="h-3 w-3" /> {userData?.email}
-              </p>
-              <div className="mt-4">
-                <Badge variant={isTeacher ? 'secondary' : 'default'} className="capitalize px-4 py-1">
+              
+              {!isEditing ? (
+                <>
+                  <h2 className="text-2xl font-headline font-bold">
+                    {userData?.firstName} {userData?.lastName}
+                  </h2>
+                  <p className="text-muted-foreground text-sm flex items-center justify-center gap-1 mt-1">
+                    <Mail className="h-3 w-3" /> {userData?.email}
+                  </p>
+                </>
+              ) : (
+                <div className="space-y-2 mt-4">
+                  <Input placeholder="First Name" {...form.register('firstName')} className="text-center h-8" />
+                  <Input placeholder="Last Name" {...form.register('lastName')} className="text-center h-8" />
+                </div>
+              )}
+
+              <div className="mt-4 flex flex-col gap-2">
+                <Badge variant={isTeacher ? 'secondary' : 'default'} className="capitalize px-4 py-1 mx-auto">
                   {isTeacher ? 'Certified Teacher' : 'System Administrator'}
                 </Badge>
+                
+                {isTeacher && !isEditing && (
+                  <Button variant="outline" size="sm" className="mt-2" onClick={() => setIsEditing(true)}>
+                    <Edit2 className="h-3 w-3 mr-2" /> Edit Teaching Profile
+                  </Button>
+                )}
               </div>
             </div>
           </Card>
@@ -107,57 +225,128 @@ export default function ProfilePage() {
         {/* Right Column: Profile Specifics */}
         <div className="flex-1 space-y-6">
           <Card className="border-none shadow-lg">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                {isTeacher ? <BookOpen className="h-6 w-6 text-primary" /> : <ShieldCheck className="h-6 w-6 text-accent" />}
-                {isTeacher ? 'Teaching Portfolio' : 'Administrative Profile'}
-              </CardTitle>
-              <CardDescription>
-                Detailed professional context for the Zambian 3-6-6-3 system.
-              </CardDescription>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  {isTeacher ? <BookOpen className="h-6 w-6 text-primary" /> : <ShieldCheck className="h-6 w-6 text-accent" />}
+                  {isTeacher ? 'Teaching Portfolio' : 'Administrative Profile'}
+                </CardTitle>
+                <CardDescription>
+                  Detailed professional context for the Zambian 3-6-6-3 system.
+                </CardDescription>
+              </div>
+              {isEditing && (
+                <div className="flex gap-2">
+                  <Button variant="ghost" size="sm" onClick={() => setIsEditing(false)}>
+                    <X className="h-4 w-4 mr-1" /> Cancel
+                  </Button>
+                  <Button size="sm" onClick={form.handleSubmit(onSaveProfile)} disabled={isSaving}>
+                    {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}
+                    Save Changes
+                  </Button>
+                </div>
+              )}
             </CardHeader>
             <CardContent className="space-y-8">
               {isTeacher ? (
-                <>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-1">
-                      <p className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-2">
-                        <School className="h-3 w-3" /> Station
-                      </p>
-                      <p className="text-lg font-bold">{teacherData?.schoolName || 'Not Specified'}</p>
+                <Form {...form}>
+                  <form className="space-y-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-1">
+                        <p className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-2">
+                          <School className="h-3 w-3" /> Station
+                        </p>
+                        {isEditing ? (
+                          <Input {...form.register('schoolName')} placeholder="School Name" />
+                        ) : (
+                          <p className="text-lg font-bold">{teacherData?.schoolName || 'Not Specified'}</p>
+                        )}
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-2">
+                          <Calendar className="h-3 w-3" /> Onboarded
+                        </p>
+                        <p className="text-lg font-bold">
+                          {teacherData?.onboardedAt?.toDate ? teacherData.onboardedAt.toDate().toLocaleDateString() : 'Pending'}
+                        </p>
+                      </div>
                     </div>
-                    <div className="space-y-1">
-                      <p className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-2">
-                        <Calendar className="h-3 w-3" /> Onboarded
-                      </p>
-                      <p className="text-lg font-bold">
-                        {teacherData?.onboardedAt?.toDate ? teacherData.onboardedAt.toDate().toLocaleDateString() : 'Pending'}
-                      </p>
-                    </div>
-                  </div>
 
-                  <div className="space-y-3">
-                    <p className="text-xs font-bold text-muted-foreground uppercase">Assigned Grade Levels</p>
-                    <div className="flex flex-wrap gap-2">
-                      {teacherData?.gradeLevelsTaught?.map((level: string) => (
-                        <Badge key={level} variant="outline" className="border-primary/20 text-primary font-bold">
-                          {level}
-                        </Badge>
-                      )) || <span className="text-sm italic">No levels assigned</span>}
+                    <div className="space-y-3">
+                      <p className="text-xs font-bold text-muted-foreground uppercase">Assigned Grade Levels</p>
+                      {isEditing ? (
+                        <Input {...form.register('gradeLevels')} placeholder="e.g. Grade 6, Form 2" />
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          {teacherData?.gradeLevelsTaught?.map((level: string) => (
+                            <Badge key={level} variant="outline" className="border-primary/20 text-primary font-bold">
+                              {level}
+                            </Badge>
+                          )) || <span className="text-sm italic">No levels assigned</span>}
+                        </div>
+                      )}
                     </div>
-                  </div>
 
-                  <div className="space-y-3">
-                    <p className="text-xs font-bold text-muted-foreground uppercase">Subject Qualifications</p>
-                    <div className="flex flex-wrap gap-2">
-                      {teacherData?.subjectsTaught?.map((subject: string) => (
-                        <Badge key={subject} className="bg-primary/10 text-primary border-none">
-                          {subject}
-                        </Badge>
-                      )) || <span className="text-sm italic">No subjects listed</span>}
+                    <div className="space-y-3">
+                      <p className="text-xs font-bold text-muted-foreground uppercase">Subject Qualifications</p>
+                      {isEditing ? (
+                        <Input {...form.register('subjects')} placeholder="e.g. History, Geography" />
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          {teacherData?.subjectsTaught?.map((subject: string) => (
+                            <Badge key={subject} className="bg-primary/10 text-primary border-none">
+                              {subject}
+                            </Badge>
+                          )) || <span className="text-sm italic">No subjects listed</span>}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                </>
+
+                    {/* Professional Qualifications Preview */}
+                    <div className="pt-6 border-t">
+                      <div className="flex items-center justify-between mb-4">
+                        <h4 className="text-xs font-bold uppercase tracking-widest text-primary flex items-center gap-2">
+                          <CheckCircle2 className="h-4 w-4" /> Professional Credentials
+                        </h4>
+                        {teacherData?.qualificationImageDataUri && (
+                          <Dialog>
+                            <DialogTrigger asChild>
+                              <Button variant="outline" size="sm" className="h-8 gap-2">
+                                <Eye className="h-3.5 w-3.5" /> View Certificate
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-3xl">
+                              <DialogHeader>
+                                <DialogTitle>Verified Teaching Qualification</DialogTitle>
+                              </DialogHeader>
+                              <div className="aspect-auto max-h-[70vh] overflow-auto bg-muted rounded-lg flex items-center justify-center p-4">
+                                <img src={teacherData.qualificationImageDataUri} alt="Qualification" className="max-w-full rounded shadow-lg" />
+                              </div>
+                            </DialogContent>
+                          </Dialog>
+                        )}
+                      </div>
+                      
+                      {!teacherData?.qualificationImageDataUri ? (
+                        <div className="p-8 border-2 border-dashed rounded-xl bg-destructive/5 text-center space-y-2">
+                          <ImageIcon className="h-8 w-8 mx-auto text-destructive opacity-30" />
+                          <p className="text-sm font-bold text-destructive">Missing Professional Qualification</p>
+                          <p className="text-xs text-muted-foreground">Please update your profile to include a mandatory image of your degree or certification.</p>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-4 p-4 rounded-xl bg-green-50 border border-green-100">
+                          <div className="h-16 w-16 rounded border bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                            <img src={teacherData.qualificationImageDataUri} alt="Thumbnail" className="object-cover h-full w-full" />
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-sm font-bold text-green-700">Credential Verified</p>
+                            <p className="text-[10px] text-green-600 uppercase font-black">Secure System Record</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </form>
+                </Form>
               ) : (
                 <>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
