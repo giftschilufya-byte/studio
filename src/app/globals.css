@@ -72,12 +72,19 @@
 }
 
 @media print {
-  .no-print {
+  .no-print,
+  .sidebar-trigger,
+  .app-sidebar,
+  header button,
+  footer button,
+  button:not(.print-only) {
     display: none !important;
   }
   
   body {
     background: white !important;
+    background-image: none !important;
+    color: black !important;
     padding: 0 !important;
     margin: 0 !important;
   }
@@ -86,6 +93,7 @@
     padding: 0 !important;
     margin: 0 !important;
     width: 100% !important;
+    display: block !important;
   }
 
   .print-container {
@@ -93,15 +101,33 @@
     border: none !important;
     width: 100% !important;
     max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
-  .sidebar-trigger,
-  .app-sidebar,
-  button:not(.print-only) {
-    display: none !important;
+  * {
+    text-shadow: none !important;
+    box-shadow: none !important;
+    color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+  }
+
+  th, td {
+    border: 1px solid #e2e8f0 !important;
+    color: black !important;
   }
 
   .print-break-inside-avoid {
     break-inside: avoid;
+  }
+
+  .print-w-full {
+    width: 100% !important;
+    max-width: none !important;
   }
 }

@@ -121,10 +121,10 @@ export default function SchemePage() {
   }
 
   return (
-    <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
+    <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8 print:p-0 print:max-w-full print:m-0">
       <OfficialHeader />
 
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
         <div>
           <h1 className="text-3xl font-headline font-bold text-primary">Scheme Builder</h1>
           <p className="text-muted-foreground">Generate pacing guides for the 3-6-6-3 structure (Grade 1-6 & Form 1-6).</p>
@@ -138,7 +138,7 @@ export default function SchemePage() {
       </div>
 
       {!result ? (
-        <Card className="border-none shadow-xl bg-white max-w-2xl mx-auto">
+        <Card className="border-none shadow-xl bg-white max-w-2xl mx-auto print:hidden">
           <CardHeader>
             <CardTitle>Define Term Parameters</CardTitle>
             <CardDescription>Plan your Form or Grade-level scheme using the competence-based framework.</CardDescription>
@@ -269,63 +269,63 @@ export default function SchemePage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <Card className="border-none shadow-md bg-white overflow-hidden">
-            <CardHeader className="bg-primary/5 border-b">
+        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 print:w-full">
+          <Card className="border-none shadow-md bg-white overflow-hidden print:shadow-none print:border print:border-black print:rounded-none">
+            <CardHeader className="bg-primary/5 border-b print:bg-transparent print:border-black">
               <div className="flex flex-wrap gap-6 text-sm">
                 <div className="space-y-1">
-                  <span className="text-muted-foreground uppercase text-[10px] font-bold">Subject</span>
-                  <p className="font-bold text-primary">{form.getValues().subject}</p>
+                  <span className="text-muted-foreground uppercase text-[10px] font-bold print:text-black">Subject</span>
+                  <p className="font-bold text-primary print:text-black">{form.getValues().subject}</p>
                 </div>
                 <div className="space-y-1">
-                  <span className="text-muted-foreground uppercase text-[10px] font-bold">Level</span>
-                  <p className="font-bold text-primary">{form.getValues().gradeLevel}</p>
+                  <span className="text-muted-foreground uppercase text-[10px] font-bold print:text-black">Level</span>
+                  <p className="font-bold text-primary print:text-black">{form.getValues().gradeLevel}</p>
                 </div>
                 <div className="space-y-1">
-                  <span className="text-muted-foreground uppercase text-[10px] font-bold">Duration</span>
-                  <p className="font-bold text-primary">{form.getValues().termDuration} Weeks</p>
+                  <span className="text-muted-foreground uppercase text-[10px] font-bold print:text-black">Duration</span>
+                  <p className="font-bold text-primary print:text-black">{form.getValues().termDuration} Weeks</p>
                 </div>
               </div>
             </CardHeader>
             <CardContent className="p-0">
               <Table className="border-collapse border">
-                <TableHeader className="bg-muted/30">
+                <TableHeader className="bg-muted/30 print:bg-muted/10">
                   <TableRow>
-                    <TableHead className="w-[80px] font-black text-xs uppercase text-center border">Week</TableHead>
-                    <TableHead className="w-[200px] font-black text-xs uppercase border">Competence Theme</TableHead>
-                    <TableHead className="font-black text-xs uppercase border">Learning Objectives</TableHead>
-                    <TableHead className="font-black text-xs uppercase border">Activities</TableHead>
-                    <TableHead className="w-[100px] text-right font-black text-xs uppercase border">Action</TableHead>
+                    <TableHead className="w-[80px] font-black text-xs uppercase text-center border print:text-black">Week</TableHead>
+                    <TableHead className="w-[200px] font-black text-xs uppercase border print:text-black">Competence Theme</TableHead>
+                    <TableHead className="font-black text-xs uppercase border print:text-black">Learning Objectives</TableHead>
+                    <TableHead className="font-black text-xs uppercase border print:text-black">Activities</TableHead>
+                    <TableHead className="w-[100px] text-right font-black text-xs uppercase border print:hidden">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {result.schemeOfWork.map((week) => (
                     <TableRow key={week.week} className="hover:bg-muted/10 transition-colors">
-                      <TableCell className="text-center font-bold text-primary border">{week.week}</TableCell>
-                      <TableCell className="border">
+                      <TableCell className="text-center font-bold text-primary border print:text-black">{week.week}</TableCell>
+                      <TableCell className="border print:text-black">
                         <div className="font-bold">{week.topic}</div>
-                        <div className="text-[10px] text-muted-foreground italic mt-1">{week.pacingNotes}</div>
+                        <div className="text-[10px] text-muted-foreground italic mt-1 print:text-black/70">{week.pacingNotes}</div>
                       </TableCell>
-                      <TableCell className="border">
+                      <TableCell className="border print:text-black">
                         <ul className="space-y-1">
                           {week.learningObjectives.map((obj, idx) => (
                             <li key={idx} className="text-xs flex gap-2">
-                              <span className="text-primary font-bold">•</span>
+                              <span className="text-primary font-bold print:text-black">•</span>
                               {obj}
                             </li>
                           ))}
                         </ul>
                       </TableCell>
-                      <TableCell className="border">
+                      <TableCell className="border print:text-black">
                         <div className="flex flex-wrap gap-1">
                           {week.keyActivities.map((act, idx) => (
-                            <Badge key={idx} variant="secondary" className="text-[9px] font-normal rounded-sm">
+                            <Badge key={idx} variant="secondary" className="text-[9px] font-normal rounded-sm print:bg-transparent print:border print:border-black">
                               {act}
                             </Badge>
                           ))}
                         </div>
                       </TableCell>
-                      <TableCell className="text-right border">
+                      <TableCell className="text-right border print:hidden">
                         <Button variant="ghost" size="sm" className="h-8 px-2" asChild>
                           <Link href={`/lessons?topic=${encodeURIComponent(week.topic)}&gradeLevel=${encodeURIComponent(form.getValues().gradeLevel)}&subject=${encodeURIComponent(form.getValues().subject)}`}>
                             <ExternalLink className="h-3.5 w-3.5 mr-1" />
@@ -343,23 +343,23 @@ export default function SchemePage() {
       )}
 
       {result && (
-        <div className="border-t-2 border-dashed border-muted pt-8 mt-12 print:mt-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
+        <div className="border-t-2 border-dashed border-muted pt-8 mt-12 print:mt-8 print:border-black print:w-full">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left print:grid-cols-3">
             <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Approved By</h4>
-              <div className="h-10 border-b border-primary/20 w-48 mx-auto md:mx-0"></div>
-              <p className="text-sm font-medium">Academic Committee Head</p>
+              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground print:text-black">Approved By</h4>
+              <div className="h-10 border-b border-primary/20 w-48 mx-auto md:mx-0 print:border-black"></div>
+              <p className="text-sm font-medium print:text-black">Academic Committee Head</p>
             </div>
             <div className="space-y-4">
               <div className="space-y-1 text-center">
-                <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">Ministry of Education</p>
-                <p className="text-xs font-medium text-muted-foreground">3-6-6-3 Structure Certified</p>
+                <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em] print:text-black">Ministry of Education</p>
+                <p className="text-xs font-medium text-muted-foreground print:text-black">3-6-6-3 Structure Certified</p>
               </div>
             </div>
-            <div className="space-y-2 md:text-right">
-              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Authenticity</h4>
-              <p className="text-sm font-bold text-primary">SCHEME ID: ZAM-3663-CDC</p>
-              <p className="text-[10px] text-muted-foreground">Generated: {formattedDate} {formattedTime}</p>
+            <div className="space-y-2 md:text-right print:text-right">
+              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground print:text-black">Authenticity</h4>
+              <p className="text-sm font-bold text-primary print:text-black">SCHEME ID: ZAM-3663-CDC</p>
+              <p className="text-[10px] text-muted-foreground print:text-black">Generated: {formattedDate} {formattedTime}</p>
             </div>
           </div>
         </div>

@@ -102,7 +102,7 @@ function LessonPlannerContent() {
   }
 
   return (
-    <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8 print:p-0">
+    <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8 print:p-0 print:max-w-full print:m-0">
       <OfficialHeader />
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
@@ -280,8 +280,8 @@ function LessonPlannerContent() {
               <p className="max-w-xs mt-2">Specify the level and topic to see your competence-based lesson plan.</p>
             </div>
           ) : (
-            <div className="space-y-6 animate-in fade-in zoom-in-95 duration-500 print:space-y-4">
-              <Card className="border-none shadow-lg overflow-hidden bg-white print:shadow-none print:border print:rounded-none">
+            <div className="space-y-6 animate-in fade-in zoom-in-95 duration-500 print:space-y-4 print:w-full">
+              <Card className="border-none shadow-lg overflow-hidden bg-white print:shadow-none print:border print:rounded-none print:w-full">
                 <CardHeader className="bg-primary text-white space-y-2 print:bg-white print:text-black print:border-b-2 print:border-primary">
                   <div className="flex justify-between items-start">
                     <Badge variant="outline" className="text-white border-white/40 uppercase tracking-widest text-[10px] print:text-primary print:border-primary">
@@ -300,11 +300,11 @@ function LessonPlannerContent() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:grid-cols-2">
                       <div className="space-y-3">
                         <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary border-l-4 border-primary pl-3">Competence Objectives</h3>
-                        <div className="bg-muted/30 rounded-lg border p-4 print:bg-white">
+                        <div className="bg-muted/30 rounded-lg border p-4 print:bg-white print:p-0 print:border-none">
                           <ul className="space-y-3">
                             {lesson.learningObjectives.map((obj, i) => (
                               <li key={i} className="text-sm flex gap-3">
-                                <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+                                <CheckCircle2 className="h-4 w-4 text-primary shrink-0 print:text-black" />
                                 {obj}
                               </li>
                             ))}
@@ -313,10 +313,10 @@ function LessonPlannerContent() {
                       </div>
                       <div className="space-y-3">
                         <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary border-l-4 border-primary pl-3">Instructional Materials</h3>
-                        <div className="bg-muted/30 rounded-lg border p-4 print:bg-white">
+                        <div className="bg-muted/30 rounded-lg border p-4 print:bg-white print:p-0 print:border-none">
                           <div className="flex flex-wrap gap-2">
                             {lesson.materialsNeeded.map((mat, i) => (
-                              <Badge key={i} variant="secondary" className="bg-white border text-primary font-bold">
+                              <Badge key={i} variant="secondary" className="bg-white border text-primary font-bold print:text-black print:border-black">
                                 {mat}
                               </Badge>
                             ))}
@@ -327,25 +327,25 @@ function LessonPlannerContent() {
 
                     <div className="space-y-3">
                       <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary border-l-4 border-primary pl-3">Lesson Sequence</h3>
-                      <div className="rounded-lg border overflow-hidden">
+                      <div className="rounded-lg border overflow-hidden print:border-black">
                         <Table className="border-collapse border">
                           <TableHeader className="bg-muted/50 print:bg-muted/10">
                             <TableRow>
-                              <TableHead className="w-[100px] font-black uppercase text-[10px] border">Timing</TableHead>
-                              <TableHead className="w-[180px] font-black uppercase text-[10px] border">Section</TableHead>
-                              <TableHead className="font-black uppercase text-[10px] border">Activities & Tasks</TableHead>
+                              <TableHead className="w-[100px] font-black uppercase text-[10px] border print:text-black">Timing</TableHead>
+                              <TableHead className="w-[180px] font-black uppercase text-[10px] border print:text-black">Section</TableHead>
+                              <TableHead className="font-black uppercase text-[10px] border print:text-black">Activities & Tasks</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
                             {lesson.sections.map((section, i) => (
                               <TableRow key={i} className="hover:bg-muted/10 transition-colors">
-                                <TableCell className="font-bold text-primary border">{section.estimatedTimeMinutes} mins</TableCell>
-                                <TableCell className="font-black uppercase text-xs border">{section.sectionTitle}</TableCell>
-                                <TableCell className="border">
+                                <TableCell className="font-bold text-primary border print:text-black">{section.estimatedTimeMinutes} mins</TableCell>
+                                <TableCell className="font-black uppercase text-xs border print:text-black">{section.sectionTitle}</TableCell>
+                                <TableCell className="border print:text-black">
                                   <ul className="space-y-2">
                                     {section.activities.map((act, j) => (
                                       <li key={j} className="text-sm flex gap-2">
-                                        <span className="text-primary font-bold">•</span>
+                                        <span className="text-primary font-bold print:text-black">•</span>
                                         {act}
                                       </li>
                                     ))}
@@ -359,33 +359,33 @@ function LessonPlannerContent() {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:grid-cols-2">
-                      <div className="p-4 rounded-xl bg-accent/5 border border-accent/20 space-y-3 print:bg-white print:border-black">
-                        <h4 className="text-[10px] font-black uppercase tracking-widest text-accent flex items-center gap-2">
+                      <div className="p-4 rounded-xl bg-accent/5 border border-accent/20 space-y-3 print:bg-white print:border-black print:rounded-none">
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-accent flex items-center gap-2 print:text-black">
                           <AlertCircle className="h-3 w-3" /> Differentiation
                         </h4>
                         <ul className="space-y-2 text-sm">
                           {lesson.differentiationStrategies.map((strat, i) => (
                             <li key={i} className="flex gap-2">
-                              <span className="text-accent font-bold">•</span>
+                              <span className="text-accent font-bold print:text-black">•</span>
                               {strat}
                             </li>
                           ))}
                         </ul>
                       </div>
-                      <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 space-y-3 print:bg-white print:border-black">
-                        <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Homework</h4>
+                      <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 space-y-3 print:bg-white print:border-black print:rounded-none">
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-primary print:text-black">Homework</h4>
                         <p className="text-sm italic text-muted-foreground leading-relaxed print:text-black">
                           {lesson.homeworkAssignment}
                         </p>
                       </div>
                     </div>
 
-                    <div className="pt-6 border-t print:pt-4">
+                    <div className="pt-6 border-t print:pt-4 print:border-black print:break-inside-avoid">
                       <div className="flex items-center gap-2 mb-4 print:mb-2">
-                        <StickyNote className="h-5 w-5 text-primary" />
+                        <StickyNote className="h-5 w-5 text-primary print:text-black" />
                         <h3 className="text-lg font-headline font-bold">Teacher's Lesson Notes</h3>
                       </div>
-                      <div className="bg-amber-50/50 rounded-xl p-6 border border-amber-200/50 shadow-inner print:bg-white print:border-black print:min-h-[200px]">
+                      <div className="bg-amber-50/50 rounded-xl p-6 border border-amber-200/50 shadow-inner print:bg-white print:border-black print:min-h-[200px] print:rounded-none">
                         <div className="prose prose-sm max-w-none text-muted-foreground space-y-4 text-xs italic print:text-black/50">
                           <p>Record your personal observations and adjustments for this Form-level competence-based session here...</p>
                         </div>
@@ -400,23 +400,23 @@ function LessonPlannerContent() {
       </div>
 
       {lesson && (
-        <div className="border-t-2 border-dashed border-muted pt-8 mt-12 print:mt-8 print:border-black">
+        <div className="border-t-2 border-dashed border-muted pt-8 mt-12 print:mt-8 print:border-black print:w-full">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left print:grid-cols-3">
             <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Certified By</h4>
+              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground print:text-black">Certified By</h4>
               <div className="h-10 border-b border-primary/20 w-48 mx-auto md:mx-0 print:border-black"></div>
-              <p className="text-sm font-medium">Head of Department</p>
+              <p className="text-sm font-medium print:text-black">Head of Department</p>
             </div>
             <div className="space-y-4">
               <div className="space-y-1 text-center">
-                <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">Ministry of Education</p>
-                <p className="text-xs font-medium text-muted-foreground">Republic of Zambia</p>
+                <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em] print:text-black">Ministry of Education</p>
+                <p className="text-xs font-medium text-muted-foreground print:text-black">Republic of Zambia</p>
               </div>
             </div>
             <div className="space-y-2 md:text-right print:text-right">
-              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Audit Log</h4>
-              <p className="text-sm font-bold text-primary">LP ID: LP-{lesson.lessonTitle.substring(0, 3).toUpperCase()}-3663</p>
-              <p className="text-[10px] text-muted-foreground">Verified: {formattedDate} {formattedTime}</p>
+              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground print:text-black">Audit Log</h4>
+              <p className="text-sm font-bold text-primary print:text-black">LP ID: LP-{lesson.lessonTitle.substring(0, 3).toUpperCase()}-3663</p>
+              <p className="text-[10px] text-muted-foreground print:text-black">Verified: {formattedDate} {formattedTime}</p>
             </div>
           </div>
         </div>

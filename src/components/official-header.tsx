@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -22,7 +21,6 @@ export function OfficialHeader() {
   const { data: userData } = useDoc(userDocRef);
 
   // 2. Only fetch the teacher profile if we know the user is a teacher
-  // This prevents permission errors if an admin or un-onboarded user tries to read a non-existent teacher profile
   const teacherProfileRef = useMemoFirebase(() => {
     if (!firestore || !user || userData?.role !== 'teacher') return null;
     return doc(firestore, 'teacherProfiles', user.uid);
@@ -44,7 +42,6 @@ export function OfficialHeader() {
       setSchoolAddress("MINISTRY OF EDUCATION HQ, LUSAKA");
     } else if (teacherData?.schoolName) {
       setSchoolName(teacherData.schoolName);
-      // If we have other station details in teacherProfile, we could set address here too
     }
   }, [teacherData, userData]);
 
@@ -59,8 +56,8 @@ export function OfficialHeader() {
 
   return (
     <div className="relative flex flex-col items-center justify-center text-center space-y-6 mb-12 border-b-4 border-double border-primary/20 pb-12 w-full animate-in fade-in slide-in-from-top-4 duration-700">
-      {/* Top Utility Bar */}
-      <div className="w-full flex justify-between items-center px-2 py-1 mb-4 border-b border-muted">
+      {/* Top Utility Bar - Hidden on print */}
+      <div className="w-full flex justify-between items-center px-2 py-1 mb-4 border-b border-muted print:hidden">
         <Button 
           variant="ghost" 
           size="sm" 
@@ -112,15 +109,15 @@ export function OfficialHeader() {
           </div>
         </div>
 
-        <div className="hidden lg:flex flex-col items-end gap-2 pl-12 border-l border-muted">
-          <div className="flex items-center gap-2 bg-primary/5 px-4 py-2 rounded-full border border-primary/10">
+        <div className="hidden lg:flex flex-col items-end gap-2 pl-12 border-l border-muted print:flex">
+          <div className="flex items-center gap-2 bg-primary/5 px-4 py-2 rounded-full border border-primary/10 print:bg-transparent print:border-none">
             <ShieldCheck className="h-5 w-5 text-primary" />
             <span className="text-xs font-black uppercase tracking-widest text-primary">Certified Portal</span>
           </div>
           <div className="text-[10px] font-black text-muted-foreground uppercase tracking-tighter">
             System Identity Verified
           </div>
-          <div className="mt-2 text-[9px] font-bold text-accent uppercase tracking-widest bg-accent/10 px-3 py-1 rounded-md">
+          <div className="mt-2 text-[9px] font-bold text-accent uppercase tracking-widest bg-accent/10 px-3 py-1 rounded-md print:bg-transparent">
             Academic Year {academicYear || '...'}
           </div>
         </div>
