@@ -3,16 +3,43 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { useFirebase } from "@/firebase"
+import { useFirebase, useDoc, useMemoFirebase } from "@/firebase"
 import { signOut } from "firebase/auth"
+import { doc } from "firebase/firestore"
 import { Button } from "@/components/ui/button"
-import { LogIn, LogOut } from "lucide-react"
+import { LogIn, LogOut, Loader2 } from "lucide-react"
 
 export function OfficialHeader() {
-  const { auth, user } = useFirebase()
+  const { auth, user, firestore } = useFirebase()
   const router = useRouter()
+
+  // Fetch Teacher Profile for school name persistence
+  const teacherProfileRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'teacherProfiles', user.uid);
+  }, [firestore, user]);
+
+  const { data: teacherData, isLoading: isProfileLoading } = useDoc(teacherProfileRef);
+
+  // Fetch User Role for header variations
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+  const { data: userData } = useDoc(userDocRef);
+
   const [schoolName, setSchoolName] = React.useState("TYPE SCHOOL NAME")
   const [schoolAddress, setSchoolAddress] = React.useState("TYPE SCHOOL ADDRESS")
+
+  // Sync state with Firestore data once loaded
+  React.useEffect(() => {
+    if (teacherData?.schoolName) {
+      setSchoolName(teacherData.schoolName);
+    } else if (userData?.role === 'admin') {
+      setSchoolName("EDUGEN SYSTEM ADMINISTRATION");
+      setSchoolAddress("MINISTRY OF EDUCATION HQ, LUSAKA");
+    }
+  }, [teacherData, userData]);
 
   const handleAuthAction = async () => {
     if (user) {
@@ -68,10 +95,13 @@ export function OfficialHeader() {
             type="text"
             value={schoolName}
             onChange={(e) => setSchoolName(e.target.value)}
+            disabled={!!teacherData?.schoolName || userData?.role === 'admin'}
             placeholder="TYPE SCHOOL NAME"
-            className="w-full text-center text-4xl font-headline font-black text-primary bg-transparent border-none focus:outline-none focus:ring-0 uppercase placeholder:opacity-20 transition-all hover:bg-primary/5 rounded-lg py-2"
+            className="w-full text-center text-4xl font-headline font-black text-primary bg-transparent border-none focus:outline-none focus:ring-0 uppercase placeholder:opacity-20 transition-all hover:bg-primary/5 rounded-lg py-2 disabled:cursor-default"
           />
-          <div className="absolute inset-0 border-2 border-dashed border-transparent group-hover:border-primary/20 pointer-events-none rounded-lg" />
+          {!teacherData?.schoolName && userData?.role !== 'admin' && (
+            <div className="absolute inset-0 border-2 border-dashed border-transparent group-hover:border-primary/20 pointer-events-none rounded-lg" />
+          )}
         </div>
         
         <div className="relative group">
@@ -79,10 +109,13 @@ export function OfficialHeader() {
             type="text"
             value={schoolAddress}
             onChange={(e) => setSchoolAddress(e.target.value)}
+            disabled={userData?.role === 'admin'}
             placeholder="TYPE SCHOOL ADDRESS"
-            className="w-full text-center text-base font-semibold text-muted-foreground bg-transparent border-none focus:outline-none focus:ring-0 placeholder:opacity-20 transition-all hover:bg-muted/50 rounded-lg py-1"
+            className="w-full text-center text-base font-semibold text-muted-foreground bg-transparent border-none focus:outline-none focus:ring-0 placeholder:opacity-20 transition-all hover:bg-muted/50 rounded-lg py-1 disabled:cursor-default"
           />
-          <div className="absolute inset-0 border border-dashed border-transparent group-hover:border-muted-foreground/20 pointer-events-none rounded-lg" />
+          {userData?.role !== 'admin' && (
+            <div className="absolute inset-0 border border-dashed border-transparent group-hover:border-muted-foreground/20 pointer-events-none rounded-lg" />
+          )}
         </div>
       </div>
     </div>
