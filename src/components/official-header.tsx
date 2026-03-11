@@ -23,7 +23,7 @@ export function OfficialHeader() {
   }
 
   return (
-    <div className="relative flex flex-col items-center justify-center text-center space-y-6 mb-10 border-b pb-10 w-full animate-in fade-in slide-in-from-top-4 duration-700">
+    <div className="relative flex flex-col items-center justify-center text-center space-y-4 mb-10 border-b pb-10 w-full animate-in fade-in slide-in-from-top-4 duration-700">
       {/* Auth Toggle Button */}
       <div className="absolute top-0 right-0">
         <Button 
@@ -46,15 +46,21 @@ export function OfficialHeader() {
         </Button>
       </div>
 
-      {/* 2. MINISTRY OF EDUCATION */}
-      <div className="space-y-1 pt-8">
+      {/* Developer & Assistant Credits */}
+      <div className="space-y-0.5 pt-4">
+        <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.3em]">Developer Gift Suzyo Chilufya</p>
+        <p className="text-[10px] font-black text-accent uppercase tracking-[0.4em]">Teachers Assistant</p>
+      </div>
+
+      {/* MINISTRY OF EDUCATION */}
+      <div className="space-y-1">
         <h2 className="text-xs font-bold text-primary uppercase tracking-[0.4em] mb-1">Republic of Zambia</h2>
         <h1 className="text-3xl font-headline font-black uppercase tracking-tight text-foreground border-y-2 border-primary/10 py-2 px-6">
           Ministry of Education
         </h1>
       </div>
 
-      {/* 3. SCHOOL NAME & ADDRESS */}
+      {/* SCHOOL NAME & ADDRESS */}
       <div className="space-y-2 w-full max-w-4xl">
         <div className="relative group">
           <input
