@@ -138,6 +138,7 @@ export default function ProfilePage() {
           gradeLevelsTaught: values.gradeLevels?.split(',').map(s => s.trim()).filter(Boolean) || [],
           subjectsTaught: values.subjects?.split(',').map(s => s.trim()).filter(Boolean) || [],
           updatedAt: serverTimestamp(),
+          userId: user.uid, // Explicitly include userId to ensure consistency
         });
       }
 

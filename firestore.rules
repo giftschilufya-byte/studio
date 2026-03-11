@@ -25,20 +25,13 @@ service cloud.firestore {
              && getUserData(request.auth.uid).isActive == true;
     }
 
-    function isUserActive(userId) {
-      // Safely check if the users document exists and is active
-      let user = get(/databases/$(database)/documents/users/$(userId));
-      return user != null && user.data.isActive == true;
-    }
-
     // --- COLLECTION RULES ---
 
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
       allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if ((isOwner(userId) && isUserActive(userId)) || isAdmin())
-                    && request.resource.data.id == userId;
+      allow update: if isOwner(userId) || isAdmin();
       allow delete: if isAdmin();
     }
 
@@ -48,24 +41,18 @@ service cloud.firestore {
     }
 
     match /teacherProfiles/{userId} {
-      // Allow get if owner or admin, without requiring secondary isActive check for reads
-      // to prevent permission race conditions during onboarding/login.
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
-      allow create: if ((isOwner(userId) && isUserActive(userId)) || isAdmin())
-                    && request.resource.data.userId == userId;
-      allow update: if ((isOwner(userId) && isUserActive(userId)) || isAdmin())
-                    && request.resource.data.userId == userId;
+      allow create: if (isOwner(userId) || isAdmin()) && request.resource.data.userId == userId;
+      allow update: if isOwner(userId) || isAdmin();
       allow delete: if isAdmin();
     }
 
     match /adminProfiles/{userId} {
-      // Allow get if owner or admin.
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
       allow create: if isAdmin() && request.resource.data.userId == userId;
-      allow update: if ((isOwner(userId) && isUserActive(userId)) || isAdmin())
-                    && request.resource.data.userId == userId;
+      allow update: if isOwner(userId) || isAdmin();
       allow delete: if isAdmin();
     }
   }
