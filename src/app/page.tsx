@@ -8,11 +8,21 @@ import {
   CheckCircle2, 
   Clock, 
   AlertCircle,
-  ShieldCheck,
-  FileText
+  FileText,
+  BarChart3
 } from "lucide-react";
 import Link from "next/link";
 import { OfficialHeader } from "@/components/official-header";
+import { Progress } from "@/components/ui/progress";
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 
 export default function DashboardPage() {
   return (
@@ -25,7 +35,7 @@ export default function DashboardPage() {
           <p className="text-muted-foreground mt-2">Here's your teaching workspace overview for the current term.</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" size="sm">Term Summary</Button>
+          <Button variant="outline" size="sm">Export Term Report</Button>
           <Button size="sm" className="bg-accent hover:bg-accent/90">Quick Action</Button>
         </div>
       </header>
@@ -39,8 +49,8 @@ export default function DashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold">Week 7</div>
             <p className="text-xs text-muted-foreground mt-1">2/5 Lessons completed today</p>
-            <div className="mt-4 h-2 w-full bg-secondary rounded-full overflow-hidden">
-              <div className="h-full bg-primary w-[40%]" />
+            <div className="mt-4">
+              <Progress value={40} className="h-2" />
             </div>
           </CardContent>
         </Card>
@@ -51,32 +61,35 @@ export default function DashboardPage() {
             <CheckCircle2 className="h-4 w-4 text-green-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">Ready</div>
-            <p className="text-xs text-muted-foreground mt-1">All lesson plans for tomorrow generated</p>
-            <div className="mt-4 flex gap-2">
-              <div className="h-2 flex-1 bg-green-500 rounded-full" />
-              <div className="h-2 flex-1 bg-green-500 rounded-full" />
-              <div className="h-2 flex-1 bg-secondary rounded-full" />
+            <div className="text-2xl font-bold">85% Ready</div>
+            <p className="text-xs text-muted-foreground mt-1">Tomorrow's resources finalized</p>
+            <div className="mt-4">
+              <Progress value={85} className="h-2 bg-secondary" />
             </div>
           </CardContent>
         </Card>
 
         <Card className="border-none shadow-md bg-white">
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Upcoming Deadlines</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Tasks Pending</CardTitle>
             <AlertCircle className="h-4 w-4 text-accent" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">3 Tasks</div>
-            <p className="text-xs text-muted-foreground mt-1">Mid-term assessments bank due in 2 days</p>
-            <Button variant="link" size="sm" className="p-0 h-auto mt-2 text-accent">Review Bank</Button>
+            <p className="text-xs text-muted-foreground mt-1">Assessments bank due in 2 days</p>
+            <div className="mt-4">
+              <Progress value={60} className="h-2" />
+            </div>
           </CardContent>
         </Card>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <section className="space-y-4">
-          <h2 className="text-2xl font-headline font-semibold">Core Modules</h2>
+          <h2 className="text-2xl font-headline font-semibold flex items-center gap-2">
+            <Zap className="h-5 w-5 text-primary" />
+            Core Modules
+          </h2>
           <div className="grid gap-4">
             {[
               { 
@@ -127,37 +140,59 @@ export default function DashboardPage() {
         </section>
 
         <section className="space-y-4">
-          <h2 className="text-2xl font-headline font-semibold">Recent Logs</h2>
-          <Card className="border-none shadow-md overflow-hidden">
+          <h2 className="text-2xl font-headline font-semibold flex items-center gap-2">
+            <BarChart3 className="h-5 w-5 text-primary" />
+            Term Preparation Summary
+          </h2>
+          <Card className="border-none shadow-md overflow-hidden bg-white">
             <CardContent className="p-0">
-              <div className="divide-y">
-                {[
-                  { title: "Algebra Basics", time: "2 hours ago", status: "Completed", icon: CheckCircle2 },
-                  { title: "Photosynthesis Lab", time: "Yesterday", status: "Adjusted", icon: Clock },
-                  { title: "Early Civ Quiz", time: "2 days ago", status: "Completed", icon: CheckCircle2 },
-                  { title: "Grammar Unit", time: "3 days ago", status: "Missed", icon: AlertCircle },
-                ].map((log, i) => (
-                  <div key={i} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors">
-                    <div className="flex items-center gap-3">
-                      <log.icon className={`h-4 w-4 ${log.status === 'Missed' ? 'text-destructive' : 'text-primary'}`} />
-                      <div>
-                        <div className="font-medium text-sm">{log.title}</div>
-                        <div className="text-xs text-muted-foreground">{log.time}</div>
-                      </div>
-                    </div>
-                    <span className={`text-xs px-2 py-1 rounded-full ${
-                      log.status === 'Missed' ? 'bg-red-50 text-red-600' : 
-                      log.status === 'Adjusted' ? 'bg-amber-50 text-amber-600' : 
-                      'bg-green-50 text-green-600'
-                    }`}>
-                      {log.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <Table className="border-collapse border">
+                <TableHeader className="bg-muted/50">
+                  <TableRow>
+                    <TableHead className="font-bold uppercase text-xs border">Preparation Area</TableHead>
+                    <TableHead className="font-bold uppercase text-xs border">Completion</TableHead>
+                    <TableHead className="font-bold uppercase text-xs border text-right">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {[
+                    { area: "Lesson Planning", progress: 85, detail: "17/20 Plans generated" },
+                    { area: "Syllabus Coverage", progress: 60, detail: "Week 7 of 12" },
+                    { area: "Assessment Bank", progress: 45, detail: "90 Questions generated" },
+                    { area: "Weekly Records", progress: 95, detail: "Up to date" },
+                    { area: "Lab Preparations", progress: 30, detail: "2 Labs pending setup" },
+                  ].map((item, i) => (
+                    <TableRow key={i} className="hover:bg-muted/30 transition-colors">
+                      <TableCell className="border">
+                        <div className="font-bold text-sm">{item.area}</div>
+                        <div className="text-[10px] text-muted-foreground">{item.detail}</div>
+                      </TableCell>
+                      <TableCell className="border w-[180px]">
+                        <div className="space-y-1">
+                          <Progress value={item.progress} className="h-1.5" />
+                          <span className="text-[10px] font-bold text-primary">{item.progress}%</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right border">
+                        <Badge variant={item.progress > 80 ? "default" : item.progress > 40 ? "secondary" : "outline"} className="text-[9px] uppercase font-bold px-2 py-0">
+                          {item.progress > 80 ? "On Track" : item.progress > 40 ? "In Progress" : "Pending"}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
-          <Button variant="ghost" className="w-full text-muted-foreground">View all activity records</Button>
+          <div className="p-4 bg-primary/5 rounded-lg border border-primary/10">
+            <div className="flex items-center gap-3">
+              <CheckCircle2 className="h-5 w-5 text-primary" />
+              <div>
+                <p className="text-xs font-bold text-primary uppercase">Overall Readiness</p>
+                <p className="text-sm font-medium">Your term preparation is currently ahead of schedule.</p>
+              </div>
+            </div>
+          </div>
         </section>
       </div>
     </div>
