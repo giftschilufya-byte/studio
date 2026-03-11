@@ -4,6 +4,7 @@ import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/app-sidebar';
 import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase';
+import { AccessGuard } from '@/components/access-guard';
 
 export const metadata: Metadata = {
   title: 'EDUGEN - AI Workspace for Educators',
@@ -24,19 +25,21 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <FirebaseClientProvider>
-          <SidebarProvider>
-            <div className="flex w-full print:block">
-              <div className="print:hidden">
-                <AppSidebar />
+          <AccessGuard>
+            <SidebarProvider>
+              <div className="flex w-full print:block">
+                <div className="print:hidden">
+                  <AppSidebar />
+                </div>
+                <SidebarInset className="flex-1 print:m-0 print:p-0">
+                  <main className="flex-1 overflow-y-auto print:overflow-visible print:p-0">
+                    {children}
+                  </main>
+                </SidebarInset>
               </div>
-              <SidebarInset className="flex-1 print:m-0 print:p-0">
-                <main className="flex-1 overflow-y-auto print:overflow-visible print:p-0">
-                  {children}
-                </main>
-              </SidebarInset>
-            </div>
-            <Toaster />
-          </SidebarProvider>
+              <Toaster />
+            </SidebarProvider>
+          </AccessGuard>
         </FirebaseClientProvider>
       </body>
     </html>

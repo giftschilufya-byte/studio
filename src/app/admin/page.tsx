@@ -20,7 +20,6 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
 import { OfficialHeader } from '@/components/official-header';
 import { 
   Users, 
@@ -32,7 +31,8 @@ import {
   AlertTriangle,
   PlusCircle,
   MinusCircle,
-  Coins
+  Coins,
+  Calendar
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
@@ -76,8 +76,8 @@ export default function AdminDashboardPage() {
     });
 
     toast({
-      title: 'Points Updated',
-      description: `User's access points set to ${newPoints}.`,
+      title: 'Subscription Updated',
+      description: `User's access increased by ${amount} day(s). New balance: ${newPoints} days.`,
     });
   };
 
@@ -107,7 +107,7 @@ export default function AdminDashboardPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-headline font-bold text-primary">System Administration</h1>
-          <p className="text-muted-foreground">Manage user accounts, allocate access points, and enforce security policies.</p>
+          <p className="text-muted-foreground">Manage user accounts, allocate access days, and enforce security policies.</p>
         </div>
         <div className="flex gap-2">
           <Badge variant="outline" className="px-3 py-1 bg-white">
@@ -131,14 +131,14 @@ export default function AdminDashboardPage() {
         
         <Card className="border-none shadow-md">
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium uppercase tracking-wider">Total Points Allocated</CardTitle>
-            <Coins className="h-4 w-4 text-accent" />
+            <CardTitle className="text-sm font-medium uppercase tracking-wider">Total Service Days</CardTitle>
+            <Calendar className="h-4 w-4 text-accent" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
               {users?.reduce((acc, u) => acc + (u.accessPoints || 0), 0) || 0}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Cumulative credits across all users</p>
+            <p className="text-xs text-muted-foreground mt-1">Total active days across all users</p>
           </CardContent>
         </Card>
 
@@ -156,8 +156,8 @@ export default function AdminDashboardPage() {
 
       <Card className="border-none shadow-lg bg-white overflow-hidden">
         <CardHeader className="bg-muted/10 border-b">
-          <CardTitle className="text-lg">User Directory & Points Management</CardTitle>
-          <CardDescription>Grant access points and manage user status for the 3-6-6-3 platform.</CardDescription>
+          <CardTitle className="text-lg">Subscription & Access Management</CardTitle>
+          <CardDescription>Grant access points (1 pt = 1 day) to enable teacher platform access.</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
@@ -165,8 +165,8 @@ export default function AdminDashboardPage() {
               <TableRow>
                 <TableHead>User Information</TableHead>
                 <TableHead>Role</TableHead>
-                <TableHead>Access Status</TableHead>
-                <TableHead>Access Points</TableHead>
+                <TableHead>Account Status</TableHead>
+                <TableHead>Access Days (Points)</TableHead>
                 <TableHead className="text-right">Administration</TableHead>
               </TableRow>
             </TableHeader>
@@ -195,7 +195,7 @@ export default function AdminDashboardPage() {
                           variant="ghost" 
                           size="icon" 
                           className="h-6 w-6 text-red-500"
-                          onClick={() => adjustPoints(u.id, u.accessPoints, -10)}
+                          onClick={() => adjustPoints(u.id, u.accessPoints, -1)}
                         >
                           <MinusCircle className="h-4 w-4" />
                         </Button>
@@ -203,7 +203,7 @@ export default function AdminDashboardPage() {
                           variant="ghost" 
                           size="icon" 
                           className="h-6 w-6 text-green-500"
-                          onClick={() => adjustPoints(u.id, u.accessPoints, 10)}
+                          onClick={() => adjustPoints(u.id, u.accessPoints, 1)}
                         >
                           <PlusCircle className="h-4 w-4" />
                         </Button>
