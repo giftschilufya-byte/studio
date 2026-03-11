@@ -83,8 +83,8 @@ export function OfficialHeader() {
                   <Image 
                     src={moeLogo.imageUrl} 
                     alt="Ministry of Education Logo" 
-                    width={100} 
-                    height={100} 
+                    width={80} 
+                    height={80} 
                     className="object-contain"
                     data-ai-hint="Zambia Coat of Arms"
                   />
