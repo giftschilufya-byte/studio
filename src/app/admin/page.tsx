@@ -2,9 +2,8 @@
 'use client';
 
 import * as React from 'react';
-import { useFirebase, useCollection } from '@/firebase';
-import { useMemoFirebase } from '@/firebase/provider';
-import { collection, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { useFirebase, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
+import { collection, doc, serverTimestamp } from 'firebase/firestore';
 import { 
   Card, 
   CardContent, 
@@ -37,7 +36,6 @@ import { toast } from '@/hooks/use-toast';
 export default function AdminDashboardPage() {
   const { firestore, user, isUserLoading } = useFirebase();
   
-  // Memoized query to list all users
   const usersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return collection(firestore, 'users');
@@ -45,30 +43,23 @@ export default function AdminDashboardPage() {
 
   const { data: users, isLoading: usersLoading } = useCollection(usersQuery);
 
-  // Check if current user is admin
   const currentUserData = React.useMemo(() => {
     if (!users || !user) return null;
     return users.find(u => u.id === user.uid);
   }, [users, user]);
 
-  const toggleUserAccess = async (targetUserId: string, currentStatus: boolean) => {
+  const toggleUserAccess = (targetUserId: string, currentStatus: boolean) => {
     if (!firestore) return;
-    try {
-      await updateDoc(doc(firestore, 'users', targetUserId), {
-        isActive: !currentStatus,
-        updatedAt: serverTimestamp(),
-      });
-      toast({
-        title: currentStatus ? 'Access Terminated' : 'Access Restored',
-        description: `User access has been ${currentStatus ? 'disabled' : 'enabled'}.`,
-      });
-    } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Action Failed',
-        description: error.message,
-      });
-    }
+    
+    updateDocumentNonBlocking(doc(firestore, 'users', targetUserId), {
+      isActive: !currentStatus,
+      updatedAt: serverTimestamp(),
+    });
+
+    toast({
+      title: currentStatus ? 'Access Terminated' : 'Access Restored',
+      description: `User access has been ${currentStatus ? 'disabled' : 'enabled'}.`,
+    });
   };
 
   if (isUserLoading || usersLoading) {
@@ -164,7 +155,7 @@ export default function AdminDashboardPage() {
               {users?.map((u) => (
                 <TableRow key={u.id} className="group">
                   <TableCell>
-                    <div className="font-bold">{u.firstName} {u.lastName}</div>
+                    <div className="font-bold">{u.firstName || 'New'} {u.lastName || 'User'}</div>
                     <div className="text-xs text-muted-foreground">{u.email}</div>
                   </TableCell>
                   <TableCell>

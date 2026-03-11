@@ -16,8 +16,9 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { useFirebase } from "@/firebase"
+import { useFirebase, useDoc, useMemoFirebase } from "@/firebase"
 import { signOut } from "firebase/auth"
+import { doc } from "firebase/firestore"
 
 import {
   Sidebar,
@@ -29,8 +30,7 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
 } from "@/components/ui/sidebar"
-import { Button } from "@/components/ui/button"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 
 const baseMenuItems = [
   {
@@ -68,16 +68,16 @@ const baseMenuItems = [
 export function AppSidebar() {
   const pathname = usePathname()
   const router = useRouter()
-  const { auth, user, isUserLoading, firestore } = useFirebase()
-  const [userRole, setUserRole] = React.useState<string | null>(null)
+  const { auth, user, firestore } = useFirebase()
 
-  React.useEffect(() => {
-    // Basic role check if user exists
-    if (user) {
-      // In a real app, we'd fetch the doc, but for the sidebar we'll rely on local state or simpler check
-      // For this prototype, we'll just check if they can access admin to show the button
-    }
-  }, [user]);
+  // Fetch the current user's profile to check for admin role
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+
+  const { data: userData } = useDoc(userDocRef);
+  const isAdmin = userData?.role === 'admin' && userData?.isActive;
 
   const handleLogout = async () => {
     await signOut(auth)
@@ -115,14 +115,14 @@ export function AppSidebar() {
             </SidebarMenuItem>
           ))}
           
-          {/* Admin Section - Only shown if logged in */}
-          {user && (
+          {/* Admin Section - Only shown if user is an admin */}
+          {isAdmin && (
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
                 isActive={pathname === '/admin'}
                 tooltip="Administration"
-                className="text-accent hover:text-accent"
+                className="text-accent hover:text-accent font-bold"
               >
                 <Link href="/admin">
                   <UserCog className="h-5 w-5" />
@@ -145,7 +145,9 @@ export function AppSidebar() {
                 </Avatar>
                 <div className="flex flex-col min-w-0">
                   <span className="text-xs font-bold truncate">{user.email}</span>
-                  <span className="text-[10px] text-muted-foreground">Active Session</span>
+                  <span className="text-[10px] text-muted-foreground capitalize">
+                    {userData?.role || 'User'}
+                  </span>
                 </div>
               </div>
               <SidebarMenuItem>
