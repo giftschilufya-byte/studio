@@ -13,18 +13,22 @@ export function OfficialHeader() {
   const { auth, user, firestore } = useFirebase()
   const router = useRouter()
 
-  const teacherProfileRef = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return doc(firestore, 'teacherProfiles', user.uid);
-  }, [firestore, user]);
-
-  const { data: teacherData } = useDoc(teacherProfileRef);
-
+  // 1. First fetch the core user document to determine role and status
   const userDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return doc(firestore, 'users', user.uid);
   }, [firestore, user]);
+  
   const { data: userData } = useDoc(userDocRef);
+
+  // 2. Only fetch the teacher profile if we know the user is a teacher
+  // This prevents permission errors if an admin or un-onboarded user tries to read a non-existent teacher profile
+  const teacherProfileRef = useMemoFirebase(() => {
+    if (!firestore || !user || userData?.role !== 'teacher') return null;
+    return doc(firestore, 'teacherProfiles', user.uid);
+  }, [firestore, user, userData?.role]);
+
+  const { data: teacherData } = useDoc(teacherProfileRef);
 
   const [schoolName, setSchoolName] = React.useState("TYPE SCHOOL NAME")
   const [schoolAddress, setSchoolAddress] = React.useState("TYPE SCHOOL ADDRESS")
@@ -35,11 +39,12 @@ export function OfficialHeader() {
   }, [])
 
   React.useEffect(() => {
-    if (teacherData?.schoolName) {
-      setSchoolName(teacherData.schoolName);
-    } else if (userData?.role === 'admin') {
+    if (userData?.role === 'admin') {
       setSchoolName("EDUGEN SYSTEM ADMINISTRATION");
       setSchoolAddress("MINISTRY OF EDUCATION HQ, LUSAKA");
+    } else if (teacherData?.schoolName) {
+      setSchoolName(teacherData.schoolName);
+      // If we have other station details in teacherProfile, we could set address here too
     }
   }, [teacherData, userData]);
 
