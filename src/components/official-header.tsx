@@ -25,8 +25,8 @@ export function OfficialHeader() {
 
   return (
     <div className="relative flex flex-col items-center justify-center text-center space-y-4 mb-10 border-b pb-10 w-full animate-in fade-in slide-in-from-top-4 duration-700">
-      {/* Top Right Credits & Auth - Horizontal Layout */}
-      <div className="absolute top-0 right-0 flex items-center gap-4">
+      {/* Top Left Auth Section */}
+      <div className="absolute top-0 left-0">
         <Button 
           variant="ghost" 
           size="sm" 
@@ -45,10 +45,12 @@ export function OfficialHeader() {
             </>
           )}
         </Button>
-        <div className="text-right">
-          <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em]">Developer Gift Suzyo Chilufya</p>
-          <p className="text-[10px] font-black text-accent uppercase tracking-[0.2em]">Teachers Assistant</p>
-        </div>
+      </div>
+
+      {/* Top Right Credits Section */}
+      <div className="absolute top-0 right-0 text-right">
+        <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em]">Developer Gift Suzyo Chilufya</p>
+        <p className="text-[10px] font-black text-accent uppercase tracking-[0.2em]">Teachers Assistant</p>
       </div>
 
       {/* MINISTRY OF EDUCATION */}
