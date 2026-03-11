@@ -11,8 +11,8 @@ import { LogIn, LogOut } from "lucide-react"
 export function OfficialHeader() {
   const { auth, user } = useFirebase()
   const router = useRouter()
-  const [schoolName, setSchoolName] = React.useState("KABWATA SECONDARY SCHOOL")
-  const [schoolAddress, setSchoolAddress] = React.useState("P.O. Box 31234, Lusaka, Zambia")
+  const [schoolName, setSchoolName] = React.useState("TYPE SCHOOL NAME")
+  const [schoolAddress, setSchoolAddress] = React.useState("TYPE SCHOOL ADDRESS")
 
   const handleAuthAction = async () => {
     if (user) {
@@ -68,7 +68,7 @@ export function OfficialHeader() {
             type="text"
             value={schoolName}
             onChange={(e) => setSchoolName(e.target.value)}
-            placeholder="ENTER SCHOOL NAME"
+            placeholder="TYPE SCHOOL NAME"
             className="w-full text-center text-4xl font-headline font-black text-primary bg-transparent border-none focus:outline-none focus:ring-0 uppercase placeholder:opacity-20 transition-all hover:bg-primary/5 rounded-lg py-2"
           />
           <div className="absolute inset-0 border-2 border-dashed border-transparent group-hover:border-primary/20 pointer-events-none rounded-lg" />
@@ -79,7 +79,7 @@ export function OfficialHeader() {
             type="text"
             value={schoolAddress}
             onChange={(e) => setSchoolAddress(e.target.value)}
-            placeholder="Enter School Address and Contact Details"
+            placeholder="TYPE SCHOOL ADDRESS"
             className="w-full text-center text-base font-semibold text-muted-foreground bg-transparent border-none focus:outline-none focus:ring-0 placeholder:opacity-20 transition-all hover:bg-muted/50 rounded-lg py-1"
           />
           <div className="absolute inset-0 border border-dashed border-transparent group-hover:border-muted-foreground/20 pointer-events-none rounded-lg" />
