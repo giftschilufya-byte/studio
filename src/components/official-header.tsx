@@ -3,15 +3,53 @@
 
 import * as React from "react"
 import Image from "next/image"
+import { useRouter } from "next/navigation"
+import { useFirebase } from "@/firebase"
+import { signOut } from "firebase/auth"
+import { Button } from "@/components/ui/button"
+import { LogIn, LogOut } from "lucide-react"
 import { PlaceHolderImages } from "@/lib/placeholder-images"
 
 export function OfficialHeader() {
+  const { auth, user } = useFirebase()
+  const router = useRouter()
   const [schoolName, setSchoolName] = React.useState("KABWATA SECONDARY SCHOOL")
   const [schoolAddress, setSchoolAddress] = React.useState("P.O. Box 31234, Lusaka, Zambia")
   const moeLogo = PlaceHolderImages.find(img => img.id === 'zambia-moe-logo');
 
+  const handleAuthAction = async () => {
+    if (user) {
+      await signOut(auth)
+      router.push('/login')
+    } else {
+      router.push('/login')
+    }
+  }
+
   return (
-    <div className="flex flex-col items-center justify-center text-center space-y-6 mb-10 border-b pb-10 w-full animate-in fade-in slide-in-from-top-4 duration-700">
+    <div className="relative flex flex-col items-center justify-center text-center space-y-6 mb-10 border-b pb-10 w-full animate-in fade-in slide-in-from-top-4 duration-700">
+      {/* Auth Toggle Button */}
+      <div className="absolute top-0 right-0">
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          onClick={handleAuthAction}
+          className="text-muted-foreground hover:text-primary transition-colors"
+        >
+          {user ? (
+            <>
+              <LogOut className="h-4 w-4 mr-2" />
+              Sign Out
+            </>
+          ) : (
+            <>
+              <LogIn className="h-4 w-4 mr-2" />
+              Sign In
+            </>
+          )}
+        </Button>
+      </div>
+
       {/* 1. LOGO */}
       <div className="relative h-32 w-32 drop-shadow-md">
         <Image 
