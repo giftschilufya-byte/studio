@@ -28,6 +28,11 @@ export function OfficialHeader() {
 
   const [schoolName, setSchoolName] = React.useState("TYPE SCHOOL NAME")
   const [schoolAddress, setSchoolAddress] = React.useState("TYPE SCHOOL ADDRESS")
+  const [academicYear, setAcademicYear] = React.useState<number | null>(null)
+
+  React.useEffect(() => {
+    setAcademicYear(new Date().getFullYear())
+  }, [])
 
   React.useEffect(() => {
     if (teacherData?.schoolName) {
@@ -111,7 +116,7 @@ export function OfficialHeader() {
             System Identity Verified
           </div>
           <div className="mt-2 text-[9px] font-bold text-accent uppercase tracking-widest bg-accent/10 px-3 py-1 rounded-md">
-            Academic Year 2024
+            Academic Year {academicYear || '...'}
           </div>
         </div>
       </div>
