@@ -15,19 +15,15 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    // Defensive check for user data to prevent rule evaluation errors
     function getUserData(userId) {
-      return get(/databases/$(database)/documents/users/$(userId)).data;
+      let path = /databases/$(database)/documents/users/$(userId);
+      return exists(path) ? get(path).data : null;
     }
 
     function isAdmin() {
-      return isSignedIn() 
-             && getUserData(request.auth.uid).role == 'admin'
-             && getUserData(request.auth.uid).isActive == true;
-    }
-
-    // Generic ownership check for academic entities
-    function isDocOwner() {
-      return isSignedIn() && resource.data.userId == request.auth.uid;
+      let data = getUserData(request.auth.uid);
+      return isSignedIn() && data != null && data.role == 'admin' && data.isActive == true;
     }
 
     // --- COLLECTION RULES ---
@@ -59,25 +55,29 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Academic Data Rules
+    // Academic Data Rules - Refactored for query stability
     match /schemes/{id} {
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow get, list, update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow get, update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     match /lessonPlans/{id} {
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow get, list, update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow get, update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     match /assessmentBanks/{id} {
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow get, list, update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow get, update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     match /activityLogs/{id} {
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow get, list, update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow get, update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }
   }
 }
