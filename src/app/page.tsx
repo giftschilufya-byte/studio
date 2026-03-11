@@ -44,10 +44,11 @@ export default function DashboardPage() {
 
   const { data: userData, isLoading: profileLoading } = useDoc(userDocRef);
 
+  // Gate the users collection query so only admins attempt to list all users
   const usersQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || userData?.role !== 'admin') return null;
     return collection(firestore, 'users');
-  }, [firestore]);
+  }, [firestore, userData?.role]);
 
   const { data: allUsers, isLoading: usersLoading } = useCollection(usersQuery);
 

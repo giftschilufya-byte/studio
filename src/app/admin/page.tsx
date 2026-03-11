@@ -1,8 +1,7 @@
-
 'use client';
 
 import * as React from 'react';
-import { useFirebase, useCollection, useMemoFirebase, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { useFirebase, useCollection, useMemoFirebase, useDoc, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 import { collection, doc, serverTimestamp, query, orderBy } from 'firebase/firestore';
 import { 
   Card, 
@@ -102,23 +101,27 @@ export default function AdminDashboardPage() {
   const { firestore, user, isUserLoading } = useFirebase();
   const [selectedProof, setSelectedProof] = React.useState<string | null>(null);
   
+  // First, fetch the current user doc to verify admin status before listing collections
+  const currentUserDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+
+  const { data: userData, isLoading: profileLoading } = useDoc(currentUserDocRef);
+
+  // Gate queries based on confirmed admin role to prevent permission errors
   const usersQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || userData?.role !== 'admin') return null;
     return collection(firestore, 'users');
-  }, [firestore]);
+  }, [firestore, userData?.role]);
 
   const requestsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || userData?.role !== 'admin') return null;
     return query(collection(firestore, 'paymentRequests'), orderBy('createdAt', 'desc'));
-  }, [firestore]);
+  }, [firestore, userData?.role]);
 
   const { data: users, isLoading: usersLoading } = useCollection(usersQuery);
   const { data: requests, isLoading: requestsLoading } = useCollection(requestsQuery);
-
-  const currentUserData = React.useMemo(() => {
-    if (!users || !user) return null;
-    return users.find(u => u.id === user.uid);
-  }, [users, user]);
 
   // Analytics Calculations
   const roleData = React.useMemo(() => {
@@ -220,7 +223,7 @@ export default function AdminDashboardPage() {
     });
   };
 
-  if (isUserLoading || usersLoading) {
+  if (isUserLoading || profileLoading || (userData?.role === 'admin' && usersLoading)) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -228,7 +231,7 @@ export default function AdminDashboardPage() {
     );
   }
 
-  if (currentUserData?.role !== 'admin') {
+  if (userData?.role !== 'admin') {
     return (
       <div className="p-10 max-w-4xl mx-auto flex flex-col items-center justify-center h-[70vh] text-center space-y-4">
         <AlertTriangle className="h-16 w-16 text-destructive opacity-20" />
