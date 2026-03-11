@@ -10,10 +10,13 @@ import {
   AlertCircle 
 } from "lucide-react";
 import Link from "next/link";
+import { OfficialHeader } from "@/components/official-header";
 
 export default function DashboardPage() {
   return (
     <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
+      <OfficialHeader />
+      
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="text-4xl font-headline font-bold text-primary">Welcome back, Professor</h1>

@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -43,11 +42,11 @@ import {
   ChevronRight, 
   Download, 
   Share2,
-  Landmark,
   Clock
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { PlaceHolderImages } from "@/lib/placeholder-images"
+import { OfficialHeader } from "@/components/official-header"
 
 const formSchema = z.object({
   subject: z.string().min(2, "Subject is required"),
@@ -96,41 +95,7 @@ export default function SchemePage() {
 
   return (
     <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
-      {/* Official Top Model */}
-      <div className="border-2 border-primary/20 rounded-xl p-6 bg-white shadow-sm mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 items-center gap-6">
-          <div className="flex items-center gap-4">
-            <div className="relative h-16 w-16 overflow-hidden shrink-0">
-              <Image 
-                src={moeLogo?.imageUrl || "https://picsum.photos/seed/moe/200/200"} 
-                alt={moeLogo?.description || "Ministry of Education Logo"}
-                width={64}
-                height={64}
-                data-ai-hint={moeLogo?.imageHint}
-                className="object-contain"
-              />
-            </div>
-            <div>
-              <h2 className="font-headline font-bold text-lg leading-tight uppercase">REPUBLIC OF ZAMBIA</h2>
-              <p className="text-xs font-bold text-primary uppercase tracking-widest">Ministry of Education</p>
-            </div>
-          </div>
-          <div className="text-center md:border-x px-4">
-            <h3 className="text-xl font-headline font-black text-primary uppercase">Kabwata Secondary School</h3>
-            <p className="text-sm font-medium text-muted-foreground">Termly Scheme of Work</p>
-          </div>
-          <div className="flex flex-col items-end gap-1 text-right">
-            <div className="flex items-center gap-2 text-sm font-bold">
-              <Calendar className="h-4 w-4 text-primary" />
-              <span>Date: {formattedDate}</span>
-            </div>
-            <div className="flex items-center gap-2 text-sm font-bold">
-              <Clock className="h-4 w-4 text-primary" />
-              <span>Time: {formattedTime}</span>
-            </div>
-          </div>
-        </div>
-      </div>
+      <OfficialHeader />
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>

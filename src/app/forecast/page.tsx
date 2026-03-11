@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Progress } from "@/components/ui/progress"
+import { OfficialHeader } from "@/components/official-header"
 
 export default function WeeklyForecastPage() {
   const [checklist, setChecklist] = React.useState([
@@ -36,6 +37,8 @@ export default function WeeklyForecastPage() {
 
   return (
     <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
+      <OfficialHeader />
+
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-headline font-bold text-primary">Weekly Forecast</h1>
