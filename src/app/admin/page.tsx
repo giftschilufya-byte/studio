@@ -31,7 +31,6 @@ import {
   AlertTriangle,
   PlusCircle,
   MinusCircle,
-  Coins,
   Calendar
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
@@ -76,8 +75,8 @@ export default function AdminDashboardPage() {
     });
 
     toast({
-      title: 'Subscription Updated',
-      description: `User's access increased by ${amount} day(s). New balance: ${newPoints} days.`,
+      title: 'Access Updated',
+      description: `User's access changed by ${amount} day(s). New balance: ${newPoints} days.`,
     });
   };
 
@@ -131,14 +130,14 @@ export default function AdminDashboardPage() {
         
         <Card className="border-none shadow-md">
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium uppercase tracking-wider">Total Service Days</CardTitle>
+            <CardTitle className="text-sm font-medium uppercase tracking-wider">Active Subscriptions</CardTitle>
             <Calendar className="h-4 w-4 text-accent" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {users?.reduce((acc, u) => acc + (u.accessPoints || 0), 0) || 0}
+              {users?.filter(u => (u.accessPoints || 0) > 0).length || 0}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Total active days across all users</p>
+            <p className="text-xs text-muted-foreground mt-1">Users with active portal access</p>
           </CardContent>
         </Card>
 
@@ -149,7 +148,7 @@ export default function AdminDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">Optimal</div>
-            <p className="text-xs text-muted-foreground mt-1">All services functional</p>
+            <p className="text-xs text-muted-foreground mt-1">Security policies active</p>
           </CardContent>
         </Card>
       </div>
@@ -188,27 +187,31 @@ export default function AdminDashboardPage() {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-3">
-                      <div className="font-black text-lg text-primary">{u.accessPoints || 0}</div>
-                      <div className="flex gap-1">
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-6 w-6 text-red-500"
-                          onClick={() => adjustPoints(u.id, u.accessPoints, -1)}
-                        >
-                          <MinusCircle className="h-4 w-4" />
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-6 w-6 text-green-500"
-                          onClick={() => adjustPoints(u.id, u.accessPoints, 1)}
-                        >
-                          <PlusCircle className="h-4 w-4" />
-                        </Button>
+                    {u.role === 'admin' ? (
+                      <Badge variant="outline" className="text-primary font-bold">Unlimited Access</Badge>
+                    ) : (
+                      <div className="flex items-center gap-3">
+                        <div className="font-black text-lg text-primary">{u.accessPoints || 0}</div>
+                        <div className="flex gap-1">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-6 w-6 text-red-500"
+                            onClick={() => adjustPoints(u.id, u.accessPoints, -1)}
+                          >
+                            <MinusCircle className="h-4 w-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-6 w-6 text-green-500"
+                            onClick={() => adjustPoints(u.id, u.accessPoints, 1)}
+                          >
+                            <PlusCircle className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </TableCell>
                   <TableCell className="text-right">
                     {u.id !== user?.uid && (

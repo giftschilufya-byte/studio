@@ -6,11 +6,13 @@ import { useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, AlertCircle, Coins, CreditCard } from 'lucide-react';
+import { Loader2, AlertCircle, CreditCard } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 
 /**
  * AccessGuard monitors user access points and blocks access if points are zero.
  * 1 point = 1 day of access.
+ * Administrators are exempt from this check.
  */
 export function AccessGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -34,12 +36,12 @@ export function AccessGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Allow access to exempt paths or if the user is an active admin
+  // Allow access to exempt paths or if the user is an administrator
   if (isExemptPath || userData?.role === 'admin') {
     return <>{children}</>;
   }
 
-  // Block access if points are zero or missing
+  // Block access if points are zero or missing for teachers
   const points = userData?.accessPoints || 0;
   if (points <= 0) {
     return (
@@ -83,5 +85,3 @@ export function AccessGuard({ children }: { children: React.ReactNode }) {
 
   return <>{children}</>;
 }
-
-import { Badge } from '@/components/ui/badge';
