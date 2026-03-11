@@ -12,7 +12,8 @@ import {
   LogIn,
   LogOut,
   UserCog,
-  FileText
+  FileText,
+  User
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
@@ -119,6 +120,21 @@ export function AppSidebar() {
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
+          
+          {/* My Profile Link */}
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              asChild
+              isActive={pathname === '/profile'}
+              tooltip="My Profile"
+              className="mt-2"
+            >
+              <Link href="/profile">
+                <User className="h-5 w-5" />
+                <span className="font-medium">My Profile</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
           
           {/* Admin Section - Only shown if user is an admin */}
           {isAdmin && (
