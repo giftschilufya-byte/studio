@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -93,12 +92,13 @@ export default function LoginPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const newUser = userCredential.user;
 
-      // Initialize the core User document with the selected role
+      // Initialize the core User document with the selected role and default access points
       await setDoc(doc(firestore, 'users', newUser.uid), {
         id: newUser.uid,
         email: values.email,
         role: values.role || 'teacher',
         isActive: true,
+        accessPoints: values.role === 'admin' ? 999 : 50, // Admins get more, teachers get initial 50
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });

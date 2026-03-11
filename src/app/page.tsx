@@ -14,7 +14,8 @@ import {
   FileText,
   BarChart3,
   ClipboardList,
-  Loader2
+  Loader2,
+  Coins
 } from "lucide-react";
 import Link from "next/link";
 import { OfficialHeader } from "@/components/official-header";
@@ -49,7 +50,7 @@ export default function DashboardPage() {
     );
   }
 
-  const displayName = userData?.firstName ? `Teacher ${userData.firstName}` : "Teacher";
+  const displayName = userData?.firstName ? `${userData.role === 'admin' ? 'Admin' : 'Teacher'} ${userData.firstName}` : "User";
 
   return (
     <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
@@ -61,50 +62,53 @@ export default function DashboardPage() {
           <p className="text-muted-foreground mt-2">Initialize your teaching workspace for the new term.</p>
         </div>
         <div className="flex gap-3">
+          <div className="flex items-center gap-2 bg-accent/10 px-4 py-2 rounded-full border border-accent/20">
+            <Coins className="h-5 w-5 text-accent" />
+            <span className="font-black text-accent">{userData?.accessPoints || 0} Credits</span>
+          </div>
           <Button variant="outline" size="sm">Export Term Report</Button>
-          <Button size="sm" className="bg-accent hover:bg-accent/90">Quick Action</Button>
         </div>
       </header>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="border-none shadow-md bg-white">
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Current Forecast</CardTitle>
-            <Calendar className="h-4 w-4 text-primary" />
+            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Access Level</CardTitle>
+            <Zap className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">Week 1</div>
-            <p className="text-xs text-muted-foreground mt-1">0/5 Lessons completed today</p>
+            <div className="text-2xl font-bold capitalize">{userData?.role || 'Basic'}</div>
+            <p className="text-xs text-muted-foreground mt-1">Current system privileges</p>
             <div className="mt-4">
-              <Progress value={0} className="h-2" />
+              <Progress value={userData?.role === 'admin' ? 100 : 50} className="h-2" />
             </div>
           </CardContent>
         </Card>
 
         <Card className="border-none shadow-md bg-white">
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Preparation Status</CardTitle>
-            <CheckCircle2 className="h-4 w-4 text-green-500" />
+            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Credits Remaining</CardTitle>
+            <Coins className="h-4 w-4 text-accent" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">0% Ready</div>
-            <p className="text-xs text-muted-foreground mt-1">Initialize your term plans to start</p>
+            <div className="text-2xl font-bold">{userData?.accessPoints || 0}</div>
+            <p className="text-xs text-muted-foreground mt-1">Usage points for AI generation</p>
             <div className="mt-4">
-              <Progress value={0} className="h-2 bg-secondary" />
+              <Progress value={Math.min(100, ((userData?.accessPoints || 0) / 100) * 100)} className="h-2 bg-accent/20" />
             </div>
           </CardContent>
         </Card>
 
         <Card className="border-none shadow-md bg-white">
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Tasks Pending</CardTitle>
-            <AlertCircle className="h-4 w-4 text-accent" />
+            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">System Activity</CardTitle>
+            <AlertCircle className="h-4 w-4 text-green-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">0 Tasks</div>
-            <p className="text-xs text-muted-foreground mt-1">No pending tasks for the current week</p>
+            <div className="text-2xl font-bold">Standard</div>
+            <p className="text-xs text-muted-foreground mt-1">Account is in good standing</p>
             <div className="mt-4">
-              <Progress value={0} className="h-2" />
+              <Progress value={100} className="h-2" />
             </div>
           </CardContent>
         </Card>

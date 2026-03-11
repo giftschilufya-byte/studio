@@ -35,6 +35,10 @@
           "type": "boolean",
           "description": "Indicates if the user's account is currently active and has access to the system. An admin can terminate access by setting this to false."
         },
+        "accessPoints": {
+          "type": "integer",
+          "description": "Credits or points granted by an administrator that allow the user to perform AI-driven generations."
+        },
         "createdAt": {
           "type": "string",
           "description": "Timestamp indicating when the user account was first created.",
@@ -48,12 +52,10 @@
       },
       "required": [
         "id",
-        "externalAuthId",
         "email",
-        "firstName",
-        "lastName",
         "role",
         "isActive",
+        "accessPoints",
         "createdAt",
         "updatedAt"
       ]

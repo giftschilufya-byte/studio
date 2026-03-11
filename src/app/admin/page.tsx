@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -21,6 +20,7 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import { OfficialHeader } from '@/components/official-header';
 import { 
   Users, 
@@ -29,7 +29,10 @@ import {
   UserCheck, 
   Activity,
   Loader2,
-  AlertTriangle
+  AlertTriangle,
+  PlusCircle,
+  MinusCircle,
+  Coins
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
@@ -62,6 +65,22 @@ export default function AdminDashboardPage() {
     });
   };
 
+  const adjustPoints = (targetUserId: string, currentPoints: number, amount: number) => {
+    if (!firestore) return;
+    
+    const newPoints = Math.max(0, (currentPoints || 0) + amount);
+    
+    updateDocumentNonBlocking(doc(firestore, 'users', targetUserId), {
+      accessPoints: newPoints,
+      updatedAt: serverTimestamp(),
+    });
+
+    toast({
+      title: 'Points Updated',
+      description: `User's access points set to ${newPoints}.`,
+    });
+  };
+
   if (isUserLoading || usersLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -88,7 +107,7 @@ export default function AdminDashboardPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-headline font-bold text-primary">System Administration</h1>
-          <p className="text-muted-foreground">Manage user accounts, monitor activity, and enforce security policies.</p>
+          <p className="text-muted-foreground">Manage user accounts, allocate access points, and enforce security policies.</p>
         </div>
         <div className="flex gap-2">
           <Badge variant="outline" className="px-3 py-1 bg-white">
@@ -112,21 +131,21 @@ export default function AdminDashboardPage() {
         
         <Card className="border-none shadow-md">
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-sm font-medium uppercase tracking-wider">Active Teachers</CardTitle>
-            <UserCheck className="h-4 w-4 text-green-500" />
+            <CardTitle className="text-sm font-medium uppercase tracking-wider">Total Points Allocated</CardTitle>
+            <Coins className="h-4 w-4 text-accent" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {users?.filter(u => u.role === 'teacher' && u.isActive).length || 0}
+              {users?.reduce((acc, u) => acc + (u.accessPoints || 0), 0) || 0}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Teachers with active access</p>
+            <p className="text-xs text-muted-foreground mt-1">Cumulative credits across all users</p>
           </CardContent>
         </Card>
 
         <Card className="border-none shadow-md">
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
             <CardTitle className="text-sm font-medium uppercase tracking-wider">System Health</CardTitle>
-            <Activity className="h-4 w-4 text-accent" />
+            <Activity className="h-4 w-4 text-green-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">Optimal</div>
@@ -137,18 +156,18 @@ export default function AdminDashboardPage() {
 
       <Card className="border-none shadow-lg bg-white overflow-hidden">
         <CardHeader className="bg-muted/10 border-b">
-          <CardTitle className="text-lg">User Directory</CardTitle>
-          <CardDescription>Comprehensive list of all registered users and their current status.</CardDescription>
+          <CardTitle className="text-lg">User Directory & Points Management</CardTitle>
+          <CardDescription>Grant access points and manage user status for the 3-6-6-3 platform.</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>User</TableHead>
+                <TableHead>User Information</TableHead>
                 <TableHead>Role</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Joined</TableHead>
-                <TableHead className="text-right">Access Controls</TableHead>
+                <TableHead>Access Status</TableHead>
+                <TableHead>Access Points</TableHead>
+                <TableHead className="text-right">Administration</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -168,8 +187,28 @@ export default function AdminDashboardPage() {
                       {u.isActive ? 'Active' : 'Terminated'}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {u.createdAt?.toDate ? u.createdAt.toDate().toLocaleDateString() : 'Pending'}
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <div className="font-black text-lg text-primary">{u.accessPoints || 0}</div>
+                      <div className="flex gap-1">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-6 w-6 text-red-500"
+                          onClick={() => adjustPoints(u.id, u.accessPoints, -10)}
+                        >
+                          <MinusCircle className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-6 w-6 text-green-500"
+                          onClick={() => adjustPoints(u.id, u.accessPoints, 10)}
+                        >
+                          <PlusCircle className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
                   </TableCell>
                   <TableCell className="text-right">
                     {u.id !== user?.uid && (
