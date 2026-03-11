@@ -40,7 +40,9 @@ import {
   Calendar, 
   ChevronRight, 
   Download, 
-  Share2 
+  Share2,
+  Landmark,
+  Clock
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 
@@ -54,6 +56,16 @@ const formSchema = z.object({
 export default function SchemePage() {
   const [isGenerating, setIsGenerating] = React.useState(false)
   const [result, setResult] = React.useState<GenerateCurriculumSchemeOutput | null>(null)
+  const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
+
+  React.useEffect(() => {
+    setCurrentDateTime(new Date());
+    const timer = setInterval(() => setCurrentDateTime(new Date()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "Loading...";
+  const formattedTime = currentDateTime ? currentDateTime.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : "Loading...";
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -61,7 +73,7 @@ export default function SchemePage() {
       subject: "Mathematics",
       gradeLevel: "Grade 8",
       termDuration: 12,
-      curriculumStandards: "Common Core Standards for Mathematics Grade 8",
+      curriculumStandards: "Zambian Junior Secondary School Syllabus",
     },
   })
 
@@ -79,10 +91,39 @@ export default function SchemePage() {
 
   return (
     <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
+      {/* Official Top Model */}
+      <div className="border-2 border-primary/20 rounded-xl p-6 bg-white shadow-sm mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 items-center gap-6">
+          <div className="flex items-center gap-4">
+            <div className="bg-primary/10 p-3 rounded-full">
+              <Landmark className="h-10 w-10 text-primary" />
+            </div>
+            <div>
+              <h2 className="font-headline font-bold text-lg leading-tight">REPUBLIC OF ZAMBIA</h2>
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Ministry of Education</p>
+            </div>
+          </div>
+          <div className="text-center md:border-x px-4">
+            <h3 className="text-xl font-headline font-black text-primary uppercase">Kabwata Secondary School</h3>
+            <p className="text-sm font-medium text-muted-foreground">Termly Scheme of Work</p>
+          </div>
+          <div className="flex flex-col items-end gap-1 text-right">
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <Calendar className="h-4 w-4 text-primary" />
+              <span>Date: {formattedDate}</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <Clock className="h-4 w-4 text-primary" />
+              <span>Time: {formattedTime}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-headline font-bold text-primary">Scheme of Work Builder</h1>
-          <p className="text-muted-foreground">Transform curriculum standards into a structured term-long pacing guide.</p>
+          <h1 className="text-3xl font-headline font-bold text-primary">Scheme Builder</h1>
+          <p className="text-muted-foreground">Generate comprehensive pacing guides based on Ministry standards.</p>
         </div>
         {result && (
           <div className="flex gap-2">
@@ -151,7 +192,7 @@ export default function SchemePage() {
                     <FormItem>
                       <FormLabel>Curriculum Standards / Syllabus</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g. Cambridge IGCSE Syllabus 0610" {...field} />
+                        <Input placeholder="e.g. CDC Zambian Syllabus" {...field} />
                       </FormControl>
                       <FormDescription>Mention specific codes or curriculum bodies for better accuracy.</FormDescription>
                       <FormMessage />
@@ -221,7 +262,7 @@ export default function SchemePage() {
                 <CardHeader className="flex flex-row items-start justify-between">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="rounded-md">Week {week.week}</Badge>
+                      <Badge variant="outline" className="rounded-md font-bold">WEEK {week.week}</Badge>
                       <CardTitle className="text-xl font-headline">{week.topic}</CardTitle>
                     </div>
                     <CardDescription className="max-w-xl">{week.pacingNotes}</CardDescription>
@@ -255,6 +296,35 @@ export default function SchemePage() {
                 </CardContent>
               </Card>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Official Bottom Model */}
+      {result && (
+        <div className="border-t-2 border-dashed border-muted pt-8 mt-12">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
+            <div className="space-y-2">
+              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Approved By</h4>
+              <div className="h-10 border-b border-primary/20 w-48 mx-auto md:mx-0"></div>
+              <p className="text-sm font-medium">Deputy Head Teacher (Academic)</p>
+            </div>
+            <div className="space-y-4">
+              <div className="flex justify-center">
+                <div className="w-16 h-16 border-4 border-primary/10 rounded-full flex items-center justify-center">
+                  <Landmark className="h-8 w-8 text-primary/20" />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">Ministry of Education</p>
+                <p className="text-xs font-medium text-muted-foreground">Republic of Zambia</p>
+              </div>
+            </div>
+            <div className="space-y-2 md:text-right">
+              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Document Authenticity</h4>
+              <p className="text-sm font-bold text-primary">SCHEME ID: CDC-2023-V1</p>
+              <p className="text-[10px] text-muted-foreground">Generated at: {formattedDate} {formattedTime}</p>
+            </div>
           </div>
         </div>
       )}

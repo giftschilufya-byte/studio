@@ -10,7 +10,8 @@ import {
   XCircle,
   Clock,
   MessageSquare,
-  Users
+  Users,
+  Landmark
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -26,61 +27,54 @@ import {
 } from "@/components/ui/table"
 
 export default function RecordsPage() {
+  const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
+
+  React.useEffect(() => {
+    setCurrentDateTime(new Date());
+    const timer = setInterval(() => setCurrentDateTime(new Date()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "Loading...";
+  const formattedTime = currentDateTime ? currentDateTime.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : "Loading...";
+
   return (
     <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-headline font-bold text-primary">Records of Work</h1>
-          <p className="text-muted-foreground">Log daily activity, monitor attendance, and track formative progress.</p>
+      {/* Official Top Model */}
+      <div className="border-2 border-primary/20 rounded-xl p-6 bg-white shadow-sm mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 items-center gap-6">
+          <div className="flex items-center gap-4">
+            <div className="bg-primary/10 p-3 rounded-full">
+              <Landmark className="h-10 w-10 text-primary" />
+            </div>
+            <div>
+              <h2 className="font-headline font-bold text-lg leading-tight">REPUBLIC OF ZAMBIA</h2>
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Ministry of Education</p>
+            </div>
+          </div>
+          <div className="text-center md:border-x px-4">
+            <h3 className="text-xl font-headline font-black text-primary">KABWATA SECONDARY SCHOOL</h3>
+            <p className="text-sm font-medium text-muted-foreground">Official Record of Work - Term 3</p>
+          </div>
+          <div className="flex flex-col items-end gap-1 text-right">
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <Calendar className="h-4 w-4 text-primary" />
+              <span>Date: {formattedDate}</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <Clock className="h-4 w-4 text-primary" />
+              <span>Time: {formattedTime}</span>
+            </div>
+          </div>
         </div>
-        <Button className="bg-accent hover:bg-accent/90"><Calendar className="h-4 w-4 mr-2" /> Log New Lesson</Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card className="border-none shadow-sm">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs text-muted-foreground uppercase tracking-widest">Attendance Avg.</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">94.2%</div>
-            <div className="flex items-center gap-1 text-[10px] text-green-600 font-bold mt-1">
-              <CheckCircle2 className="h-3 w-3" /> +2.1% from last month
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="border-none shadow-sm">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs text-muted-foreground uppercase tracking-widest">Syllabus Completion</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">58%</div>
-            <div className="flex items-center gap-1 text-[10px] text-primary font-bold mt-1">
-              <Clock className="h-3 w-3" /> On Track (Term 2)
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="border-none shadow-sm">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs text-muted-foreground uppercase tracking-widest">Logs Pending</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-accent">3</div>
-            <div className="flex items-center gap-1 text-[10px] text-accent font-bold mt-1">
-              <MessageSquare className="h-3 w-3" /> Needs adjustment notes
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="border-none shadow-sm">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs text-muted-foreground uppercase tracking-widest">Reports Due</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">Mid-Term</div>
-            <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-bold mt-1">
-              Due in 14 days
-            </div>
-          </CardContent>
-        </Card>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-headline font-bold text-primary">Daily Activity Logs</h1>
+          <p className="text-muted-foreground">Detailed accountability of lessons taught and adjustments made.</p>
+        </div>
+        <Button className="bg-accent hover:bg-accent/90"><Calendar className="h-4 w-4 mr-2" /> Log New Lesson</Button>
       </div>
 
       <Card className="border-none shadow-md overflow-hidden bg-white">
@@ -100,12 +94,12 @@ export default function RecordsPage() {
           <Table>
             <TableHeader className="bg-muted/5">
               <TableRow>
-                <TableHead className="w-[120px]">Date</TableHead>
-                <TableHead>Topic & Class</TableHead>
-                <TableHead>Planned vs Actual</TableHead>
-                <TableHead>Attendance</TableHead>
-                <TableHead>Adjustments</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="w-[120px] font-bold">Date</TableHead>
+                <TableHead className="font-bold">Topic & Class</TableHead>
+                <TableHead className="font-bold">Planned vs Actual</TableHead>
+                <TableHead className="font-bold">Attendance</TableHead>
+                <TableHead className="font-bold">Adjustments</TableHead>
+                <TableHead className="text-right font-bold">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -153,6 +147,33 @@ export default function RecordsPage() {
           </Table>
         </CardContent>
       </Card>
+
+      {/* Official Bottom Model */}
+      <div className="border-t-2 border-dashed border-muted pt-8 mt-12">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
+          <div className="space-y-2">
+            <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Certified By</h4>
+            <div className="h-10 border-b border-primary/20 w-48 mx-auto md:mx-0"></div>
+            <p className="text-sm font-medium">Head of Department</p>
+          </div>
+          <div className="space-y-4">
+            <div className="flex justify-center">
+              <div className="w-16 h-16 border-4 border-primary/10 rounded-full flex items-center justify-center">
+                <Landmark className="h-8 w-8 text-primary/20" />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">Ministry of Education</p>
+              <p className="text-xs font-medium text-muted-foreground">Republic of Zambia</p>
+            </div>
+          </div>
+          <div className="space-y-2 md:text-right">
+            <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">System Audit</h4>
+            <p className="text-sm font-bold text-primary">Record ID: ROW-2023-T3-091</p>
+            <p className="text-[10px] text-muted-foreground">Verified at: {formattedDate} {formattedTime}</p>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
