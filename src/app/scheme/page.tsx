@@ -140,8 +140,22 @@ export default function SchemePage() {
     try {
       const data = await generateCurriculumScheme(values)
       setResult(data)
-    } catch (error) {
+    } catch (error: any) {
       console.error(error)
+      const message = error.message || String(error)
+      if (message.includes("RESOURCE_EXHAUSTED") || message.includes("429")) {
+        toast({
+          variant: "destructive",
+          title: "Service Busy",
+          description: "AI generation limits reached. Please wait a few moments and try again.",
+        })
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Generation Failed",
+          description: "Failed to design curriculum scheme. Please check your inputs.",
+        })
+      }
     } finally {
       setIsGenerating(false)
     }

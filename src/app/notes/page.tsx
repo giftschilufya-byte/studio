@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -106,9 +107,22 @@ export default function NotesPage() {
     try {
       const data = await generateStudyNotes(values)
       setResult(data)
-    } catch (error) {
+    } catch (error: any) {
       console.error(error)
-      toast({ variant: "destructive", title: "Generation Error", description: "Failed to generate notes. Please try again." })
+      const message = error.message || String(error)
+      if (message.includes("RESOURCE_EXHAUSTED") || message.includes("429")) {
+        toast({
+          variant: "destructive",
+          title: "Service Throttled",
+          description: "Usage limit reached. Please wait 10-15 seconds and try again.",
+        })
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Generation Error",
+          description: "Failed to generate study notes. Please check your network.",
+        })
+      }
     } finally {
       setIsGenerating(false)
     }

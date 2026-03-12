@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -120,9 +121,22 @@ function LessonPlannerContent() {
     try {
       const data = await generateLessonPlan(values)
       setLesson(data)
-    } catch (error) {
+    } catch (error: any) {
       console.error(error)
-      toast({ variant: "destructive", title: "Generation Error", description: "Could not generate plan." })
+      const message = error.message || String(error)
+      if (message.includes("RESOURCE_EXHAUSTED") || message.includes("429")) {
+        toast({
+          variant: "destructive",
+          title: "AI Overloaded",
+          description: "System quota reached. Please wait a few seconds before retrying.",
+        })
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Generation Error",
+          description: "Could not craft lesson plan. Please check your inputs.",
+        })
+      }
     } finally {
       setIsGenerating(false)
     }
@@ -140,7 +154,7 @@ function LessonPlannerContent() {
       topic: values.topic,
       subject: values.subject,
       gradeLevel: values.gradeLevel,
-      content: lesson, // Store the full output
+      content: lesson,
       createdAt: serverTimestamp(),
     }).then(() => {
       toast({

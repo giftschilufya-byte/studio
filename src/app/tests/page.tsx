@@ -52,6 +52,7 @@ import { generateAssessmentItems, GenerateAssessmentItemsOutput } from "@/ai/flo
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase"
 import { collection, query, where } from "firebase/firestore"
 import { ZAMBIAN_GRADES, ZAMBIAN_SUBJECTS } from "@/app/lib/zambian-curriculum"
+import { toast } from "@/hooks/use-toast"
 
 const formSchema = z.object({
   subject: z.string().min(1, "Subject is required"),
@@ -69,7 +70,7 @@ export default function TestModulePage() {
   const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
   const [selectedSchemeId, setSelectedSchemeId] = React.useState<string | null>(null);
 
-  // Fetch saved schemes for the user - Simplified query to match rules perfectly
+  // Fetch saved schemes for the user
   const schemesQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
@@ -113,8 +114,22 @@ export default function TestModulePage() {
         preferredType: values.preferredType
       })
       setTestData(data)
-    } catch (error) {
+    } catch (error: any) {
       console.error(error)
+      const message = error.message || String(error)
+      if (message.includes("RESOURCE_EXHAUSTED") || message.includes("429")) {
+        toast({
+          variant: "destructive",
+          title: "Quota Reached",
+          description: "The AI is currently busy. Please wait about 10 seconds and try again.",
+        })
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Generation Error",
+          description: "Failed to create examination paper. Please try again later.",
+        })
+      }
     } finally {
       setIsGenerating(false)
     }

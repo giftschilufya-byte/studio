@@ -52,6 +52,7 @@ import {
 } from "@/components/ui/table"
 import { generateWeeklyForecast, GenerateWeeklyForecastOutput } from "@/ai/flows/generate-weekly-forecast"
 import { ZAMBIAN_GRADES, ZAMBIAN_SUBJECTS } from "@/app/lib/zambian-curriculum"
+import { toast } from "@/hooks/use-toast"
 
 const forecastSchema = z.object({
   subject: z.string().min(1, "Subject is required"),
@@ -79,8 +80,22 @@ export default function WeeklyForecastPage() {
     try {
       const data = await generateWeeklyForecast(values)
       setForecast(data)
-    } catch (error) {
+    } catch (error: any) {
       console.error(error)
+      const message = error.message || String(error)
+      if (message.includes("RESOURCE_EXHAUSTED") || message.includes("429")) {
+        toast({
+          variant: "destructive",
+          title: "System Busy (Quota)",
+          description: "The AI service is at capacity. Please wait 15 seconds and try again.",
+        })
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Forecast Error",
+          description: "Could not generate weekly forecast. Please try again.",
+        })
+      }
     } finally {
       setIsGenerating(false)
     }

@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -48,6 +49,7 @@ import {
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { OfficialHeader } from "@/components/official-header"
+import { toast } from "@/hooks/use-toast"
 
 const formSchema = z.object({
   topic: z.string().min(2, "Topic is required"),
@@ -83,8 +85,22 @@ export default function AssessmentBankPage() {
     try {
       const data = await generateAssessmentItems(values)
       setItems(data)
-    } catch (error) {
+    } catch (error: any) {
       console.error(error)
+      const message = error.message || String(error)
+      if (message.includes("RESOURCE_EXHAUSTED") || message.includes("429")) {
+        toast({
+          variant: "destructive",
+          title: "Service Busy",
+          description: "AI limits reached. Please wait 15 seconds and try again.",
+        })
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Generation Error",
+          description: "Could not generate assessment items. Please check your inputs.",
+        })
+      }
     } finally {
       setIsGenerating(false)
     }
