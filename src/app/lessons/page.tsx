@@ -40,6 +40,12 @@ import {
   TableRow 
 } from "@/components/ui/table"
 import { 
+  Tabs, 
+  TabsContent, 
+  TabsList, 
+  TabsTrigger 
+} from "@/components/ui/tabs"
+import { 
   Zap, 
   Loader2, 
   FileDown, 
@@ -47,11 +53,20 @@ import {
   UserCircle,
   AlertCircle,
   CheckCircle2,
-  StickyNote
+  StickyNote,
+  Save,
+  Trash2,
+  Library,
+  BookOpen,
+  History,
+  Printer
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { OfficialHeader } from "@/components/official-header"
 import { ZAMBIAN_GRADES, ZAMBIAN_SUBJECTS } from "@/app/lib/zambian-curriculum"
+import { useFirebase, addDocumentNonBlocking, useCollection, useMemoFirebase, deleteDocumentNonBlocking } from "@/firebase"
+import { collection, serverTimestamp, query, where, doc } from "firebase/firestore"
+import { toast } from "@/hooks/use-toast"
 
 const lessonSchema = z.object({
   topic: z.string().min(2, "Topic is required"),
@@ -64,9 +79,20 @@ const lessonSchema = z.object({
 
 function LessonPlannerContent() {
   const searchParams = useSearchParams()
+  const { firestore, user } = useFirebase()
+  const [activeTab, setActiveTab] = React.useState("planner")
   const [isGenerating, setIsGenerating] = React.useState(false)
+  const [isSaving, setIsSaving] = React.useState(false)
   const [lesson, setLesson] = React.useState<GenerateLessonPlanOutput | null>(null)
   const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
+
+  // Fetch saved lesson plans
+  const savedLessonsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'lessonPlans'), where('userId', '==', user.uid));
+  }, [firestore, user]);
+
+  const { data: savedLessons, isLoading: lessonsLoading } = useCollection(savedLessonsQuery);
 
   React.useEffect(() => {
     setCurrentDateTime(new Date());
@@ -96,10 +122,58 @@ function LessonPlannerContent() {
       setLesson(data)
     } catch (error) {
       console.error(error)
+      toast({ variant: "destructive", title: "Generation Error", description: "Could not generate plan." })
     } finally {
       setIsGenerating(false)
     }
   }
+
+  const handleSaveLesson = () => {
+    if (!firestore || !user || !lesson) return;
+    setIsSaving(true);
+    
+    const values = form.getValues();
+    const lessonRef = collection(firestore, 'lessonPlans');
+    
+    addDocumentNonBlocking(lessonRef, {
+      userId: user.uid,
+      topic: values.topic,
+      subject: values.subject,
+      gradeLevel: values.gradeLevel,
+      content: lesson, // Store the full output
+      createdAt: serverTimestamp(),
+    }).then(() => {
+      toast({
+        title: "Lesson Saved",
+        description: "Plan added to your professional library.",
+      });
+    }).finally(() => {
+      setIsSaving(false);
+    });
+  };
+
+  const handleDeleteLesson = (id: string) => {
+    if (!firestore) return;
+    deleteDocumentNonBlocking(doc(firestore, 'lessonPlans', id));
+    toast({
+      variant: "destructive",
+      title: "Plan Deleted",
+      description: "Lesson removed from archives.",
+    });
+  };
+
+  const handleOpenSaved = (saved: any) => {
+    setLesson(saved.content);
+    form.reset({
+      topic: saved.topic,
+      subject: saved.subject,
+      gradeLevel: saved.gradeLevel,
+      durationMinutes: saved.content.durationMinutes || 45,
+      templateType: saved.content.templateType || "inquiry",
+      previousKnowledge: "",
+    });
+    setActiveTab("planner");
+  };
 
   return (
     <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8 print:p-0 print:max-w-full print:m-0">
@@ -110,296 +184,360 @@ function LessonPlannerContent() {
           <h1 className="text-3xl font-headline font-bold text-primary">Dynamic Lesson Planner</h1>
           <p className="text-muted-foreground">Competence-based 40-60 min plans aligned with the 3-6-6-3 structure.</p>
         </div>
-        {lesson && (
+        {lesson && activeTab === 'planner' && (
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => window.print()} className="bg-accent text-white border-none hover:bg-accent/90">
-              <FileDown className="h-4 w-4 mr-2" /> Export to PDF
+            <Button variant="outline" size="sm" onClick={handleSaveLesson} disabled={isSaving} className="bg-primary text-white hover:bg-primary/90">
+              {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+              Save Library
             </Button>
+            <Button variant="outline" size="sm" onClick={() => window.print()} className="bg-accent text-white border-none hover:bg-accent/90">
+              <Printer className="h-4 w-4 mr-2" /> Export to PDF
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setLesson(null)}>New Plan</Button>
           </div>
         )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 print:block">
-        <div className="lg:col-span-4 space-y-6 print:hidden">
-          <Card className="border-none shadow-md">
-            <CardHeader>
-              <CardTitle className="text-lg">Lesson Context</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="topic"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Topic</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g. Causes of WWI" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <div className="grid grid-cols-2 gap-3">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8 print:block">
+        <TabsList className="bg-white border p-1 h-12 shadow-sm rounded-xl print:hidden">
+          <TabsTrigger value="planner" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white">
+            <Zap className="h-4 w-4 mr-2" /> Plan Creator
+          </TabsTrigger>
+          <TabsTrigger value="library" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white">
+            <Library className="h-4 w-4 mr-2" /> Lesson Library
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="planner" className="grid grid-cols-1 lg:grid-cols-12 gap-8 print:block">
+          <div className="lg:col-span-4 space-y-6 print:hidden">
+            <Card className="border-none shadow-md">
+              <CardHeader>
+                <CardTitle className="text-lg">Lesson Context</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                     <FormField
                       control={form.control}
-                      name="subject"
+                      name="topic"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Subject</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Subject" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {ZAMBIAN_SUBJECTS.map((s) => (
-                                <SelectItem key={s} value={s}>{s}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          <FormLabel>Topic</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g. Causes of WWI" {...field} />
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-                    <FormField
-                      control={form.control}
-                      name="gradeLevel"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Level</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Level" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {ZAMBIAN_GRADES.map((g) => (
-                                <SelectItem key={g} value={g}>{g}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  <FormField
-                    control={form.control}
-                    name="durationMinutes"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Duration (Mins)</FormLabel>
-                        <Select onValueChange={(val) => field.onChange(parseInt(val))} defaultValue={field.value.toString()}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select time" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="40">40 Minutes</SelectItem>
-                            <SelectItem value="45">45 Minutes</SelectItem>
-                            <SelectItem value="50">50 Minutes</SelectItem>
-                            <SelectItem value="60">60 Minutes</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="templateType"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Pedagogical Template</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select type" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="direct instruction">Direct Instruction</SelectItem>
-                            <SelectItem value="inquiry">Inquiry Based</SelectItem>
-                            <SelectItem value="lab">Laboratory/Practical</SelectItem>
-                            <SelectItem value="discussion">Discussion/Seminar</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="previousKnowledge"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Competence Prerequisites</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            placeholder="What competencies should students have?" 
-                            className="resize-none text-xs"
-                            {...field} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <Button 
-                    type="submit" 
-                    className="w-full bg-primary hover:bg-primary/90 mt-2" 
-                    disabled={isGenerating}
-                  >
-                    {isGenerating ? (
-                      <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Crafting Plan...</>
-                    ) : (
-                      "Generate Lesson Plan"
-                    )}
-                  </Button>
-                </form>
-              </Form>
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="lg:col-span-8 print:block print:w-full">
-          {!lesson ? (
-            <div className="h-full min-h-[400px] border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-8 text-center text-muted-foreground bg-white/50 print:hidden">
-              <Zap className="h-12 w-12 mb-4 opacity-20" />
-              <h3 className="text-xl font-headline font-semibold">Ready to Generate</h3>
-              <p className="max-w-xs mt-2">Specify the level and topic to see your competence-based lesson plan.</p>
-            </div>
-          ) : (
-            <div className="space-y-6 animate-in fade-in zoom-in-95 duration-500 print:space-y-4 print:w-full">
-              <Card className="border-none shadow-lg overflow-hidden bg-white print:shadow-none print:border print:rounded-none print:w-full">
-                <CardHeader className="bg-primary text-white space-y-2 print:bg-white print:text-black print:border-b-2 print:border-primary">
-                  <div className="flex justify-between items-start">
-                    <Badge variant="outline" className="text-white border-white/40 uppercase tracking-widest text-[10px] print:text-primary print:border-primary">
-                      {lesson.templateType}
-                    </Badge>
-                    <div className="flex gap-4 text-xs font-bold uppercase text-white/80 print:text-black">
-                      <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {lesson.durationMinutes}m</span>
-                      <span className="flex items-center gap-1"><UserCircle className="h-3 w-3" /> {lesson.gradeLevel}</span>
+                    
+                    <div className="grid grid-cols-2 gap-3">
+                      <FormField
+                        control={form.control}
+                        name="subject"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Subject</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Subject" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {ZAMBIAN_SUBJECTS.map((s) => (
+                                  <SelectItem key={s} value={s}>{s}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="gradeLevel"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Level</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Level" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {ZAMBIAN_GRADES.map((g) => (
+                                  <SelectItem key={g} value={g}>{g}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     </div>
-                  </div>
-                  <CardTitle className="text-3xl font-headline font-black uppercase print:text-2xl">{lesson.lessonTitle}</CardTitle>
-                </CardHeader>
-                
-                <CardContent className="p-0">
-                  <div className="p-6 space-y-8 print:p-4 print:space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:grid-cols-2">
+
+                    <FormField
+                      control={form.control}
+                      name="durationMinutes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Duration (Mins)</FormLabel>
+                          <Select onValueChange={(val) => field.onChange(parseInt(val))} value={field.value.toString()}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select time" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="40">40 Minutes</SelectItem>
+                              <SelectItem value="45">45 Minutes</SelectItem>
+                              <SelectItem value="50">50 Minutes</SelectItem>
+                              <SelectItem value="60">60 Minutes</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="templateType"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Pedagogical Template</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select type" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="direct instruction">Direct Instruction</SelectItem>
+                              <SelectItem value="inquiry">Inquiry Based</SelectItem>
+                              <SelectItem value="lab">Laboratory/Practical</SelectItem>
+                              <SelectItem value="discussion">Discussion/Seminar</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="previousKnowledge"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Competence Prerequisites</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="What competencies should students have?" 
+                              className="resize-none text-xs"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <Button 
+                      type="submit" 
+                      className="w-full bg-primary hover:bg-primary/90 mt-2" 
+                      disabled={isGenerating}
+                    >
+                      {isGenerating ? (
+                        <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Crafting Plan...</>
+                      ) : (
+                        "Generate Lesson Plan"
+                      )}
+                    </Button>
+                  </form>
+                </Form>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="lg:col-span-8 print:block print:w-full">
+            {!lesson ? (
+              <div className="h-full min-h-[400px] border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-8 text-center text-muted-foreground bg-white/50 print:hidden">
+                <Zap className="h-12 w-12 mb-4 opacity-20" />
+                <h3 className="text-xl font-headline font-semibold">Ready to Generate</h3>
+                <p className="max-w-xs mt-2">Specify the level and topic to see your competence-based lesson plan.</p>
+              </div>
+            ) : (
+              <div className="space-y-6 animate-in fade-in zoom-in-95 duration-500 print:space-y-4 print:w-full">
+                <Card className="border-none shadow-lg overflow-hidden bg-white print:shadow-none print:border print:rounded-none print:w-full">
+                  <CardHeader className="bg-primary text-white space-y-2 print:bg-white print:text-black print:border-b-2 print:border-primary">
+                    <div className="flex justify-between items-start">
+                      <Badge variant="outline" className="text-white border-white/40 uppercase tracking-widest text-[10px] print:text-primary print:border-primary">
+                        {lesson.templateType}
+                      </Badge>
+                      <div className="flex gap-4 text-xs font-bold uppercase text-white/80 print:text-black">
+                        <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {lesson.durationMinutes}m</span>
+                        <span className="flex items-center gap-1"><UserCircle className="h-3 w-3" /> {lesson.gradeLevel}</span>
+                      </div>
+                    </div>
+                    <CardTitle className="text-3xl font-headline font-black uppercase print:text-2xl">{lesson.lessonTitle}</CardTitle>
+                  </CardHeader>
+                  
+                  <CardContent className="p-0">
+                    <div className="p-6 space-y-8 print:p-4 print:space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:grid-cols-2">
+                        <div className="space-y-3">
+                          <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary border-l-4 border-primary pl-3">Competence Objectives</h3>
+                          <div className="bg-muted/30 rounded-lg border p-4 print:bg-white print:p-0 print:border-none">
+                            <ul className="space-y-3">
+                              {lesson.learningObjectives.map((obj, i) => (
+                                <li key={i} className="text-sm flex gap-3">
+                                  <CheckCircle2 className="h-4 w-4 text-primary shrink-0 print:text-black" />
+                                  {obj}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                        <div className="space-y-3">
+                          <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary border-l-4 border-primary pl-3">Instructional Materials</h3>
+                          <div className="bg-muted/30 rounded-lg border p-4 print:bg-white print:p-0 print:border-none">
+                            <div className="flex flex-wrap gap-2">
+                              {lesson.materialsNeeded.map((mat, i) => (
+                                <Badge key={i} variant="secondary" className="bg-white border text-primary font-bold print:text-black print:border-black">
+                                  {mat}
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
                       <div className="space-y-3">
-                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary border-l-4 border-primary pl-3">Competence Objectives</h3>
-                        <div className="bg-muted/30 rounded-lg border p-4 print:bg-white print:p-0 print:border-none">
-                          <ul className="space-y-3">
-                            {lesson.learningObjectives.map((obj, i) => (
-                              <li key={i} className="text-sm flex gap-3">
-                                <CheckCircle2 className="h-4 w-4 text-primary shrink-0 print:text-black" />
-                                {obj}
+                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary border-l-4 border-primary pl-3">Lesson Sequence</h3>
+                        <div className="rounded-lg border overflow-hidden print:border-black">
+                          <Table className="border-collapse border">
+                            <TableHeader className="bg-muted/50 print:bg-muted/10">
+                              <TableRow>
+                                <TableHead className="w-[100px] font-black uppercase text-[10px] border print:text-black">Timing</TableHead>
+                                <TableHead className="w-[180px] font-black uppercase text-[10px] border print:text-black">Section</TableHead>
+                                <TableHead className="font-black uppercase text-[10px] border print:text-black">Activities & Tasks</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {lesson.sections.map((section, i) => (
+                                <TableRow key={i} className="hover:bg-muted/10 transition-colors">
+                                  <TableCell className="font-bold text-primary border print:text-black">{section.estimatedTimeMinutes} mins</TableCell>
+                                  <TableCell className="font-black uppercase text-xs border print:text-black">{section.sectionTitle}</TableCell>
+                                  <TableCell className="border print:text-black">
+                                    <ul className="space-y-2">
+                                      {section.activities.map((act, j) => (
+                                        <li key={j} className="text-sm flex gap-2">
+                                          <span className="text-primary font-bold print:text-black">•</span>
+                                          {act}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:grid-cols-2">
+                        <div className="p-4 rounded-xl bg-accent/5 border border-accent/20 space-y-3 print:bg-white print:border-black print:rounded-none">
+                          <h4 className="text-[10px] font-black uppercase tracking-widest text-accent flex items-center gap-2 print:text-black">
+                            <AlertCircle className="h-3 w-3" /> Differentiation
+                          </h4>
+                          <ul className="space-y-2 text-sm">
+                            {lesson.differentiationStrategies.map((strat, i) => (
+                              <li key={i} className="flex gap-2">
+                                <span className="text-accent font-bold print:text-black">•</span>
+                                {strat}
                               </li>
                             ))}
                           </ul>
                         </div>
+                        <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 space-y-3 print:bg-white print:border-black print:rounded-none">
+                          <h4 className="text-[10px] font-black uppercase tracking-widest text-primary print:text-black">Homework</h4>
+                          <p className="text-sm italic text-muted-foreground leading-relaxed print:text-black">
+                            {lesson.homeworkAssignment}
+                          </p>
+                        </div>
                       </div>
-                      <div className="space-y-3">
-                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary border-l-4 border-primary pl-3">Instructional Materials</h3>
-                        <div className="bg-muted/30 rounded-lg border p-4 print:bg-white print:p-0 print:border-none">
-                          <div className="flex flex-wrap gap-2">
-                            {lesson.materialsNeeded.map((mat, i) => (
-                              <Badge key={i} variant="secondary" className="bg-white border text-primary font-bold print:text-black print:border-black">
-                                {mat}
-                              </Badge>
-                            ))}
+
+                      <div className="pt-6 border-t print:pt-4 print:border-black print:break-inside-avoid">
+                        <div className="flex items-center gap-2 mb-4 print:mb-2">
+                          <StickyNote className="h-5 w-5 text-primary print:text-black" />
+                          <h3 className="text-lg font-headline font-bold">Teacher's Lesson Notes</h3>
+                        </div>
+                        <div className="bg-amber-50/50 rounded-xl p-6 border border-amber-200/50 shadow-inner print:bg-white print:border-black print:min-h-[200px] print:rounded-none">
+                          <div className="prose prose-sm max-none text-muted-foreground space-y-4 text-xs italic print:text-black/50">
+                            <p>Record your personal observations and adjustments for this Form-level competence-based session here...</p>
                           </div>
                         </div>
                       </div>
                     </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+          </div>
+        </TabsContent>
 
-                    <div className="space-y-3">
-                      <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary border-l-4 border-primary pl-3">Lesson Sequence</h3>
-                      <div className="rounded-lg border overflow-hidden print:border-black">
-                        <Table className="border-collapse border">
-                          <TableHeader className="bg-muted/50 print:bg-muted/10">
-                            <TableRow>
-                              <TableHead className="w-[100px] font-black uppercase text-[10px] border print:text-black">Timing</TableHead>
-                              <TableHead className="w-[180px] font-black uppercase text-[10px] border print:text-black">Section</TableHead>
-                              <TableHead className="font-black uppercase text-[10px] border print:text-black">Activities & Tasks</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {lesson.sections.map((section, i) => (
-                              <TableRow key={i} className="hover:bg-muted/10 transition-colors">
-                                <TableCell className="font-bold text-primary border print:text-black">{section.estimatedTimeMinutes} mins</TableCell>
-                                <TableCell className="font-black uppercase text-xs border print:text-black">{section.sectionTitle}</TableCell>
-                                <TableCell className="border print:text-black">
-                                  <ul className="space-y-2">
-                                    {section.activities.map((act, j) => (
-                                      <li key={j} className="text-sm flex gap-2">
-                                        <span className="text-primary font-bold print:text-black">•</span>
-                                        {act}
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </TableCell>
-                              </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
-                      </div>
+        <TabsContent value="library" className="animate-in fade-in slide-in-from-right-4 duration-300">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {lessonsLoading ? (
+              <div className="col-span-full py-20 text-center">
+                <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary opacity-20" />
+                <p className="mt-4 text-muted-foreground font-medium">Retrieving Archives...</p>
+              </div>
+            ) : savedLessons && savedLessons.length > 0 ? (
+              savedLessons.map((l) => (
+                <Card key={l.id} className="border-none shadow-lg bg-white overflow-hidden edu-card-hover">
+                  <CardHeader className="bg-primary/5 pb-4">
+                    <div className="flex justify-between items-start">
+                      <Badge className="bg-primary text-white border-none font-black text-[10px] uppercase">
+                        {l.gradeLevel}
+                      </Badge>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDeleteLesson(l.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:grid-cols-2">
-                      <div className="p-4 rounded-xl bg-accent/5 border border-accent/20 space-y-3 print:bg-white print:border-black print:rounded-none">
-                        <h4 className="text-[10px] font-black uppercase tracking-widest text-accent flex items-center gap-2 print:text-black">
-                          <AlertCircle className="h-3 w-3" /> Differentiation
-                        </h4>
-                        <ul className="space-y-2 text-sm">
-                          {lesson.differentiationStrategies.map((strat, i) => (
-                            <li key={i} className="flex gap-2">
-                              <span className="text-accent font-bold print:text-black">•</span>
-                              {strat}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 space-y-3 print:bg-white print:border-black print:rounded-none">
-                        <h4 className="text-[10px] font-black uppercase tracking-widest text-primary print:text-black">Homework</h4>
-                        <p className="text-sm italic text-muted-foreground leading-relaxed print:text-black">
-                          {lesson.homeworkAssignment}
-                        </p>
-                      </div>
+                    <CardTitle className="text-xl font-headline mt-2">{l.topic}</CardTitle>
+                    <CardDescription className="flex items-center gap-2">
+                      <History className="h-3 w-3" /> Saved {l.createdAt?.toDate().toLocaleDateString()}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="pt-4 space-y-4">
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground uppercase font-black tracking-widest">Subject</span>
+                      <span className="font-bold">{l.subject}</span>
                     </div>
+                    <Button className="w-full bg-accent hover:bg-accent/90 gap-2" onClick={() => handleOpenSaved(l)}>
+                      <BookOpen className="h-4 w-4" /> Open Full Plan
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))
+            ) : (
+              <div className="col-span-full py-32 border-2 border-dashed rounded-3xl flex flex-col items-center justify-center bg-white/50 text-center space-y-4">
+                <div className="p-6 rounded-full bg-muted/20">
+                  <StickyNote className="h-12 w-12 text-muted-foreground opacity-30" />
+                </div>
+                <h3 className="text-xl font-headline font-bold text-muted-foreground">No Plans Saved</h3>
+                <p className="text-sm text-muted-foreground/60 max-w-xs">Your generated lesson plans will appear here once you save them.</p>
+                <Button variant="outline" onClick={() => setActiveTab("planner")}>Create First Plan</Button>
+              </div>
+            )}
+          </div>
+        </TabsContent>
+      </Tabs>
 
-                    <div className="pt-6 border-t print:pt-4 print:border-black print:break-inside-avoid">
-                      <div className="flex items-center gap-2 mb-4 print:mb-2">
-                        <StickyNote className="h-5 w-5 text-primary print:text-black" />
-                        <h3 className="text-lg font-headline font-bold">Teacher's Lesson Notes</h3>
-                      </div>
-                      <div className="bg-amber-50/50 rounded-xl p-6 border border-amber-200/50 shadow-inner print:bg-white print:border-black print:min-h-[200px] print:rounded-none">
-                        <div className="prose prose-sm max-w-none text-muted-foreground space-y-4 text-xs italic print:text-black/50">
-                          <p>Record your personal observations and adjustments for this Form-level competence-based session here...</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {lesson && (
+      {lesson && activeTab === 'planner' && (
         <div className="border-t-2 border-dashed border-muted pt-8 mt-12 print:mt-8 print:border-black print:w-full">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left print:grid-cols-3">
             <div className="space-y-2">
