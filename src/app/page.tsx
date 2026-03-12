@@ -143,7 +143,7 @@ export default function DashboardPage() {
             </span>
           </div>
           <h1 className="text-5xl font-headline font-black text-foreground tracking-tighter">
-            E-Salamu, {displayName}
+            Hello Sir/Madam, {displayName}
           </h1>
           <p className="text-muted-foreground text-lg">
             {isAdmin 
