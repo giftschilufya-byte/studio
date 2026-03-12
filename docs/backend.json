@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "User": {
@@ -257,6 +258,20 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "topic", "subject", "content"]
+    },
+    "WeeklyForecast": {
+      "title": "WeeklyForecast",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "gradeLevel": { "type": "string" },
+        "weekNumber": { "type": "number" },
+        "content": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subject", "gradeLevel", "weekNumber", "content"]
     }
   },
   "auth": {
@@ -370,8 +385,16 @@
           "schema": { "$ref": "#/backend/entities/StudyNote" },
           "description": "Teacher generated academic study notes."
         }
+      },
+      {
+        "path": "/weeklyForecasts/{forecastId}",
+        "definition": {
+          "entityName": "WeeklyForecast",
+          "schema": { "$ref": "#/backend/entities/WeeklyForecast" },
+          "description": "Teacher generated weekly preparation forecasts."
+        }
       }
     ],
-    "reasoning": "The expanded structure supports academic content generation modules including the new study notes feature."
+    "reasoning": "The expanded structure supports full academic management, including the new persistent weekly forecast library."
   }
 }
