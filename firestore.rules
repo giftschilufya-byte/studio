@@ -1,4 +1,3 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -15,7 +14,7 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Defensive check for user data to prevent rule evaluation errors
+    // Defensive check for user data
     function getUserData(userId) {
       let path = /databases/$(database)/documents/users/$(userId);
       return exists(path) ? get(path).data : null;
@@ -53,7 +52,7 @@ service cloud.firestore {
       allow write: if isOwner(userId) || isAdmin();
     }
 
-    // Academic Data Rules - Simplified for reliability
+    // Academic Data Rules
     match /schemes/{id} {
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
       allow read, update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
@@ -70,6 +69,11 @@ service cloud.firestore {
     }
 
     match /activityLogs/{id} {
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow read, update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    match /studyNotes/{id} {
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
       allow read, update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }

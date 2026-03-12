@@ -13,7 +13,8 @@ import {
   LogOut,
   UserCog,
   FileText,
-  User
+  User,
+  StickyNote
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
@@ -48,6 +49,11 @@ const baseMenuItems = [
     title: "Lesson Planner",
     icon: Zap,
     url: "/lessons",
+  },
+  {
+    title: "Study Notes",
+    icon: StickyNote,
+    url: "/notes",
   },
   {
     title: "Test Module",

@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -20,7 +19,8 @@ import {
   Activity,
   Award,
   GraduationCap,
-  Sparkles
+  Sparkles,
+  StickyNote
 } from "lucide-react";
 import Link from "next/link";
 import { OfficialHeader } from "@/components/official-header";
@@ -78,10 +78,16 @@ export default function DashboardPage() {
     return query(collection(firestore, 'schemes'), where('userId', '==', user.uid));
   }, [firestore, user, isAdmin]);
 
+  const notesQuery = useMemoFirebase(() => {
+    if (!firestore || !user || isAdmin) return null;
+    return query(collection(firestore, 'studyNotes'), where('userId', '==', user.uid));
+  }, [firestore, user, isAdmin]);
+
   const { data: lessons } = useCollection(lessonPlansQuery);
   const { data: assessments } = useCollection(assessmentBanksQuery);
   const { data: logs } = useCollection(activityLogsQuery);
   const { data: schemes } = useCollection(schemesQuery);
+  const { data: notes } = useCollection(notesQuery);
 
   // Real-time Progress Calculations
   const progressMetrics = React.useMemo(() => {
@@ -91,19 +97,20 @@ export default function DashboardPage() {
     const latestScheme = schemes?.[0]; // Use most recent scheme as baseline
     const assessmentCount = assessments?.length || 0;
     const logCount = logs?.length || 0;
+    const noteCount = notes?.length || 0;
 
     const lessonProgress = Math.min(100, (lessonCount / 20) * 100);
     const syllabusProgress = latestScheme ? Math.min(100, ((latestScheme.schemeOfWork?.length || 0) / (latestScheme.termDuration || 12)) * 100) : 0;
     const assessmentProgress = Math.min(100, (assessmentCount / 10) * 100);
-    const loggingProgress = Math.min(100, (logCount / 30) * 100);
+    const noteProgress = Math.min(100, (noteCount / 10) * 100);
 
     return [
       { area: "Lesson Generation", progress: Math.round(lessonProgress), detail: `${lessonCount}/20 Sessions Ready`, color: "bg-primary" },
       { area: "Syllabus Alignment", progress: Math.round(syllabusProgress), detail: latestScheme ? `${latestScheme.subject} Planned` : "No Active Scheme", color: "bg-emerald-500" },
+      { area: "Study Material", progress: Math.round(noteProgress), detail: `${noteCount} Note Sets Created`, color: "bg-blue-500" },
       { area: "Assessment Prep", progress: Math.round(assessmentProgress), detail: `${assessmentCount} Items Generated`, color: "bg-accent" },
-      { area: "Daily Logging", progress: Math.round(loggingProgress), detail: `${logCount} Logs recorded`, color: "bg-orange-500" },
     ];
-  }, [lessons, assessments, logs, schemes, isAdmin]);
+  }, [lessons, assessments, logs, schemes, notes, isAdmin]);
 
   const readinessScore = React.useMemo(() => {
     if (progressMetrics.length === 0) return 0;
@@ -313,20 +320,20 @@ export default function DashboardPage() {
                   accent: "border-primary/20"
                 },
                 { 
+                  title: "Study Notes", 
+                  desc: "Synthesize content into high-quality classroom handouts.", 
+                  icon: StickyNote,
+                  href: "/notes",
+                  color: "bg-blue-50 text-blue-600",
+                  accent: "border-blue-200"
+                },
+                { 
                   title: "Exam Assistant", 
                   desc: "Build assessments mapped to Bloom's Taxonomy.", 
                   icon: FileText,
                   href: "/assessments",
                   color: "bg-accent/5 text-accent",
                   accent: "border-accent/20"
-                },
-                { 
-                  title: "Weekly Forecast", 
-                  desc: "Predict conflicts and manage preparation tasks.", 
-                  icon: Calendar,
-                  href: "/forecast",
-                  color: "bg-orange-50 text-orange-600",
-                  accent: "border-orange-200"
                 }
               ].map((mod) => (
                 <Link key={mod.title} href={mod.href}>
@@ -403,7 +410,7 @@ export default function DashboardPage() {
               </div>
               <Button variant="secondary" className="w-full h-12 font-black uppercase tracking-widest text-xs" asChild>
                 <Link href={schemes && schemes.length > 0 ? "/lessons" : "/scheme"}>
-                  {schemes && schemes.length > 0 ? "Continue Lesson Generation" : "Initialize New Term Scheme"}
+                  {schemes && schemes.length > 0 ? "Continue Generation" : "Initialize New Term Scheme"}
                 </Link>
               </Button>
             </div>

@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "User": {
@@ -243,6 +242,21 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "date", "topic", "status"]
+    },
+    "StudyNote": {
+      "title": "StudyNote",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "topic": { "type": "string" },
+        "subject": { "type": "string" },
+        "gradeLevel": { "type": "string" },
+        "depth": { "type": "string" },
+        "content": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "topic", "subject", "content"]
     }
   },
   "auth": {
@@ -348,8 +362,16 @@
           "schema": { "$ref": "#/backend/entities/ActivityLog" },
           "description": "Records of classroom activity and lesson adjustments."
         }
+      },
+      {
+        "path": "/studyNotes/{noteId}",
+        "definition": {
+          "entityName": "StudyNote",
+          "schema": { "$ref": "#/backend/entities/StudyNote" },
+          "description": "Teacher generated academic study notes."
+        }
       }
     ],
-    "reasoning": "The expanded structure supports the core AI features while maintaining role-based access. Academic assets are stored separately for easy retrieval and audit."
+    "reasoning": "The expanded structure supports academic content generation modules including the new study notes feature."
   }
 }
