@@ -46,12 +46,11 @@ import {
   XCircle,
   Image as ImageIcon,
   LogOut,
-  Coins
+  Coins,
+  Banknote,
+  BookOpen
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
-import { 
-  type ChartConfig
-} from "@/components/ui/chart";
 import {
   Dialog,
   DialogContent,
@@ -83,8 +82,14 @@ export default function AdminDashboardPage() {
     return query(collection(firestore, 'paymentRequests'), orderBy('createdAt', 'desc'));
   }, [firestore, userData?.role]);
 
+  const missionPayoutsQuery = useMemoFirebase(() => {
+    if (!firestore || userData?.role !== 'admin') return null;
+    return query(collection(firestore, 'missionPayouts'), orderBy('createdAt', 'desc'));
+  }, [firestore, userData?.role]);
+
   const { data: users, isLoading: usersLoading } = useCollection(usersQuery);
   const { data: requests, isLoading: requestsLoading } = useCollection(requestsQuery);
+  const { data: missionPayouts, isLoading: payoutsLoading } = useCollection(missionPayoutsQuery);
 
   const toggleUserAccess = (targetUserId: string, currentStatus: boolean) => {
     if (!firestore) return;
@@ -135,6 +140,18 @@ export default function AdminDashboardPage() {
     });
   };
 
+  const handleApprovePayout = (payout: any) => {
+    if (!firestore) return;
+    updateDocumentNonBlocking(doc(firestore, 'missionPayouts', payout.id), {
+      status: 'paid',
+      paidAt: serverTimestamp(),
+    });
+    toast({
+      title: 'Payout Approved',
+      description: `Mission payment of 50 Coins finalized for ${payout.teacherName}.`,
+    });
+  };
+
   const handleRejectRequest = (requestId: string) => {
     if (!firestore) return;
     deleteDocumentNonBlocking(doc(firestore, 'paymentRequests', requestId));
@@ -150,7 +167,7 @@ export default function AdminDashboardPage() {
     router.push('/login');
   };
 
-  if (isUserLoading || profileLoading || (userData?.role === 'admin' && (usersLoading || requestsLoading))) {
+  if (isUserLoading || profileLoading || (userData?.role === 'admin' && (usersLoading || requestsLoading || payoutsLoading))) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -195,10 +212,18 @@ export default function AdminDashboardPage() {
       <Tabs defaultValue="verifications" className="space-y-6">
         <TabsList className="bg-white border p-1 h-12 shadow-sm rounded-xl">
           <TabsTrigger value="verifications" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white relative">
-            <CreditCard className="h-4 w-4 mr-2" /> Distribution Queue
+            <CreditCard className="h-4 w-4 mr-2" /> Coin Top-ups
             {requests && requests.length > 0 && (
-              <Badge className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center bg-destructive text-white border-white animate-pulse">
+              <Badge className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center bg-destructive text-white border-white">
                 {requests.length}
+              </Badge>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="missions" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white relative">
+            <Banknote className="h-4 w-4 mr-2" /> Mission Payouts
+            {missionPayouts && missionPayouts.filter(p => p.status === 'pending').length > 0 && (
+              <Badge className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center bg-orange-500 text-white border-white">
+                {missionPayouts.filter(p => p.status === 'pending').length}
               </Badge>
             )}
           </TabsTrigger>
@@ -215,7 +240,7 @@ export default function AdminDashboardPage() {
             <CardHeader className="bg-primary/5 border-b">
               <CardTitle className="text-lg flex items-center gap-2">
                 <Coins className="h-5 w-5 text-accent" />
-                Pending Activation Requests
+                Pending Coin Activation Requests
               </CardTitle>
               <CardDescription>Review manual payment proof to distribute portal access coins.</CardDescription>
             </CardHeader>
@@ -278,8 +303,74 @@ export default function AdminDashboardPage() {
                   <div className="p-6 rounded-full bg-muted/30">
                     <CheckCircle className="h-10 w-10 text-muted-foreground" />
                   </div>
-                  <h3 className="text-xl font-bold">Distribution Queue Empty</h3>
+                  <h3 className="text-xl font-bold">Top-up Queue Empty</h3>
                   <p className="text-sm text-muted-foreground max-w-xs">All activation requests have been processed.</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="missions">
+          <Card className="border-none shadow-lg bg-white overflow-hidden">
+            <CardHeader className="bg-orange-50 border-b">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Banknote className="h-5 w-5 text-orange-600" />
+                Teacher Mission Payouts
+              </CardTitle>
+              <CardDescription>Finalize payments for teachers who have completed their assigned missions.</CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              {missionPayouts && missionPayouts.length > 0 ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Teacher Info</TableHead>
+                      <TableHead>Mission Details</TableHead>
+                      <TableHead>Earned Amount</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {missionPayouts.map((payout) => (
+                      <TableRow key={payout.id}>
+                        <TableCell>
+                          <div className="font-bold">{payout.teacherName}</div>
+                          <div className="text-[10px] text-muted-foreground uppercase tracking-widest">{payout.teacherEmail}</div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm font-medium">{payout.topic}</div>
+                          <div className="text-[10px] font-black uppercase text-muted-foreground">{payout.subject}</div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1 font-black text-orange-600">
+                            <Coins className="h-3 w-3" /> {payout.amount}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge className={payout.status === 'paid' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}>
+                            {payout.status.toUpperCase()}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {payout.status === 'pending' && (
+                            <Button size="sm" className="h-8 bg-orange-500 hover:bg-orange-600" onClick={() => handleApprovePayout(payout)}>
+                              Approve Payout
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <div className="p-20 text-center flex flex-col items-center gap-4">
+                  <div className="p-6 rounded-full bg-muted/30">
+                    <BookOpen className="h-10 w-10 text-muted-foreground" />
+                  </div>
+                  <h3 className="text-xl font-bold">No Missions Pending Payout</h3>
+                  <p className="text-sm text-muted-foreground max-w-xs">Payout requests will appear here after missions are marked completed.</p>
                 </div>
               )}
             </CardContent>

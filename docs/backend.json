@@ -32,21 +32,27 @@
         "description": { "type": "string" },
         "gradeLevel": { "type": "string" },
         "status": { "type": "string", "enum": ["open", "assigned", "completed"] },
+        "teacherId": { "type": "string" },
+        "teacherName": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["learnerId", "subject", "topic", "status"]
     },
-    "LearnerProfile": {
-      "title": "LearnerProfile",
+    "MissionPayout": {
+      "title": "MissionPayout",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
-        "userId": { "type": "string" },
-        "schoolName": { "type": "string" },
-        "gradeLevel": { "type": "string" },
-        "interests": { "type": "array", "items": { "type": "string" } }
+        "teacherId": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "teacherEmail": { "type": "string" },
+        "topic": { "type": "string" },
+        "subject": { "type": "string" },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "paid"] },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "userId", "gradeLevel"]
+      "required": ["teacherId", "teacherName", "amount", "status", "createdAt"]
     }
   },
   "auth": {
@@ -56,7 +62,7 @@
     "structure": [
       { "path": "/users/{userId}", "definition": { "entityName": "User" } },
       { "path": "/lessonRequests/{requestId}", "definition": { "entityName": "LessonRequest" } },
-      { "path": "/learnerProfiles/{userId}", "definition": { "entityName": "LearnerProfile" } }
+      { "path": "/missionPayouts/{payoutId}", "definition": { "entityName": "MissionPayout" } }
     ]
   }
 }
