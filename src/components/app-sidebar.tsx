@@ -50,7 +50,7 @@ export function AppSidebar() {
 
   const { data: userData } = useDoc(userDocRef);
   const role = userData?.role || 'user';
-  const isAdmin = role === 'admin' && userData?.isActive;
+  const isAdmin = role === 'admin';
 
   const teacherItems = [
     { title: "Dashboard", icon: LayoutDashboard, url: "/" },
@@ -71,7 +71,13 @@ export function AppSidebar() {
     { title: "Study Archive", icon: BookOpen, url: "/notes" },
   ];
 
-  const menuItems = role === 'learner' ? learnerItems : teacherItems;
+  const adminItems = [
+    { title: "System Dashboard", icon: LayoutDashboard, url: "/" },
+    { title: "Admin Center", icon: ShieldCheck, url: "/admin" },
+    { title: "User Management", icon: UserCog, url: "/admin" },
+  ];
+
+  const menuItems = isAdmin ? adminItems : (role === 'learner' ? learnerItems : teacherItems);
 
   const handleLogout = async () => {
     await signOut(auth)
@@ -113,12 +119,12 @@ export function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
           
-          {isAdmin && (
+          {isAdmin && pathname !== '/admin' && (
             <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={pathname === '/admin'} tooltip="Administration" className="text-accent hover:text-accent font-bold">
+              <SidebarMenuButton asChild isActive={pathname === '/admin'} tooltip="Administration" className="text-accent hover:text-accent font-bold mt-4">
                 <Link href="/admin">
-                  <UserCog className="h-5 w-5" />
-                  <span className="font-medium">Admin Center</span>
+                  <ShieldCheck className="h-5 w-5" />
+                  <span className="font-medium">Root Access</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

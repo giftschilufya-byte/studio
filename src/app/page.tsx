@@ -18,7 +18,9 @@ import {
   Loader2,
   ShieldCheck,
   ClipboardList,
-  StickyNote
+  StickyNote,
+  Users,
+  CreditCard
 } from "lucide-react";
 import Link from "next/link";
 import { OfficialHeader } from "@/components/official-header";
@@ -118,7 +120,7 @@ export default function DashboardPage() {
             Hello Sir/Madam, {displayName}
           </h1>
           <p className="text-muted-foreground text-lg italic">
-            {isLearner ? "Ready to expand your academic horizons?" : "Empowering the next generation through digital innovation."}
+            {isAdmin ? "Overseeing the digital integrity of the 3-6-6-3 education portal." : isLearner ? "Ready to expand your academic horizons?" : "Empowering the next generation through digital innovation."}
           </p>
         </div>
         <div className="flex items-center gap-4">
@@ -144,7 +146,7 @@ export default function DashboardPage() {
         {[
           { label: "Account Role", value: role, icon: isTeacher ? GraduationCap : isLearner ? Award : ShieldCheck, color: "text-primary", bg: "bg-primary/5" },
           { label: "System Health", value: "Optimal", icon: Activity, color: "text-accent", bg: "bg-accent/5" },
-          { label: "Efficiency", value: `${progressStats.readiness}%`, icon: Award, color: "text-green-600", bg: "bg-green-50" }
+          { label: "Efficiency", value: isAdmin ? '100%' : `${progressStats.readiness}%`, icon: Award, color: "text-green-600", bg: "bg-green-50" }
         ].map((metric, i) => (
           <Card key={i} className="border-none shadow-xl bg-white edu-card-hover overflow-hidden">
             <CardContent className="p-8 flex items-center justify-between">
@@ -162,6 +164,21 @@ export default function DashboardPage() {
         <section className="space-y-6">
           <h2 className="text-3xl font-headline font-black flex items-center gap-3"><Zap className="h-8 w-8 text-primary" /> Active Modules</h2>
           <div className="grid gap-6">
+            {isAdmin && [
+              { title: "System Control", desc: "Manage users and distribute access coins.", icon: ShieldCheck, href: "/admin", color: "bg-accent/5 text-accent" },
+              { title: "Global Analytics", desc: "Monitor system health and activity velocity.", icon: Activity, href: "/admin", color: "bg-primary/5 text-primary" },
+              { title: "Distribution Queue", desc: "Review manual payment proofs.", icon: CreditCard, href: "/admin", color: "bg-emerald-50 text-emerald-600" }
+            ].map((mod) => (
+              <Link key={mod.title} href={mod.href}>
+                <Card className="edu-card-hover border-none shadow-lg group">
+                  <CardContent className="p-8 flex items-center gap-6">
+                    <div className={`p-4 rounded-2xl ${mod.color}`}><mod.icon className="h-8 w-8" /></div>
+                    <div className="flex-1"><h3 className="font-black text-2xl tracking-tight">{mod.title}</h3><p className="text-sm font-medium text-muted-foreground">{mod.desc}</p></div>
+                    <div className="p-3 bg-muted rounded-full group-hover:bg-primary group-hover:text-white transition-all"><ArrowRight className="h-6 w-6" /></div>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
             {isTeacher && [
               { title: "Live Classroom", desc: "Broadcast live lessons with video and audio.", icon: Video, href: "/classroom", color: "bg-primary/5 text-primary" },
               { title: "Lesson Requests", desc: "Respond to student learning needs.", icon: MessageSquare, href: "/requests", color: "bg-emerald-50 text-emerald-600" },
@@ -196,15 +213,15 @@ export default function DashboardPage() {
         </section>
 
         <section className="space-y-6">
-          <h2 className="text-3xl font-headline font-black flex items-center gap-3"><Activity className="h-8 w-8 text-primary" /> Term Progress</h2>
+          <h2 className="text-3xl font-headline font-black flex items-center gap-3"><Activity className="h-8 w-8 text-primary" /> {isAdmin ? "System Velocity" : "Term Progress"}</h2>
           <Card className="border-none shadow-2xl bg-white overflow-hidden p-8 space-y-8">
             <div className="space-y-6">
               <div className="space-y-2">
                 <div className="flex justify-between text-xs font-black uppercase tracking-widest">
-                  <span>Academic Readiness</span>
-                  <span>{progressStats.readiness}%</span>
+                  <span>{isAdmin ? "System Uptime" : "Academic Readiness"}</span>
+                  <span>{isAdmin ? "100" : progressStats.readiness}%</span>
                 </div>
-                <Progress value={progressStats.readiness} className="h-2" />
+                <Progress value={isAdmin ? 100 : progressStats.readiness} className="h-2" />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -243,11 +260,13 @@ export default function DashboardPage() {
               <div className="flex items-center gap-4">
                 <div className="p-3 bg-white/10 rounded-xl"><Sparkles className="h-8 w-8 text-accent" /></div>
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-accent/80">Pro Advantage</p>
-                  <p className="text-xl font-headline font-black">Refill your Coins to maintain access to premium AI features.</p>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-accent/80">{isAdmin ? "Admin Root" : "Pro Advantage"}</p>
+                  <p className="text-xl font-headline font-black">
+                    {isAdmin ? "Accessing global control systems." : "Refill your Coins to maintain access to premium AI features."}
+                  </p>
                 </div>
               </div>
-              <Button variant="secondary" className="w-full h-12 font-black uppercase tracking-widest text-xs">Buy {coinLabel}</Button>
+              {!isAdmin && <Button variant="secondary" className="w-full h-12 font-black uppercase tracking-widest text-xs">Buy {coinLabel}</Button>}
             </div>
           </Card>
         </section>
