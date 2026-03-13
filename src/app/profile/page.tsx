@@ -8,6 +8,7 @@ import { OfficialHeader } from '@/components/official-header';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import Link from 'next/link';
 import { 
   Card, 
   CardContent, 
@@ -42,7 +43,15 @@ import {
   Image as ImageIcon,
   Eye,
   CheckCircle2,
-  FileUp
+  FileUp,
+  Video,
+  MessageSquare,
+  Zap,
+  StickyNote,
+  FileText,
+  ClipboardList,
+  LayoutGrid,
+  ChevronRight
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import {
@@ -174,6 +183,16 @@ export default function ProfilePage() {
       setIsSaving(false);
     }
   }
+
+  const teacherModules = [
+    { title: "Live Classroom", icon: Video, url: "/classroom", color: "text-primary", bg: "bg-primary/5" },
+    { title: "Lesson Requests", icon: MessageSquare, url: "/requests", color: "text-emerald-600", bg: "bg-emerald-50" },
+    { title: "Scheme Builder", icon: BookOpen, url: "/scheme", color: "text-accent", bg: "bg-accent/5" },
+    { title: "Lesson Planner", icon: Zap, url: "/lessons", color: "text-primary", bg: "bg-primary/5" },
+    { title: "Study Notes", icon: StickyNote, url: "/notes", color: "text-accent", bg: "bg-accent/5" },
+    { title: "Test Module", icon: FileText, url: "/tests", color: "text-primary", bg: "bg-primary/5" },
+    { title: "Records of Work", icon: ClipboardList, url: "/records", color: "text-orange-600", bg: "bg-orange-50" },
+  ];
 
   return (
     <div className="p-6 md:p-10 max-w-5xl mx-auto space-y-8">
@@ -392,6 +411,28 @@ export default function ProfilePage() {
                         )
                       )}
                     </div>
+
+                    {!isEditing && (
+                      <div className="pt-8 border-t space-y-6">
+                        <div className="flex items-center gap-2">
+                          <LayoutGrid className="h-5 w-5 text-primary" />
+                          <h4 className="text-sm font-black uppercase tracking-widest text-foreground">Professional Toolkit</h4>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          {teacherModules.map((mod) => (
+                            <Link key={mod.title} href={mod.url}>
+                              <div className="flex items-center justify-between p-4 rounded-xl border bg-white hover:bg-muted/50 transition-all group">
+                                <div className="flex items-center gap-3">
+                                  <div className={`p-2 rounded-lg ${mod.bg}`}><mod.icon className={`h-4 w-4 ${mod.color}`} /></div>
+                                  <span className="text-xs font-bold">{mod.title}</span>
+                                </div>
+                                <ChevronRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </form>
                 </Form>
               ) : (
