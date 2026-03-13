@@ -6,7 +6,8 @@ import { useFirebase, useDoc, useMemoFirebase } from "@/firebase"
 import { signOut } from "firebase/auth"
 import { doc } from "firebase/firestore"
 import { Button } from "@/components/ui/button"
-import { LogOut, LogIn, ShieldCheck } from "lucide-react"
+import { LogOut, LogIn, ShieldCheck, Menu } from "lucide-react"
+import { SidebarTrigger } from "@/components/ui/sidebar"
 
 export function OfficialHeader() {
   const { auth, user, firestore } = useFirebase()
@@ -58,18 +59,21 @@ export function OfficialHeader() {
     <div className="relative flex flex-col items-center justify-center text-center space-y-6 mb-12 border-b-4 border-double border-primary/20 pb-12 w-full animate-in fade-in slide-in-from-top-4 duration-700">
       {/* Top Utility Bar - Hidden on print */}
       <div className="w-full flex justify-between items-center px-2 py-1 mb-4 border-b border-muted print:hidden">
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          onClick={handleAuthAction}
-          className="text-muted-foreground hover:text-primary transition-colors h-8 text-[10px] uppercase font-black tracking-widest"
-        >
-          {user ? (
-            <><LogOut className="h-3 w-3 mr-2" /> Sign Out</>
-          ) : (
-            <><LogIn className="h-3 w-3 mr-2" /> Sign In</>
-          )}
-        </Button>
+        <div className="flex items-center gap-2">
+          <SidebarTrigger className="h-8 w-8 text-muted-foreground hover:text-primary transition-colors" />
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={handleAuthAction}
+            className="text-muted-foreground hover:text-primary transition-colors h-8 text-[10px] uppercase font-black tracking-widest"
+          >
+            {user ? (
+              <><LogOut className="h-3 w-3 mr-2" /> Sign Out</>
+            ) : (
+              <><LogIn className="h-3 w-3 mr-2" /> Sign In</>
+            )}
+          </Button>
+        </div>
         <div className="flex items-center gap-4">
           <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em]">Developer Gift Suzyo Chilufya</p>
           <div className="h-4 w-px bg-muted" />
