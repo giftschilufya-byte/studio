@@ -71,7 +71,7 @@ export function AccessGuard({ children }: { children: React.ReactNode }) {
     addDocumentNonBlocking(colRef, {
       userId: user.uid,
       userEmail: user.email,
-      userName: userData ? `${userData.firstName} ${userData.lastName}` : 'Unknown Teacher',
+      userName: userData ? `${userData.firstName} ${userData.lastName}` : 'System User',
       message,
       proofImageDataUri: proofBase64,
       status: 'pending',
@@ -79,8 +79,8 @@ export function AccessGuard({ children }: { children: React.ReactNode }) {
     }).then(() => {
       setHasSubmitted(true);
       toast({
-        title: 'Request Sent',
-        description: 'Your payment proof has been sent for administrative review.',
+        title: 'Activation Request Submitted',
+        description: 'The administrator will review your evidence and distribute access coins.',
       });
     }).finally(() => {
       setIsSubmitting(false);
@@ -95,23 +95,23 @@ export function AccessGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // If we're on an exempt path or not logged in yet (let useEffect redirect), show children or null
+  // Exempt paths pass through
   if (isExemptPath) {
     return <>{children}</>;
   }
 
   if (!user) {
-    return null; // Handled by the redirect effect
+    return null;
   }
 
-  // Admins are exempt from the point check
+  // CRITICAL: SYSTEM ADMINS ARE EXEMPT FROM COIN RESTRICTIONS
   if (userData?.role === 'admin') {
     return <>{children}</>;
   }
 
   const points = userData?.accessPoints || 0;
   
-  // Only check points for authenticated users who are not admins
+  // Only check points for non-admin users
   if (points <= 0) {
     return (
       <div className="flex h-screen items-center justify-center bg-background p-6">
@@ -125,8 +125,8 @@ export function AccessGuard({ children }: { children: React.ReactNode }) {
             <CardTitle className="text-2xl font-headline font-black uppercase text-destructive tracking-tight">
               Access Restricted
             </CardTitle>
-            <CardDescription className="text-sm font-bold text-foreground mt-4">
-              MAKE PAYEMENTS TO ACCESS THE EDUGEN PORTAL
+            <CardDescription className="text-sm font-bold text-foreground mt-4 uppercase">
+              Provide Payment Evidence to Distribute Coins
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6 pt-6">
@@ -134,17 +134,17 @@ export function AccessGuard({ children }: { children: React.ReactNode }) {
               <>
                 <div className="p-4 bg-muted/50 rounded-xl border space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground uppercase font-black tracking-wider">Current Balance</span>
-                    <Badge variant="destructive" className="font-black px-3">0 DAYS</Badge>
+                    <span className="text-xs text-muted-foreground uppercase font-black tracking-wider">Coin Balance</span>
+                    <Badge variant="destructive" className="font-black px-3">0 COINS</Badge>
                   </div>
                 </div>
 
                 <div className="space-y-4 text-left">
                   <h4 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                    <Send className="h-3 w-3" /> Activation Request
+                    <Send className="h-3 w-3" /> Distribution Request
                   </h4>
                   <Textarea 
-                    placeholder="Enter message (e.g., paid via mobile money tx ID...)"
+                    placeholder="Enter Payment Narrative (Transaction ID / Name)..."
                     className="text-xs resize-none h-20"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
@@ -158,46 +158,47 @@ export function AccessGuard({ children }: { children: React.ReactNode }) {
                     />
                     <div className="flex items-center justify-center p-3 border-2 border-dashed rounded-md bg-muted/30 text-muted-foreground text-[10px] font-bold uppercase">
                       {proofBase64 ? (
-                        <span className="text-primary flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Image Loaded</span>
+                        <span className="text-primary flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Proof Loaded</span>
                       ) : (
-                        <><FileUp className="h-3 w-3 mr-2" /> Upload Proof Picture</>
+                        <><FileUp className="h-3 w-3 mr-2" /> Attach Payment Receipt</>
                       )}
                     </div>
                   </div>
                   <Button 
-                    className="w-full bg-primary font-black uppercase tracking-widest text-xs" 
+                    className="w-full bg-primary font-black uppercase tracking-widest text-xs h-12" 
                     onClick={handleSendProof}
                     disabled={isSubmitting || !proofBase64 || !message}
                   >
                     {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Send className="h-4 w-4 mr-2" />}
-                    Send Activation Request
+                    Send to Administrator
                   </Button>
                 </div>
               </>
             ) : (
-              <div className="p-8 space-y-4">
+              <div className="p-8 space-y-4 text-center">
                 <div className="flex justify-center">
-                  <div className="p-4 rounded-full bg-green-100">
+                  <div className="p-4 rounded-full bg-green-100 animate-bounce">
                     <CheckCircle2 className="h-10 w-10 text-green-600" />
                   </div>
                 </div>
-                <h3 className="text-lg font-bold">Verification Pending</h3>
+                <h3 className="text-lg font-bold">Waiting for Admin Distribution</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Your payment proof has been submitted. An administrator will review your message and proof of payment to activate your account.
+                  Your evidence has been sent to the System Administrator. Once verified, coins will be distributed to your account.
                 </p>
                 <Button variant="outline" className="w-full" onClick={() => window.location.reload()}>
-                  Refresh Status
+                  Refresh Authorization Status
                 </Button>
               </div>
             )}
             
-            <Button variant="ghost" size="sm" className="w-full text-muted-foreground gap-2" onClick={handleLogout}>
-              <LogOut className="h-3 w-3" /> Sign Out & Return to Login
-            </Button>
-
-            <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-black pt-4 border-t">
-              Ministry of Education Digital Services
-            </p>
+            <div className="pt-4 border-t flex flex-col gap-2">
+              <Button variant="ghost" size="sm" className="w-full text-muted-foreground gap-2" onClick={handleLogout}>
+                <LogOut className="h-3 w-3" /> Return to Sign In
+              </Button>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-black">
+                Ministry of Education Digital Services
+              </p>
+            </div>
           </CardContent>
         </Card>
       </div>
