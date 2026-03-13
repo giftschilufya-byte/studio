@@ -28,6 +28,7 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { useFirebase, useDoc, useMemoFirebase, useCollection } from "@/firebase";
 import { doc, collection, query, where } from "firebase/firestore";
+import { BuyCoinsDialog } from "@/components/buy-coins-dialog";
 
 export default function DashboardPage() {
   const { user, firestore, isUserLoading } = useFirebase();
@@ -266,7 +267,15 @@ export default function DashboardPage() {
                   </p>
                 </div>
               </div>
-              {!isAdmin && <Button variant="secondary" className="w-full h-12 font-black uppercase tracking-widest text-xs">Buy {coinLabel}</Button>}
+              {!isAdmin && (
+                <BuyCoinsDialog 
+                  trigger={
+                    <Button variant="secondary" className="w-full h-12 font-black uppercase tracking-widest text-xs">
+                      Buy {coinLabel}
+                    </Button>
+                  }
+                />
+              )}
             </div>
           </Card>
         </section>

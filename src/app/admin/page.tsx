@@ -33,20 +33,15 @@ import { OfficialHeader } from '@/components/official-header';
 import { 
   Users, 
   ShieldCheck, 
-  UserMinus, 
-  UserCheck, 
   Activity,
   Loader2,
   AlertTriangle,
   PlusCircle,
   MinusCircle,
-  Calendar,
   BarChart3,
   PieChart as PieChartIcon,
   TrendingUp,
   CreditCard,
-  MessageSquare,
-  Eye,
   CheckCircle,
   XCircle,
   Image as ImageIcon,
@@ -55,25 +50,8 @@ import {
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { 
-  ChartContainer, 
-  ChartTooltip, 
-  ChartTooltipContent,
   type ChartConfig
 } from "@/components/ui/chart";
-import { 
-  Bar, 
-  BarChart, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  AreaChart,
-  Area,
-  Tooltip
-} from "recharts";
 import {
   Dialog,
   DialogContent,
@@ -84,29 +62,10 @@ import {
   DialogDescription
 } from "@/components/ui/dialog";
 
-const roleChartConfig = {
-  teacher: {
-    label: "Teachers",
-    color: "hsl(var(--primary))",
-  },
-  admin: {
-    label: "Admins",
-    color: "hsl(var(--accent))",
-  },
-} satisfies ChartConfig;
-
-const accessChartConfig = {
-  points: {
-    label: "User Count",
-    color: "hsl(var(--primary))",
-  },
-} satisfies ChartConfig;
-
 export default function AdminDashboardPage() {
   const { auth, firestore, user, isUserLoading } = useFirebase();
   const router = useRouter();
   
-  // 1. Verify admin status
   const currentUserDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return doc(firestore, 'users', user.uid);
@@ -114,7 +73,6 @@ export default function AdminDashboardPage() {
 
   const { data: userData, isLoading: profileLoading } = useDoc(currentUserDocRef);
 
-  // 2. Fetch system data only if admin
   const usersQuery = useMemoFirebase(() => {
     if (!firestore || userData?.role !== 'admin') return null;
     return collection(firestore, 'users');
@@ -140,16 +98,18 @@ export default function AdminDashboardPage() {
     });
   };
 
-  const adjustPoints = (targetUserId: string, currentPoints: number, amount: number) => {
+  const adjustPoints = (targetUserId: string, userRole: string, currentPoints: number, amount: number) => {
     if (!firestore) return;
+    const field = userRole === 'learner' ? 'learningCoins' : 'teachingCoins';
     const newPoints = Math.max(0, (currentPoints || 0) + amount);
+    
     updateDocumentNonBlocking(doc(firestore, 'users', targetUserId), {
-      accessPoints: newPoints,
+      [field]: newPoints,
       updatedAt: serverTimestamp(),
     });
     toast({
-      title: 'Portal Access Distributed',
-      description: `User's access balance changed by ${amount} unit(s).`,
+      title: 'Balance Adjusted',
+      description: `User's ${field} balance changed by ${amount}.`,
     });
   };
 
@@ -157,21 +117,21 @@ export default function AdminDashboardPage() {
     if (!firestore) return;
     
     const targetUser = users?.find(u => u.id === request.userId);
-    const currentPoints = targetUser?.accessPoints || 0;
+    const role = targetUser?.role || 'teacher';
+    const field = role === 'learner' ? 'learningCoins' : 'teachingCoins';
+    const currentPoints = targetUser?.[field] || 0;
     
-    // Admin distributes 30 days of access upon approval
     updateDocumentNonBlocking(doc(firestore, 'users', request.userId), {
-      accessPoints: currentPoints + 30,
+      [field]: currentPoints + 30,
       isActive: true,
       updatedAt: serverTimestamp(),
     });
 
-    // Remove request from queue after processing
     deleteDocumentNonBlocking(doc(firestore, 'paymentRequests', request.id));
 
     toast({
-      title: 'Payment Verified & Distributed',
-      description: `Account for ${request.userName} has been granted 30 access days.`,
+      title: 'Payment Verified',
+      description: `Distributed 30 ${field} to ${request.userName}.`,
     });
   };
 
@@ -181,7 +141,7 @@ export default function AdminDashboardPage() {
     toast({
       variant: 'destructive',
       title: 'Request Rejected',
-      description: 'The verification request has been removed without distribution.',
+      description: 'The verification request has been removed.',
     });
   };
 
@@ -190,7 +150,7 @@ export default function AdminDashboardPage() {
     router.push('/login');
   };
 
-  if (isUserLoading || profileLoading || (userData?.role === 'admin' && usersLoading)) {
+  if (isUserLoading || profileLoading || (userData?.role === 'admin' && (usersLoading || requestsLoading))) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -225,7 +185,7 @@ export default function AdminDashboardPage() {
           <h1 className="text-3xl font-headline font-bold text-primary flex items-center gap-3">
             <ShieldCheck className="h-8 w-8" /> System Distribution & Control
           </h1>
-          <p className="text-muted-foreground">Manage user roles, distribute access coins, and audit system health.</p>
+          <p className="text-muted-foreground">Manage user roles, distribute coins, and audit system health.</p>
         </div>
         <Badge variant="outline" className="px-4 py-2 bg-accent/5 border-accent/20 text-accent font-black uppercase tracking-widest text-[10px]">
           Root Access Active
@@ -340,40 +300,48 @@ export default function AdminDashboardPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {users?.map((u) => (
-                    <TableRow key={u.id}>
-                      <TableCell>
-                        <div className="font-bold">{u.firstName} {u.lastName}</div>
-                        <div className="text-xs text-muted-foreground">{u.email}</div>
-                      </TableCell>
-                      <TableCell><Badge variant="outline" className="capitalize">{u.role}</Badge></TableCell>
-                      <TableCell>
-                        <Badge className={u.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}>
-                          {u.isActive ? 'Authorized' : 'Restricted'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <span className="font-black text-primary text-lg">{u.accessPoints || 0}</span>
-                          <div className="flex gap-1">
-                            <Button variant="ghost" size="icon" className="h-7 w-7 bg-muted/50" onClick={() => adjustPoints(u.id, u.accessPoints, 5)}>
-                              <PlusCircle className="h-4 w-4 text-primary" />
-                            </Button>
-                            <Button variant="ghost" size="icon" className="h-7 w-7 bg-muted/50" onClick={() => adjustPoints(u.id, u.accessPoints, -5)}>
-                              <MinusCircle className="h-4 w-4 text-destructive" />
-                            </Button>
+                  {users?.map((u) => {
+                    const coinBalance = u.role === 'learner' ? (u.learningCoins || 0) : (u.teachingCoins || 0);
+                    const coinLabel = u.role === 'learner' ? 'Learning' : 'Teaching';
+                    
+                    return (
+                      <TableRow key={u.id}>
+                        <TableCell>
+                          <div className="font-bold">{u.firstName} {u.lastName}</div>
+                          <div className="text-xs text-muted-foreground">{u.email}</div>
+                        </TableCell>
+                        <TableCell><Badge variant="outline" className="capitalize">{u.role}</Badge></TableCell>
+                        <TableCell>
+                          <Badge className={u.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}>
+                            {u.isActive ? 'Authorized' : 'Restricted'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <div className="flex flex-col">
+                              <span className="font-black text-primary text-lg">{coinBalance}</span>
+                              <span className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{coinLabel}</span>
+                            </div>
+                            <div className="flex gap-1">
+                              <Button variant="ghost" size="icon" className="h-7 w-7 bg-muted/50" onClick={() => adjustPoints(u.id, u.role, coinBalance, 5)}>
+                                <PlusCircle className="h-4 w-4 text-primary" />
+                              </Button>
+                              <Button variant="ghost" size="icon" className="h-7 w-7 bg-muted/50" onClick={() => adjustPoints(u.id, u.role, coinBalance, -5)}>
+                                <MinusCircle className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </div>
                           </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {u.id !== user?.uid && (
-                          <Button variant={u.isActive ? 'destructive' : 'default'} size="sm" onClick={() => toggleUserAccess(u.id, u.isActive)}>
-                            {u.isActive ? 'Deauthorize' : 'Authorize'}
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {u.id !== user?.uid && (
+                            <Button variant={u.isActive ? 'destructive' : 'default'} size="sm" onClick={() => toggleUserAccess(u.id, u.isActive)}>
+                              {u.isActive ? 'Deauthorize' : 'Authorize'}
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </CardContent>
@@ -402,7 +370,7 @@ export default function AdminDashboardPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="h-[250px] flex items-center justify-center">
-                <p className="text-xs text-muted-foreground italic">Access point distribution analysis active.</p>
+                <p className="text-xs text-muted-foreground italic">Coin distribution analysis active.</p>
               </CardContent>
             </Card>
 
