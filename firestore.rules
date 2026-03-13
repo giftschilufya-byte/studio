@@ -14,6 +14,21 @@ service cloud.firestore {
       allow write: if isOwner(userId) || isAdmin();
     }
 
+    match /teacherProfiles/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(userId) || isAdmin();
+    }
+
+    match /learnerProfiles/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(userId) || isAdmin();
+    }
+
+    match /adminProfiles/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(userId) || isAdmin();
+    }
+
     match /lessonRequests/{requestId} {
       allow create: if isSignedIn();
       allow read: if isSignedIn();

@@ -2,7 +2,6 @@
 {
   "entities": {
     "User": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
       "description": "Represents a generic user account in the EDUGEN system.",
@@ -19,6 +18,32 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "email", "role", "isActive", "createdAt", "updatedAt"]
+    },
+    "TeacherProfile": {
+      "title": "TeacherProfile",
+      "type": "object",
+      "description": "Professional details for an educator.",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "schoolName": { "type": "string" },
+        "gradeLevelsTaught": { "type": "array", "items": { "type": "string" } },
+        "subjectsTaught": { "type": "array", "items": { "type": "string" } },
+        "qualificationImageDataUri": { "type": "string" },
+        "onboardedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "LearnerProfile": {
+      "title": "LearnerProfile",
+      "type": "object",
+      "description": "Academic details for a student.",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "schoolName": { "type": "string" },
+        "gradeLevel": { "type": "string" },
+        "onboardedAt": { "type": "string", "format": "date-time" }
+      }
     },
     "LessonRequest": {
       "title": "LessonRequest",
@@ -59,10 +84,10 @@
     "providers": ["password", "anonymous"]
   },
   "firestore": {
-    "structure": [
-      { "path": "/users/{userId}", "definition": { "entityName": "User" } },
-      { "path": "/lessonRequests/{requestId}", "definition": { "entityName": "LessonRequest" } },
-      { "path": "/missionPayouts/{payoutId}", "definition": { "entityName": "MissionPayout" } }
-    ]
+    "/users/{userId}": { "schema": { "$ref": "#/backend/entities/User" }, "description": "Core user records." },
+    "/teacherProfiles/{userId}": { "schema": { "$ref": "#/backend/entities/TeacherProfile" }, "description": "Educator portfolios." },
+    "/learnerProfiles/{userId}": { "schema": { "$ref": "#/backend/entities/LearnerProfile" }, "description": "Student academic records." },
+    "/lessonRequests/{requestId}": { "schema": { "$ref": "#/backend/entities/LessonRequest" }, "description": "Lesson marketplace posts." },
+    "/missionPayouts/{payoutId}": { "schema": { "$ref": "#/backend/entities/MissionPayout" }, "description": "Teacher earnings records." }
   }
 }
