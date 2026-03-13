@@ -5,9 +5,10 @@ import * as React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useFirebase, useDoc, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
 import { doc, collection, serverTimestamp } from 'firebase/firestore';
+import { signOut } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, AlertCircle, CreditCard, Send, CheckCircle2, FileUp } from 'lucide-react';
+import { Loader2, AlertCircle, CreditCard, Send, CheckCircle2, FileUp, LogOut } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -16,7 +17,7 @@ import { toast } from '@/hooks/use-toast';
 export function AccessGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, firestore, isUserLoading } = useFirebase();
+  const { auth, user, firestore, isUserLoading } = useFirebase();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [hasSubmitted, setHasSubmitted] = React.useState(false);
   const [message, setMessage] = React.useState('');
@@ -47,6 +48,11 @@ export function AccessGuard({ children }: { children: React.ReactNode }) {
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push('/login');
   };
 
   const handleSendProof = () => {
@@ -184,6 +190,11 @@ export function AccessGuard({ children }: { children: React.ReactNode }) {
                 </Button>
               </div>
             )}
+            
+            <Button variant="ghost" size="sm" className="w-full text-muted-foreground gap-2" onClick={handleLogout}>
+              <LogOut className="h-3 w-3" /> Sign Out & Return to Login
+            </Button>
+
             <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-black pt-4 border-t">
               Ministry of Education Digital Services
             </p>

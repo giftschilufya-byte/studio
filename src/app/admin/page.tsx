@@ -1,8 +1,11 @@
+
 'use client';
 
 import * as React from 'react';
 import { useFirebase, useCollection, useMemoFirebase, useDoc, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 import { collection, doc, serverTimestamp, query, orderBy } from 'firebase/firestore';
+import { signOut } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
 import { 
   Card, 
   CardContent, 
@@ -46,7 +49,8 @@ import {
   Eye,
   CheckCircle,
   XCircle,
-  Image as ImageIcon
+  Image as ImageIcon,
+  LogOut
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { 
@@ -98,7 +102,8 @@ const accessChartConfig = {
 } satisfies ChartConfig;
 
 export default function AdminDashboardPage() {
-  const { firestore, user, isUserLoading } = useFirebase();
+  const { auth, firestore, user, isUserLoading } = useFirebase();
+  const router = useRouter();
   const [selectedProof, setSelectedProof] = React.useState<string | null>(null);
   
   // First, fetch the current user doc to verify admin status before listing collections
@@ -223,6 +228,11 @@ export default function AdminDashboardPage() {
     });
   };
 
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push('/login');
+  };
+
   if (isUserLoading || profileLoading || (userData?.role === 'admin' && usersLoading)) {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -233,11 +243,18 @@ export default function AdminDashboardPage() {
 
   if (userData?.role !== 'admin') {
     return (
-      <div className="p-10 max-w-4xl mx-auto flex flex-col items-center justify-center h-[70vh] text-center space-y-4">
+      <div className="p-10 max-w-4xl mx-auto flex flex-col items-center justify-center h-[70vh] text-center space-y-6">
         <AlertTriangle className="h-16 w-16 text-destructive opacity-20" />
-        <h1 className="text-3xl font-headline font-bold">Access Denied</h1>
-        <p className="text-muted-foreground">This area is strictly restricted to administrative personnel.</p>
-        <Button onClick={() => window.location.href = '/'}>Return to Home</Button>
+        <div className="space-y-2">
+          <h1 className="text-3xl font-headline font-bold">Access Denied</h1>
+          <p className="text-muted-foreground">This area is strictly restricted to administrative personnel.</p>
+        </div>
+        <div className="flex flex-col gap-3 w-full max-w-xs">
+          <Button className="w-full" onClick={() => router.push('/')}>Return to Dashboard</Button>
+          <Button variant="outline" className="w-full gap-2" onClick={handleLogout}>
+            <LogOut className="h-4 w-4" /> Sign Out & Return to Login
+          </Button>
+        </div>
       </div>
     );
   }
