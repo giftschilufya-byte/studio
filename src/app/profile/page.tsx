@@ -51,7 +51,8 @@ import {
   FileText,
   ClipboardList,
   LayoutGrid,
-  ChevronRight
+  ChevronRight,
+  CalendarDays
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import {
@@ -187,6 +188,7 @@ export default function ProfilePage() {
   const teacherModules = [
     { title: "Live Classroom", icon: Video, url: "/classroom", color: "text-primary", bg: "bg-primary/5" },
     { title: "Lesson Requests", icon: MessageSquare, url: "/requests", color: "text-emerald-600", bg: "bg-emerald-50" },
+    { title: "Weekly Forecast", icon: CalendarDays, url: "/forecast", color: "text-orange-600", bg: "bg-orange-50" },
     { title: "Scheme Builder", icon: BookOpen, url: "/scheme", color: "text-accent", bg: "bg-accent/5" },
     { title: "Lesson Planner", icon: Zap, url: "/lessons", color: "text-primary", bg: "bg-primary/5" },
     { title: "Study Notes", icon: StickyNote, url: "/notes", color: "text-accent", bg: "bg-accent/5" },

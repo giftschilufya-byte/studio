@@ -18,7 +18,8 @@ import {
   StickyNote,
   Video,
   Sparkles,
-  MessageSquare
+  MessageSquare,
+  CalendarDays
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
@@ -56,6 +57,7 @@ export function AppSidebar() {
     { title: "Dashboard", icon: LayoutDashboard, url: "/" },
     { title: "Live Classroom", icon: Video, url: "/classroom" },
     { title: "Lesson Requests", icon: MessageSquare, url: "/requests" },
+    { title: "Weekly Forecast", icon: CalendarDays, url: "/forecast" },
     { title: "Scheme Builder", icon: BookOpen, url: "/scheme" },
     { title: "Lesson Planner", icon: Zap, url: "/lessons" },
     { title: "Study Notes", icon: StickyNote, url: "/notes" },
