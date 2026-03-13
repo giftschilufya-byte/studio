@@ -5,396 +5,58 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a generic user account in the EDUGEN system, linking to an external authentication provider and defining basic access parameters. This entity serves as the foundation for both TeacherProfile and AdminProfile.",
+      "description": "Represents a generic user account in the EDUGEN system.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the User entity."
-        },
-        "externalAuthId": {
-          "type": "string",
-          "description": "Identifier from the external authentication system used for login. (Relationship: ExternalAuthSystem 1:1 User)"
-        },
-        "email": {
-          "type": "string",
-          "description": "The user's email address, serving as a unique identifier for communication and login. It must be unique across all users.",
-          "format": "email"
-        },
-        "firstName": {
-          "type": "string",
-          "description": "The first name of the user."
-        },
-        "lastName": {
-          "type": "string",
-          "description": "The last name of the user."
-        },
-        "role": {
-          "type": "string",
-          "description": "The primary role of the user within the application (e.g., 'teacher', 'admin'). This determines the associated profile entity."
-        },
-        "isActive": {
-          "type": "boolean",
-          "description": "Indicates if the user's account is currently active and has access to the system. An admin can terminate access by setting this to false."
-        },
-        "accessPoints": {
-          "type": "integer",
-          "description": "Credits or points granted by an administrator that allow the user to perform AI-driven generations."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the user account was first created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the user account was last updated.",
-          "format": "date-time"
-        }
+        "id": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "role": { "type": "string", "enum": ["teacher", "admin", "learner"] },
+        "isActive": { "type": "boolean" },
+        "teachingCoins": { "type": "integer" },
+        "learningCoins": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "id",
-        "email",
-        "role",
-        "isActive",
-        "accessPoints",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["id", "email", "role", "isActive", "createdAt", "updatedAt"]
     },
-    "PaymentRequest": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "PaymentRequest",
-      "type": "object",
-      "description": "Stores proof of payment submissions from users seeking account activation.",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "userId": {
-          "type": "string"
-        },
-        "userEmail": {
-          "type": "string"
-        },
-        "userName": {
-          "type": "string"
-        },
-        "message": {
-          "type": "string"
-        },
-        "proofImageDataUri": {
-          "type": "string",
-          "description": "Base64 encoded image of the payment proof."
-        },
-        "status": {
-          "type": "string",
-          "enum": ["pending", "approved", "rejected"]
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": ["userId", "message", "proofImageDataUri", "status"]
-    },
-    "TeacherProfile": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "TeacherProfile",
-      "type": "object",
-      "description": "Stores specific profile information and preferences for a teacher user within the EDUGEN application, enabling tailored content generation and feature access.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the TeacherProfile entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to the associated User entity. (Relationship: User 1:1 TeacherProfile)"
-        },
-        "schoolName": {
-          "type": "string",
-          "description": "The name of the educational institution where the teacher is employed."
-        },
-        "gradeLevelsTaught": {
-          "type": "array",
-          "description": "A list of grade levels or years the teacher primarily teaches (e.g., 'Grade 5', 'Year 6', 'Key Stage 3').",
-          "items": {
-            "type": "string"
-          }
-        },
-        "subjectsTaught": {
-          "type": "array",
-          "description": "A list of subjects the teacher is qualified to teach or currently teaches (e.g., 'Mathematics', 'Science', 'English Language Arts').",
-          "items": {
-            "type": "string"
-          }
-        },
-        "qualificationImageDataUri": {
-          "type": "string",
-          "description": "Base64 encoded image of the teacher's professional qualification/certificate."
-        },
-        "onboardedAt": {
-          "type": "string",
-          "description": "Timestamp when the teacher's profile was successfully onboarded or initially configured in the system.",
-          "format": "date-time"
-        },
-        "lastLoginAt": {
-          "type": "string",
-          "description": "Timestamp of the teacher's most recent login to the application.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "onboardedAt",
-        "qualificationImageDataUri"
-      ]
-    },
-    "AdminProfile": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "AdminProfile",
-      "type": "object",
-      "description": "Stores specific profile information and administrative permission levels for an administrator user within the EDUGEN application, controlling their access to management features.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the AdminProfile entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to the associated User entity. (Relationship: User 1:1 AdminProfile)"
-        },
-        "adminLevel": {
-          "type": "string",
-          "description": "The administrative permission level assigned to this user (e.g., 'superAdmin', 'support', 'contentManager')."
-        },
-        "onboardedAt": {
-          "type": "string",
-          "description": "Timestamp when the administrator's profile was successfully onboarded or granted administrative access.",
-          "format": "date-time"
-        },
-        "lastActivityAt": {
-          "type": "string",
-          "description": "Timestamp of the administrator's most recent recorded activity in the system, useful for monitoring."
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "adminLevel",
-        "onboardedAt"
-      ]
-    },
-    "Scheme": {
-      "title": "Scheme",
+    "LessonRequest": {
+      "title": "LessonRequest",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
-        "userId": { "type": "string" },
+        "learnerId": { "type": "string" },
+        "learnerName": { "type": "string" },
         "subject": { "type": "string" },
-        "gradeLevel": { "type": "string" },
-        "termDuration": { "type": "number" },
-        "curriculumStandards": { "type": "string" },
-        "schemeOfWork": { "type": "array", "items": { "type": "object" } },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["userId", "subject", "gradeLevel", "schemeOfWork"]
-    },
-    "LessonPlan": {
-      "title": "LessonPlan",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
         "topic": { "type": "string" },
-        "subject": { "type": "string" },
+        "description": { "type": "string" },
         "gradeLevel": { "type": "string" },
-        "content": { "type": "object" },
+        "status": { "type": "string", "enum": ["open", "assigned", "completed"] },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["userId", "topic", "subject", "content"]
+      "required": ["learnerId", "subject", "topic", "status"]
     },
-    "AssessmentBank": {
-      "title": "AssessmentBank",
+    "LearnerProfile": {
+      "title": "LearnerProfile",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
         "userId": { "type": "string" },
-        "topic": { "type": "string" },
-        "bloomLevel": { "type": "string" },
-        "items": { "type": "array", "items": { "type": "object" } },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["userId", "topic", "items"]
-    },
-    "ActivityLog": {
-      "title": "ActivityLog",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
-        "date": { "type": "string" },
-        "topic": { "type": "string" },
-        "class": { "type": "string" },
-        "status": { "type": "string" },
-        "attendance": { "type": "string" },
-        "notes": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["userId", "date", "topic", "status"]
-    },
-    "StudyNote": {
-      "title": "StudyNote",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
-        "topic": { "type": "string" },
-        "subject": { "type": "string" },
+        "schoolName": { "type": "string" },
         "gradeLevel": { "type": "string" },
-        "depth": { "type": "string" },
-        "content": { "type": "object" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "interests": { "type": "array", "items": { "type": "string" } }
       },
-      "required": ["userId", "topic", "subject", "content"]
-    },
-    "WeeklyForecast": {
-      "title": "WeeklyForecast",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
-        "subject": { "type": "string" },
-        "gradeLevel": { "type": "string" },
-        "weekNumber": { "type": "number" },
-        "content": { "type": "object" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["userId", "subject", "gradeLevel", "weekNumber", "content"]
+      "required": ["id", "userId", "gradeLevel"]
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "anonymous"
-    ]
+    "providers": ["password", "anonymous"]
   },
   "firestore": {
     "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/backend/entities/User"
-          },
-          "description": "Stores core user information and authentication linkage.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/paymentRequests/{requestId}",
-        "definition": {
-          "entityName": "PaymentRequest",
-          "schema": {
-            "$ref": "#/backend/entities/PaymentRequest"
-          },
-          "description": "Stores activation requests from restricted users.",
-          "params": [
-            {
-              "name": "requestId",
-              "description": "Unique identifier for the request."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/teacherProfiles/{userId}",
-        "definition": {
-          "entityName": "TeacherProfile",
-          "schema": {
-            "$ref": "#/backend/entities/TeacherProfile"
-          },
-          "description": "Stores specific profile details for teachers.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the teacher."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/adminProfiles/{userId}",
-        "definition": {
-          "entityName": "AdminProfile",
-          "schema": {
-            "$ref": "#/backend/entities/AdminProfile"
-          },
-          "description": "Stores specific profile details for administrators.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the administrator."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/schemes/{schemeId}",
-        "definition": {
-          "entityName": "Scheme",
-          "schema": { "$ref": "#/backend/entities/Scheme" },
-          "description": "Teacher generated curriculum schemes."
-        }
-      },
-      {
-        "path": "/lessonPlans/{planId}",
-        "definition": {
-          "entityName": "LessonPlan",
-          "schema": { "$ref": "#/backend/entities/LessonPlan" },
-          "description": "Teacher generated detailed lesson plans."
-        }
-      },
-      {
-        "path": "/assessmentBanks/{bankId}",
-        "definition": {
-          "entityName": "AssessmentBank",
-          "schema": { "$ref": "#/backend/entities/AssessmentBank" },
-          "description": "Teacher generated assessment item banks."
-        }
-      },
-      {
-        "path": "/activityLogs/{logId}",
-        "definition": {
-          "entityName": "ActivityLog",
-          "schema": { "$ref": "#/backend/entities/ActivityLog" },
-          "description": "Records of classroom activity and lesson adjustments."
-        }
-      },
-      {
-        "path": "/studyNotes/{noteId}",
-        "definition": {
-          "entityName": "StudyNote",
-          "schema": { "$ref": "#/backend/entities/StudyNote" },
-          "description": "Teacher generated academic study notes."
-        }
-      },
-      {
-        "path": "/weeklyForecasts/{forecastId}",
-        "definition": {
-          "entityName": "WeeklyForecast",
-          "schema": { "$ref": "#/backend/entities/WeeklyForecast" },
-          "description": "Teacher generated weekly preparation forecasts."
-        }
-      }
-    ],
-    "reasoning": "The expanded structure supports full academic management, including the new persistent weekly forecast library."
+      { "path": "/users/{userId}", "definition": { "entityName": "User" } },
+      { "path": "/lessonRequests/{requestId}", "definition": { "entityName": "LessonRequest" } },
+      { "path": "/learnerProfiles/{userId}", "definition": { "entityName": "LearnerProfile" } }
+    ]
   }
 }

@@ -45,12 +45,12 @@ import {
 } from '@/components/ui/select';
 import { OfficialHeader } from '@/components/official-header';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, LogIn, UserPlus, ShieldCheck, GraduationCap } from 'lucide-react';
+import { Loader2, LogIn, UserPlus, ShieldCheck, GraduationCap, User } from 'lucide-react';
 
 const authSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
-  role: z.enum(['teacher', 'admin']).optional(),
+  role: z.enum(['teacher', 'admin', 'learner']).optional(),
 });
 
 type AuthValues = z.infer<typeof authSchema>;
@@ -93,13 +93,13 @@ export default function LoginPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const newUser = userCredential.user;
 
-      // Initialize the core User document with the selected role and default access points
       setDocumentNonBlocking(doc(firestore, 'users', newUser.uid), {
         id: newUser.uid,
         email: values.email,
         role: values.role || 'teacher',
         isActive: true,
-        accessPoints: values.role === 'admin' ? 999 : 50, // Admins get more, teachers get initial 50
+        teachingCoins: values.role === 'teacher' ? 50 : 0,
+        learningCoins: values.role === 'learner' ? 50 : 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }, { merge: true });
@@ -131,7 +131,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-md border-none shadow-xl">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl font-headline font-bold">Portal Access</CardTitle>
-          <CardDescription>Secure login for EDUGEN educators and administrators.</CardDescription>
+          <CardDescription>Secure login for EDUGEN educators, learners, and administrators.</CardDescription>
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="login" className="w-full">
@@ -148,9 +148,9 @@ export default function LoginPage() {
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Work Email</FormLabel>
+                        <FormLabel>Email Address</FormLabel>
                         <FormControl>
-                          <Input placeholder="email@school.zm" {...field} />
+                          <Input placeholder="email@example.zm" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -185,9 +185,9 @@ export default function LoginPage() {
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Work Email</FormLabel>
+                        <FormLabel>Email Address</FormLabel>
                         <FormControl>
-                          <Input placeholder="email@school.zm" {...field} />
+                          <Input placeholder="email@example.zm" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -212,7 +212,7 @@ export default function LoginPage() {
                     name="role"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Access Role</FormLabel>
+                        <FormLabel>I am a...</FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                           <FormControl>
                             <SelectTrigger>
@@ -224,6 +224,12 @@ export default function LoginPage() {
                               <div className="flex items-center gap-2 font-medium">
                                 <GraduationCap className="h-4 w-4 text-primary" />
                                 <span>Certified Teacher</span>
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="learner">
+                              <div className="flex items-center gap-2 font-medium">
+                                <User className="h-4 w-4 text-emerald-600" />
+                                <span>Learner / Student</span>
                               </div>
                             </SelectItem>
                             <SelectItem value="admin">
@@ -250,7 +256,7 @@ export default function LoginPage() {
         </CardContent>
         <CardFooter className="flex justify-center border-t pt-4">
           <p className="text-xs text-muted-foreground text-center">
-            By accessing this system, you agree to the Ministry of Education's digital usage policy.
+            Official EDUGEN Portal - Ministry of Education
           </p>
         </CardFooter>
       </Card>

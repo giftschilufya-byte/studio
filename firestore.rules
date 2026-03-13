@@ -2,82 +2,39 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    /**
-     * EDUGEN SECURITY RULES - RESILIENT ACADEMIC EDITION
-     */
-
-    function isSignedIn() {
-      return request.auth != null;
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function getUserData(userId) { return get(/databases/$(database)/documents/users/$(userId)).data; }
+    function isAdmin() { 
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(path) && get(path).data.role == 'admin';
     }
-
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    // Defensive check for user data
-    function getUserData(userId) {
-      let path = /databases/$(database)/documents/users/$(userId);
-      return exists(path) ? get(path).data : null;
-    }
-
-    function isAdmin() {
-      let data = getUserData(request.auth.uid);
-      return isSignedIn() && data != null && data.role == 'admin' && data.isActive == true;
-    }
-
-    // --- COLLECTION RULES ---
 
     match /users/{userId} {
-      allow get: if isOwner(userId) || isAdmin();
-      allow list: if isAdmin();
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId) || isAdmin();
-      allow delete: if isAdmin();
+      allow read: if isSignedIn();
+      allow write: if isOwner(userId) || isAdmin();
     }
 
-    match /paymentRequests/{requestId} {
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow get, list, update, delete: if isAdmin();
+    match /lessonRequests/{requestId} {
+      allow create: if isSignedIn();
+      allow read: if isSignedIn();
+      allow update, delete: if isSignedIn() && (resource.data.learnerId == request.auth.uid || isAdmin());
+    }
+
+    match /learnerProfiles/{userId} {
+      allow read, write: if isOwner(userId) || isAdmin();
     }
 
     match /teacherProfiles/{userId} {
       allow read, write: if isOwner(userId) || isAdmin();
     }
 
-    match /adminProfiles/{userId} {
-      allow read, write: if isOwner(userId) || isAdmin();
-    }
-
-    // Academic Data Rules (Robust reading for owners and admins)
-    match /schemes/{id} {
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow read, update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-    }
-
-    match /lessonPlans/{id} {
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow read, update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-    }
-
-    match /assessmentBanks/{id} {
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow read, update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-    }
-
-    match /activityLogs/{id} {
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow read, update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-    }
-
-    match /studyNotes/{id} {
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow read, update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-    }
-
-    match /weeklyForecasts/{id} {
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow read, update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-    }
+    match /schemes/{id} { allow read, write: if isSignedIn(); }
+    match /lessonPlans/{id} { allow read, write: if isSignedIn(); }
+    match /assessmentBanks/{id} { allow read, write: if isSignedIn(); }
+    match /activityLogs/{id} { allow read, write: if isSignedIn(); }
+    match /studyNotes/{id} { allow read, write: if isSignedIn(); }
+    match /weeklyForecasts/{id} { allow read, write: if isSignedIn(); }
+    match /paymentRequests/{id} { allow read, write: if isSignedIn(); }
   }
 }
