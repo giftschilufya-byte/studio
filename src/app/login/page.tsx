@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -45,12 +44,12 @@ import {
 } from '@/components/ui/select';
 import { OfficialHeader } from '@/components/official-header';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, LogIn, UserPlus, ShieldCheck, GraduationCap, User } from 'lucide-react';
+import { Loader2, LogIn, UserPlus, GraduationCap, User } from 'lucide-react';
 
 const authSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
-  role: z.enum(['teacher', 'admin', 'learner']).optional(),
+  role: z.enum(['teacher', 'learner']).optional(),
 });
 
 type AuthValues = z.infer<typeof authSchema>;
@@ -230,12 +229,6 @@ export default function LoginPage() {
                               <div className="flex items-center gap-2 font-medium">
                                 <User className="h-4 w-4 text-emerald-600" />
                                 <span>Learner / Student</span>
-                              </div>
-                            </SelectItem>
-                            <SelectItem value="admin">
-                              <div className="flex items-center gap-2 font-medium">
-                                <ShieldCheck className="h-4 w-4 text-accent" />
-                                <span>System Administrator</span>
                               </div>
                             </SelectItem>
                           </SelectContent>
