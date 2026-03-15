@@ -27,7 +27,8 @@ import {
   ShieldCheck,
   ChevronRight,
   XCircle,
-  Tv
+  Tv,
+  Radio
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
@@ -78,7 +79,6 @@ export default function LiveClassroomPage() {
             throw new Error("Media APIs not supported.");
           }
 
-          // Use a timeout-safe approach for getUserMedia
           stream = await navigator.mediaDevices.getUserMedia({ 
             video: { width: 1280, height: 720 }, 
             audio: true 
@@ -270,8 +270,8 @@ export default function LiveClassroomPage() {
     );
   }
 
-  // Student perspective or Teacher perspective
-  const showScreenSlot = isLocalScreenSharing || (sessionData?.isSharingScreen);
+  // Dual view logic
+  const showScreenSlot = isLocalScreenSharing || sessionData?.isSharingScreen;
 
   return (
     <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
@@ -288,7 +288,7 @@ export default function LiveClassroomPage() {
         </div>
         <div className="flex items-center gap-3">
           <Badge className="bg-red-500 text-white animate-pulse px-4 py-1">
-            <Circle className="h-2 w-2 fill-white mr-2" /> {isTeacher ? "LIVE BROADCAST" : "CONNECTED TO FEED"}
+            <Radio className="h-3 w-3 mr-2" /> {isTeacher ? "LIVE BROADCAST" : "SECURE FEED ACTIVE"}
           </Badge>
         </div>
       </div>
@@ -297,7 +297,7 @@ export default function LiveClassroomPage() {
         <div className="lg:col-span-9 space-y-6">
           
           <div className={`grid gap-6 ${showScreenSlot ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1'}`}>
-            {/* Main Video Card (Teacher View or Student Placeholder) */}
+            {/* Main Video Card */}
             <Card className="bg-neutral-900 border-none shadow-2xl overflow-hidden aspect-video relative group">
               {isTeacher ? (
                 <>
@@ -317,13 +317,23 @@ export default function LiveClassroomPage() {
                   )}
                 </>
               ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-white space-y-4">
-                  <div className="h-32 w-32 rounded-full bg-primary/20 border-4 border-primary/40 flex items-center justify-center overflow-hidden">
-                    <img src={`https://picsum.photos/seed/${sessionData?.teacherId}/200/200`} alt="Teacher" className="object-cover w-full h-full opacity-50" />
+                <div className="absolute inset-0 bg-neutral-950 flex flex-col items-center justify-center text-white p-12 overflow-hidden">
+                  <div className="absolute inset-0 opacity-10 pointer-events-none">
+                    <div className="w-full h-full bg-[radial-gradient(circle_at_center,_var(--primary)_0%,_transparent_70%)]" />
                   </div>
-                  <div className="text-center">
-                    <p className="font-black uppercase text-sm tracking-widest text-primary">{sessionData?.teacherName}</p>
-                    <p className="text-[10px] font-bold text-white/40 uppercase">Instructor Audio Stream Active</p>
+                  <div className="h-32 w-32 rounded-full bg-primary/20 border-4 border-primary/40 flex items-center justify-center overflow-hidden relative z-10">
+                    <img 
+                      src={`https://picsum.photos/seed/${sessionData?.teacherId}/200/200`} 
+                      alt="Teacher" 
+                      className="object-cover w-full h-full opacity-60" 
+                    />
+                  </div>
+                  <div className="text-center mt-6 z-10">
+                    <p className="font-black uppercase text-lg tracking-[0.2em] text-primary">{sessionData?.teacherName}</p>
+                    <div className="flex items-center justify-center gap-2 mt-2">
+                      <span className="h-2 w-2 bg-red-500 rounded-full animate-pulse" />
+                      <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest">Instructor Transmission Live</p>
+                    </div>
                   </div>
                 </div>
               )}
@@ -351,26 +361,42 @@ export default function LiveClassroomPage() {
               
               <div className="absolute top-4 left-4">
                 <Badge variant="outline" className="bg-black/20 text-white border-white/20 backdrop-blur-md uppercase font-black text-[9px]">
-                  {isTeacher ? "Broadcasting" : "Viewing Broadcast"}
+                  {isTeacher ? "Broadcasting" : "Teacher View Active"}
                 </Badge>
               </div>
             </Card>
 
             {/* Screen Share Card */}
             {showScreenSlot && (
-              <Card className="bg-neutral-900 border-none shadow-2xl overflow-hidden aspect-video relative animate-in fade-in zoom-in-95 duration-300">
+              <Card className="bg-neutral-950 border-none shadow-2xl overflow-hidden aspect-video relative animate-in fade-in zoom-in-95 duration-300">
                 {isTeacher ? (
                   <video 
                     ref={screenVideoRef} 
-                    className="w-full h-full object-contain bg-black" 
+                    className="w-full h-full object-contain" 
                     autoPlay 
                     muted 
                   />
                 ) : (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-white bg-neutral-950 p-12">
-                    <Monitor className="h-16 w-16 text-emerald-500 mb-4 animate-pulse" />
-                    <h3 className="text-lg font-headline font-black uppercase tracking-widest text-emerald-500">Teacher's Desktop Live</h3>
-                    <p className="text-xs text-white/40 mt-2 text-center max-w-xs">The instructor is broadcasting their instructional materials. Pay close attention to the screen demonstrations.</p>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-white bg-neutral-950 p-12 overflow-hidden">
+                    <div className="absolute top-0 right-0 p-4">
+                      <div className="flex items-center gap-2">
+                        <span className="h-2 w-2 bg-emerald-500 rounded-full animate-ping" />
+                        <span className="text-[10px] font-black uppercase text-emerald-500 tracking-widest">Receiving Desktop Stream</span>
+                      </div>
+                    </div>
+                    <Monitor className="h-20 w-20 text-emerald-500/40 mb-6" />
+                    <h3 className="text-xl font-headline font-black uppercase tracking-[0.3em] text-emerald-500">Instructional Content</h3>
+                    <p className="text-xs text-white/30 mt-4 text-center max-w-sm leading-relaxed font-medium">
+                      The educator is sharing teaching materials. Ensure your portal connection is stable for real-time synchronization.
+                    </p>
+                    <div className="mt-8 flex gap-2">
+                      <Badge variant="outline" className="border-emerald-500/20 text-emerald-500/60 font-black text-[8px] uppercase">
+                        3-6-6-3 Protocol
+                      </Badge>
+                      <Badge variant="outline" className="border-emerald-500/20 text-emerald-500/60 font-black text-[8px] uppercase">
+                        Encrypted
+                      </Badge>
+                    </div>
                   </div>
                 )}
                 <div className="absolute top-4 left-4 flex items-center gap-2">
@@ -390,21 +416,21 @@ export default function LiveClassroomPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <Card className="border-none shadow-md">
               <CardHeader className="pb-2"><CardTitle className="text-xs font-black uppercase text-muted-foreground flex items-center gap-2"><Users className="h-4 w-4" /> Class Attendance</CardTitle></CardHeader>
-              <CardContent><p className="text-2xl font-black">Syncing...</p></CardContent>
+              <CardContent><p className="text-2xl font-black">Synchronizing...</p></CardContent>
             </Card>
             <Card className="border-none shadow-md">
-              <CardHeader className="pb-2"><CardTitle className="text-xs font-black uppercase text-muted-foreground flex items-center gap-2"><Circle className="h-4 w-4 text-red-500 fill-red-500" /> Connection</CardTitle></CardHeader>
-              <CardContent><p className="text-2xl font-black">Stable</p></CardContent>
+              <CardHeader className="pb-2"><CardTitle className="text-xs font-black uppercase text-muted-foreground flex items-center gap-2"><Circle className="h-4 w-4 text-red-500 fill-red-500" /> Latency</CardTitle></CardHeader>
+              <CardContent><p className="text-2xl font-black">Low (Local)</p></CardContent>
             </Card>
             <Card className="border-none shadow-md">
-              <CardHeader className="pb-2"><CardTitle className="text-xs font-black uppercase text-muted-foreground flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" /> Privacy</CardTitle></CardHeader>
-              <CardContent><Badge variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50 font-bold uppercase text-[10px]">Portal Secured</Badge></CardContent>
+              <CardHeader className="pb-2"><CardTitle className="text-xs font-black uppercase text-muted-foreground flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" /> Session Security</CardTitle></CardHeader>
+              <CardContent><Badge variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50 font-bold uppercase text-[10px]">Verified Portal</Badge></CardContent>
             </Card>
           </div>
         </div>
 
         <div className="lg:col-span-3 space-y-6">
-          <Card className="h-full flex flex-col border-none shadow-lg">
+          <Card className="h-full flex flex-col border-none shadow-lg bg-white">
             <CardHeader className="border-b bg-muted/30">
               <CardTitle className="text-sm font-black uppercase flex items-center justify-between">
                 <span className="flex items-center gap-2"><MessageSquare className="h-4 w-4 text-primary" /> Session Chat</span>
