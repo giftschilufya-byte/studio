@@ -6,8 +6,9 @@ import { useFirebase, useDoc, useMemoFirebase } from "@/firebase"
 import { signOut } from "firebase/auth"
 import { doc } from "firebase/firestore"
 import { Button } from "@/components/ui/button"
-import { LogOut, LogIn, ShieldCheck, Menu } from "lucide-react"
+import { LogOut, LogIn, ShieldCheck, Share2, Copy, Check } from "lucide-react"
 import { SidebarTrigger } from "@/components/ui/sidebar"
+import { toast } from "@/hooks/use-toast"
 
 export function OfficialHeader() {
   const { auth, user, firestore } = useFirebase()
@@ -55,12 +56,44 @@ export function OfficialHeader() {
     }
   };
 
+  const handleShare = async () => {
+    const shareData = {
+      title: 'EDUGEN - AI Workspace for Educators',
+      text: 'Join the EDUGEN professional portal for the Zambian 3-6-6-3 education system.',
+      url: window.location.origin,
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(window.location.origin);
+        toast({
+          title: "Link Copied",
+          description: "Portal URL has been copied to your clipboard.",
+        });
+      }
+    } catch (err) {
+      console.error('Error sharing:', err);
+    }
+  };
+
   return (
     <div className="relative flex flex-col items-center justify-center text-center space-y-6 mb-12 border-b-4 border-double border-primary/20 pb-12 w-full animate-in fade-in slide-in-from-top-4 duration-700">
       {/* Top Utility Bar - Hidden on print */}
       <div className="w-full flex justify-between items-center px-2 py-1 mb-4 border-b border-muted print:hidden">
         <div className="flex items-center gap-2">
           <SidebarTrigger className="h-8 w-8 text-muted-foreground hover:text-primary transition-colors" />
+          <div className="h-4 w-px bg-muted mx-1" />
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={handleShare}
+            className="text-muted-foreground hover:text-primary transition-colors h-8 text-[10px] uppercase font-black tracking-widest gap-2"
+          >
+            <Share2 className="h-3 w-3" /> Share Portal
+          </Button>
+          <div className="h-4 w-px bg-muted mx-1" />
           <Button 
             variant="ghost" 
             size="sm" 
@@ -75,8 +108,8 @@ export function OfficialHeader() {
           </Button>
         </div>
         <div className="flex items-center gap-4">
-          <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em]">Developer Gift Suzyo Chilufya</p>
-          <div className="h-4 w-px bg-muted" />
+          <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] hidden md:block">Developer Gift Suzyo Chilufya</p>
+          <div className="h-4 w-px bg-muted hidden md:block" />
           <p className="text-[10px] font-black text-accent uppercase tracking-[0.2em]">Academic Workspace</p>
         </div>
       </div>

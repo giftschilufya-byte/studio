@@ -24,6 +24,16 @@
     --input: 142 20% 88%;
     --ring: 142 76% 18%;
     --radius: 1rem;
+
+    /* Sidebar Opaque Colors */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 220 20% 10%;
+    --sidebar-primary: 142 76% 18%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 142 30% 92%;
+    --sidebar-accent-foreground: 142 76% 18%;
+    --sidebar-border: 142 20% 88%;
+    --sidebar-ring: 142 76% 18%;
   }
   .dark {
     --background: 220 20% 4%;
@@ -45,6 +55,16 @@
     --border: 220 10% 15%;
     --input: 220 10% 15%;
     --ring: 142 76% 30%;
+
+    /* Sidebar Dark Opaque Colors */
+    --sidebar-background: 220 20% 6%;
+    --sidebar-foreground: 0 0% 98%;
+    --sidebar-primary: 142 76% 30%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 10% 15%;
+    --sidebar-accent-foreground: 0 0% 98%;
+    --sidebar-border: 220 10% 15%;
+    --sidebar-ring: 142 76% 30%;
   }
 }
 
