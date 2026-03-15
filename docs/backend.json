@@ -88,6 +88,7 @@
         "teacherName": { "type": "string" },
         "subject": { "type": "string" },
         "topic": { "type": "string" },
+        "sessionLink": { "type": "string", "description": "URL to external platform like Google Meet or Classroom." },
         "status": { "type": "string", "enum": ["active", "ended"] },
         "createdAt": { "type": "string", "format": "date-time" }
       }
