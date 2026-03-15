@@ -80,6 +80,7 @@ export default function ProfilePage() {
   const [isSaving, setIsSaving] = React.useState(false);
   const [newImageBase64, setNewImageBase64] = React.useState<string | null>(null);
 
+  // 1. Memoize References
   const userDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return doc(firestore, 'users', user.uid);
@@ -100,22 +101,24 @@ export default function ProfilePage() {
     return doc(firestore, 'adminProfiles', user.uid);
   }, [firestore, user]);
 
-  // Assignments Query
+  // 2. Fetch Core Data (Must be before hooks that depend on its result)
+  const { data: userData, isLoading: profileLoading } = useDoc(userDocRef);
+  const { data: teacherData } = useDoc(teacherProfileRef);
+  const { data: learnerData } = useDoc(learnerProfileRef);
+  const { data: adminData } = useDoc(adminProfileRef);
+
+  // 3. Dependent Hooks (Accessing userData result safely)
   const assignmentsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    const role = userData?.role;
+    if (!firestore || !user || !userData) return null;
+    const role = userData.role;
     if (role === 'teacher') {
       return query(collection(firestore, 'lessonRequests'), where('teacherId', '==', user.uid));
     } else if (role === 'learner') {
       return query(collection(firestore, 'lessonRequests'), where('learnerId', '==', user.uid));
     }
     return null;
-  }, [firestore, user, isUserLoading]);
+  }, [firestore, user, userData?.role]);
 
-  const { data: userData, isLoading: profileLoading } = useDoc(userDocRef);
-  const { data: teacherData } = useDoc(teacherProfileRef);
-  const { data: learnerData } = useDoc(learnerProfileRef);
-  const { data: adminData } = useDoc(adminProfileRef);
   const { data: assignments, isLoading: assignmentsLoading } = useCollection(assignmentsQuery);
 
   const form = useForm<z.infer<typeof editProfileSchema>>({
