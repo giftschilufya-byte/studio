@@ -4,10 +4,8 @@
 import * as React from "react"
 import {
   BookOpen,
-  Calendar,
   ClipboardList,
   LayoutDashboard,
-  Settings,
   ShieldCheck,
   Zap,
   LogIn,
@@ -39,15 +37,16 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
   SidebarGroup,
-  SidebarGroupLabel
 } from "@/components/ui/sidebar"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { toast } from "@/hooks/use-toast"
 
 export function AppSidebar() {
   const pathname = usePathname()
   const router = useRouter()
   const { auth, user, firestore } = useFirebase()
+  const [deferredPrompt, setDeferredPrompt] = React.useState<any>(null);
 
   const userDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -57,6 +56,32 @@ export function AppSidebar() {
   const { data: userData } = useDoc(userDocRef);
   const role = userData?.role || 'user';
   const isAdmin = role === 'admin';
+
+  // PWA Installation Logic
+  React.useEffect(() => {
+    const handler = (e: any) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setDeferredPrompt(null);
+        toast({ title: "Installation Started", description: "EDUGEN is being added to your device." });
+      }
+    } else {
+      toast({
+        title: "Installation Guide",
+        description: "Tap the three dots (⋮) in your Chrome menu and select 'Install App' or 'Add to Home Screen'.",
+      });
+    }
+  };
 
   const teacherItems = [
     { title: "Dashboard", icon: LayoutDashboard, url: "/" },
@@ -135,10 +160,15 @@ export function AppSidebar() {
                 <span className="text-[10px] font-black uppercase tracking-widest">Mobile Portal</span>
               </div>
               <p className="text-[10px] text-muted-foreground leading-relaxed">
-                Add EDUGEN to your Android home screen for native access.
+                Install EDUGEN on your Android home screen for a full native experience.
               </p>
-              <Button size="sm" className="w-full h-8 text-[9px] font-black uppercase tracking-widest bg-primary" variant="default">
-                <Download className="h-3 w-3 mr-1" /> Install App
+              <Button 
+                size="sm" 
+                className="w-full h-8 text-[9px] font-black uppercase tracking-widest bg-primary" 
+                variant="default"
+                onClick={handleInstallApp}
+              >
+                <Download className="h-3 w-3 mr-1" /> Download / Install
               </Button>
             </div>
           </div>

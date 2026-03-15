@@ -6,10 +6,12 @@ import { AppSidebar } from '@/components/app-sidebar';
 import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase';
 import { AccessGuard } from '@/components/access-guard';
+import Script from 'next/script';
 
 export const metadata: Metadata = {
   title: 'EDUGEN - AI Workspace for Educators',
   description: 'Streamline your curriculum, lesson planning, and assessment with AI.',
+  manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
@@ -55,6 +57,21 @@ export default function RootLayout({
             </SidebarProvider>
           </AccessGuard>
         </FirebaseClientProvider>
+        
+        {/* Service Worker Registration for PWA / Android Installation */}
+        <Script id="register-sw" strategy="afterInteractive">
+          {`
+            if ('serviceWorker' in navigator) {
+              window.addEventListener('load', function() {
+                navigator.serviceWorker.register('/sw.js').then(function(registration) {
+                  console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                }, function(err) {
+                  console.log('ServiceWorker registration failed: ', err);
+                });
+              });
+            }
+          `}
+        </Script>
       </body>
     </html>
   );
