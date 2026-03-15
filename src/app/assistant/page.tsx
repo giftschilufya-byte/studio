@@ -17,14 +17,18 @@ import {
   Zap, 
   BookOpen, 
   Lightbulb,
-  History
+  History,
+  MessageCircle,
+  Info
 } from 'lucide-react';
 import { askAssistant } from '@/ai/flows/learning-assistant';
 import { toast } from '@/hooks/use-toast';
+import { Badge } from '@/components/ui/badge';
 
 export default function AssistantPage() {
   const { firestore, user } = useFirebase();
   const [messages, setMessages] = React.useState<Array<{ role: 'user' | 'assistant', content: string }>>([]);
+  const [suggestions, setSuggestions] = React.useState<string[]>([]);
   const [input, setInput] = React.useState('');
   const [isTyping, setIsTyping] = React.useState(false);
 
@@ -35,22 +39,26 @@ export default function AssistantPage() {
   const { data: userProfile } = useCollection(userDocRef);
   const gradeLevel = userProfile?.[0]?.learnerGrade || 'Form 1';
 
-  const handleSend = async () => {
-    if (!input.trim() || isTyping) return;
+  const handleSend = async (overrideInput?: string) => {
+    const messageToSend = overrideInput || input.trim();
+    if (!messageToSend || isTyping) return;
 
-    const userMessage = input.trim();
     setInput('');
-    setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
+    setSuggestions([]);
+    setMessages(prev => [...prev, { role: 'user', content: messageToSend }]);
     setIsTyping(true);
 
     try {
       const data = await askAssistant({
-        query: userMessage,
+        query: messageToSend,
         gradeLevel,
         history: messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', content: m.content }))
       });
 
       setMessages(prev => [...prev, { role: 'assistant', content: data.response }]);
+      if (data.suggestions && data.suggestions.length > 0) {
+        setSuggestions(data.suggestions);
+      }
     } catch (error: any) {
       console.error(error);
       toast({ variant: 'destructive', title: 'Assistant Busy', description: 'The learning portal is high demand. Please retry in a few seconds.' });
@@ -71,7 +79,7 @@ export default function AssistantPage() {
           <p className="text-muted-foreground">Your personal AI academic tutor, available 24/7.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => setMessages([])}><History className="h-4 w-4 mr-2" /> Clear History</Button>
+          <Button variant="outline" size="sm" onClick={() => { setMessages([]); setSuggestions([]); }}><History className="h-4 w-4 mr-2" /> Clear History</Button>
         </div>
       </div>
 
@@ -85,9 +93,18 @@ export default function AssistantPage() {
                 <Bot className="h-16 w-16 text-primary" />
                 <Sparkles className="h-6 w-6 text-accent absolute top-0 right-0 animate-pulse" />
               </div>
-              <div className="space-y-2">
+              <div className="space-y-4 max-w-lg">
                 <h3 className="text-2xl font-headline font-black">How can I help you today?</h3>
-                <p className="text-muted-foreground text-sm max-w-sm">Ask me about any subject, explain difficult concepts, or help you prepare for ECZ examinations.</p>
+                <div className="p-4 bg-primary/5 border border-primary/10 rounded-2xl text-left space-y-3">
+                  <div className="flex items-center gap-2 text-primary font-black uppercase text-[10px] tracking-widest">
+                    <Info className="h-3 w-3" /> Educational Generation Scope
+                  </div>
+                  <p className="text-muted-foreground text-xs leading-relaxed">
+                    The EDUGEN Learning Assistant generates detailed pedagogical responses strictly aligned with the Zambian 3-6-6-3 curriculum. 
+                    Each response includes competence-based explanations, relevant local examples, and tailored follow-up 
+                    suggestions to ensure comprehensive understanding of complex academic topics.
+                  </p>
+                </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-lg">
                 {[
@@ -96,7 +113,7 @@ export default function AssistantPage() {
                   { icon: Lightbulb, text: "Exam Study Strategy", query: "What are the best study techniques for Zambian history exams?" },
                   { icon: User, text: "Career Advice", query: "What career paths are available for someone who likes integrated science?" }
                 ].map((hint, i) => (
-                  <Button key={i} variant="outline" className="h-auto py-4 px-6 justify-start gap-4 text-left border-2 hover:border-primary/50 hover:bg-primary/5" onClick={() => { setInput(hint.query) }}>
+                  <Button key={i} variant="outline" className="h-auto py-4 px-6 justify-start gap-4 text-left border-2 hover:border-primary/50 hover:bg-primary/5" onClick={() => { handleSend(hint.query) }}>
                     <hint.icon className="h-5 w-5 text-accent shrink-0" />
                     <span className="text-xs font-bold leading-tight">{hint.text}</span>
                   </Button>
@@ -104,27 +121,49 @@ export default function AssistantPage() {
               </div>
             </div>
           ) : (
-            messages.map((m, i) => (
-              <div key={i} className={`flex gap-4 ${m.role === 'assistant' ? 'justify-start' : 'justify-end'}`}>
-                {m.role === 'assistant' && (
-                  <Avatar className="h-10 w-10 border-2 border-primary/20 shrink-0">
-                    <AvatarFallback className="bg-primary text-white"><Bot className="h-5 w-5" /></AvatarFallback>
-                  </Avatar>
-                )}
-                <div className={`max-w-[80%] p-4 rounded-2xl text-sm leading-relaxed ${
-                  m.role === 'assistant' 
-                    ? 'bg-muted/50 border font-medium text-foreground' 
-                    : 'bg-primary text-white font-bold shadow-lg'
-                }`}>
-                  {m.content}
+            <>
+              {messages.map((m, i) => (
+                <div key={i} className={`flex gap-4 ${m.role === 'assistant' ? 'justify-start' : 'justify-end'}`}>
+                  {m.role === 'assistant' && (
+                    <Avatar className="h-10 w-10 border-2 border-primary/20 shrink-0">
+                      <AvatarFallback className="bg-primary text-white"><Bot className="h-5 w-5" /></AvatarFallback>
+                    </Avatar>
+                  )}
+                  <div className={`max-w-[80%] p-4 rounded-2xl text-sm leading-relaxed ${
+                    m.role === 'assistant' 
+                      ? 'bg-muted/50 border font-medium text-foreground' 
+                      : 'bg-primary text-white font-bold shadow-lg'
+                  }`}>
+                    {m.content}
+                  </div>
+                  {m.role === 'user' && (
+                    <Avatar className="h-10 w-10 border-2 border-primary/20 shrink-0">
+                      <AvatarFallback className="bg-accent text-white"><User className="h-5 w-5" /></AvatarFallback>
+                    </Avatar>
+                  )}
                 </div>
-                {m.role === 'user' && (
-                  <Avatar className="h-10 w-10 border-2 border-primary/20 shrink-0">
-                    <AvatarFallback className="bg-accent text-white"><User className="h-5 w-5" /></AvatarFallback>
-                  </Avatar>
-                )}
-              </div>
-            ))
+              ))}
+              
+              {suggestions.length > 0 && !isTyping && (
+                <div className="flex flex-col items-start gap-3 ml-14 animate-in fade-in slide-in-from-left-2 duration-500">
+                  <div className="flex items-center gap-2 text-[10px] font-black uppercase text-primary tracking-widest opacity-60">
+                    <MessageCircle className="h-3 w-3" /> Related Follow-ups
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {suggestions.map((s, i) => (
+                      <Badge 
+                        key={i} 
+                        variant="secondary" 
+                        className="px-4 py-2 bg-primary/5 text-primary border-primary/20 cursor-pointer hover:bg-primary hover:text-white transition-all font-bold text-xs"
+                        onClick={() => handleSend(s)}
+                      >
+                        {s}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           )}
           {isTyping && (
             <div className="flex gap-4 animate-in fade-in">
@@ -152,7 +191,7 @@ export default function AssistantPage() {
                 className="flex-1 h-14 resize-none px-4 py-3 text-sm focus:outline-none bg-transparent"
               />
               <Button 
-                onClick={handleSend} 
+                onClick={() => handleSend()} 
                 disabled={!input.trim() || isTyping} 
                 className="h-14 w-14 rounded-lg bg-primary shadow-xl shadow-primary/20"
               >
