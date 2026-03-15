@@ -57,9 +57,9 @@ export default function LiveClassroomPage() {
 
   // Active Sessions Stream (Visible to everyone)
   const sessionsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || !user) return null;
     return query(collection(firestore, 'liveSessions'), where('status', '==', 'active'), orderBy('createdAt', 'desc'));
-  }, [firestore]);
+  }, [firestore, user]);
   const { data: activeSessions, isLoading: sessionsLoading } = useCollection(sessionsQuery);
 
   // Assigned Missions (Visible only to the teacher assigned to them)
