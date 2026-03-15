@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -65,18 +64,22 @@ export default function LiveClassroomPage() {
     if (isJoined && isCamOn) {
       const getCameraPermission = async () => {
         try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error("Camera and audio access are not supported by your browser or in this environment.");
+          }
+
           const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
           setHasCameraPermission(true);
           if (videoRef.current) {
             videoRef.current.srcObject = stream;
           }
-        } catch (error) {
+        } catch (error: any) {
           console.error('Error accessing camera:', error);
           setHasCameraPermission(false);
           toast({
             variant: 'destructive',
-            title: 'Camera Access Denied',
-            description: 'Please enable permissions to use the live classroom.',
+            title: 'Media Access Denied',
+            description: error.message || 'Please enable permissions to use the live classroom.',
           });
         }
       };
@@ -110,6 +113,11 @@ export default function LiveClassroomPage() {
       toast({ title: "Sharing Ended", description: "Screen broadcast has been stopped." });
     } else {
       try {
+        // Critical: Check if the API is available in this environment/browser
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+          throw new Error("Screen sharing is not supported by your browser or environment (ensure you are using HTTPS).");
+        }
+
         const stream = await navigator.mediaDevices.getDisplayMedia({ 
           video: { cursor: "always" } as any,
           audio: false 
@@ -125,13 +133,13 @@ export default function LiveClassroomPage() {
         };
 
         toast({ title: "Screen Sharing Active", description: "Your teaching desktop is now being broadcasted." });
-      } catch (error) {
+      } catch (error: any) {
         console.error("Error capturing screen:", error);
         setIsScreenSharing(false);
         toast({
           variant: "destructive",
-          title: "Sharing Failed",
-          description: "Could not capture screen. Ensure browser permissions are granted."
+          title: "Sharing Unavailable",
+          description: error.message || "Could not capture screen. Ensure browser permissions are granted."
         });
       }
     }
@@ -279,9 +287,9 @@ export default function LiveClassroomPage() {
                 <div className="absolute inset-0 p-12 flex items-center justify-center">
                   <Alert variant="destructive" className="max-w-md bg-red-950 border-red-900 text-red-200">
                     <AlertCircle className="h-4 w-4" />
-                    <AlertTitle>Camera Access Required</AlertTitle>
+                    <AlertTitle>Media Access Required</AlertTitle>
                     <AlertDescription>
-                      Please allow browser camera permissions to enable video broadcasting.
+                      Your browser cannot access the camera/microphone. Ensure you are using a secure connection (HTTPS) and have granted permissions.
                     </AlertDescription>
                   </Alert>
                 </div>
