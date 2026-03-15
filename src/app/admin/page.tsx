@@ -48,7 +48,8 @@ import {
   Coins,
   Banknote,
   BookOpen,
-  UserCheck
+  UserCheck,
+  Trash2
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import {
@@ -60,6 +61,17 @@ import {
   DialogFooter,
   DialogDescription
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import {
   ChartConfig,
   ChartContainer,
@@ -149,6 +161,21 @@ export default function AdminDashboardPage() {
     toast({
       title: currentStatus ? 'Access Terminated' : 'Access Restored',
       description: `User access has been ${currentStatus ? 'disabled' : 'enabled'}.`,
+    });
+  };
+
+  const handleDeleteUser = (targetUserId: string) => {
+    if (!firestore) return;
+    deleteDocumentNonBlocking(doc(firestore, 'users', targetUserId));
+    // Also cleanup profiles (Optional but good practice)
+    deleteDocumentNonBlocking(doc(firestore, 'teacherProfiles', targetUserId));
+    deleteDocumentNonBlocking(doc(firestore, 'learnerProfiles', targetUserId));
+    deleteDocumentNonBlocking(doc(firestore, 'adminProfiles', targetUserId));
+    
+    toast({
+      variant: 'destructive',
+      title: 'Member Deleted',
+      description: 'The user record has been permanently removed from the system.',
     });
   };
 
@@ -616,9 +643,33 @@ export default function AdminDashboardPage() {
                         </TableCell>
                         <TableCell className="text-right">
                           {u.id !== user?.uid && (
-                            <Button variant={u.isActive ? 'destructive' : 'default'} size="sm" onClick={() => toggleUserAccess(u.id, u.isActive)}>
-                              {u.isActive ? 'Deauthorize' : 'Authorize'}
-                            </Button>
+                            <div className="flex justify-end gap-2">
+                              <Button variant={u.isActive ? 'outline' : 'default'} size="sm" onClick={() => toggleUserAccess(u.id, u.isActive)}>
+                                {u.isActive ? 'Restrict' : 'Authorize'}
+                              </Button>
+                              
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button variant="destructive" size="sm">
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Permanent Deletion</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      Are you sure you want to delete <strong>{u.firstName} {u.lastName}</strong>? This will remove their portal profile and balance records. This action cannot be undone.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => handleDeleteUser(u.id)} className="bg-destructive text-white hover:bg-destructive/90">
+                                      Confirm Delete
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            </div>
                           )}
                         </TableCell>
                       </TableRow>
