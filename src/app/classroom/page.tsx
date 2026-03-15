@@ -55,12 +55,22 @@ export default function LiveClassroomPage() {
   const { data: userData } = useDoc(userDocRef);
   const isTeacher = userData?.role === 'teacher';
 
-  // Active Sessions Stream (Visible to everyone)
+  // Active Sessions Stream (Simplified query to avoid composite index requirement)
   const sessionsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return query(collection(firestore, 'liveSessions'), where('status', '==', 'active'), orderBy('createdAt', 'desc'));
+    return query(collection(firestore, 'liveSessions'), where('status', '==', 'active'));
   }, [firestore, user]);
-  const { data: activeSessions, isLoading: sessionsLoading } = useCollection(sessionsQuery);
+  const { data: rawSessions, isLoading: sessionsLoading } = useCollection(sessionsQuery);
+
+  // Sort sessions client-side
+  const activeSessions = React.useMemo(() => {
+    if (!rawSessions) return [];
+    return [...rawSessions].sort((a, b) => {
+      const timeA = a.createdAt?.toMillis?.() || 0;
+      const timeB = b.createdAt?.toMillis?.() || 0;
+      return timeB - timeA;
+    });
+  }, [rawSessions]);
 
   // Assigned Missions (Visible only to the teacher assigned to them)
   const assignedMissionsQuery = useMemoFirebase(() => {
