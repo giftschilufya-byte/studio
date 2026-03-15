@@ -86,6 +86,7 @@ function LessonPlannerContent() {
   const [isSaving, setIsSaving] = React.useState(false)
   const [lesson, setLesson] = React.useState<GenerateLessonPlanOutput | null>(null)
   const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
+  const [selectedSchemeId, setSelectedSchemeId] = React.useState<string | null>(null);
 
   // Fetch saved lesson plans
   const savedLessonsQuery = useMemoFirebase(() => {
@@ -93,7 +94,14 @@ function LessonPlannerContent() {
     return query(collection(firestore, 'lessonPlans'), where('userId', '==', user.uid));
   }, [firestore, user]);
 
+  // Fetch saved schemes for curriculum alignment
+  const savedSchemesQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'schemes'), where('userId', '==', user.uid));
+  }, [firestore, user]);
+
   const { data: savedLessons, isLoading: lessonsLoading } = useCollection(savedLessonsQuery);
+  const { data: savedSchemes, isLoading: schemesLoading } = useCollection(savedSchemesQuery);
 
   React.useEffect(() => {
     setCurrentDateTime(new Date());
@@ -115,6 +123,26 @@ function LessonPlannerContent() {
       previousKnowledge: "",
     },
   })
+
+  const handleSchemeSelect = (id: string) => {
+    setSelectedSchemeId(id);
+    const scheme = savedSchemes?.find(s => s.id === id);
+    if (scheme) {
+      form.setValue('subject', scheme.subject);
+      form.setValue('gradeLevel', scheme.gradeLevel);
+    }
+  };
+
+  const handleTopicSelectFromScheme = (topic: string) => {
+    form.setValue('topic', topic);
+    const scheme = savedSchemes?.find(s => s.id === selectedSchemeId);
+    if (scheme) {
+      const weekData = scheme.schemeOfWork?.find((w: any) => w.topic === topic);
+      if (weekData) {
+        form.setValue('previousKnowledge', `Aligned with Week ${weekData.week} of Curriculum Scheme. Objectives: ${weekData.learningObjectives?.join(', ')}`);
+      }
+    }
+  };
 
   async function onSubmit(values: z.infer<typeof lessonSchema>) {
     setIsGenerating(true)
@@ -224,9 +252,55 @@ function LessonPlannerContent() {
 
         <TabsContent value="planner" className="grid grid-cols-1 lg:grid-cols-12 gap-8 print:block">
           <div className="lg:col-span-4 space-y-6 print:hidden">
+            {/* Curriculum Alignment Card */}
+            <Card className="border-none shadow-md bg-white overflow-hidden">
+              <CardHeader className="bg-primary/5 pb-4">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <BookOpen className="h-5 w-5 text-primary" />
+                  Source Scheme
+                </CardTitle>
+                <CardDescription>Pull topics from your saved library.</CardDescription>
+              </CardHeader>
+              <CardContent className="pt-6 space-y-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Select Curriculum</label>
+                  <Select onValueChange={handleSchemeSelect} value={selectedSchemeId || undefined}>
+                    <SelectTrigger className="h-10">
+                      <SelectValue placeholder={schemesLoading ? "Loading..." : "Choose Scheme"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {savedSchemes && savedSchemes.length > 0 ? (
+                        savedSchemes.map((s) => (
+                          <SelectItem key={s.id} value={s.id}>{s.subject} - {s.gradeLevel}</SelectItem>
+                        ))
+                      ) : (
+                        <div className="p-2 text-center text-xs text-muted-foreground italic">No schemes found</div>
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {selectedSchemeId && (
+                  <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
+                    <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Select Topic Focus</label>
+                    <Select onValueChange={handleTopicSelectFromScheme}>
+                      <SelectTrigger className="h-10 border-primary/20">
+                        <SelectValue placeholder="Choose Topic Focus" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {savedSchemes?.find(s => s.id === selectedSchemeId)?.schemeOfWork?.map((w: any, idx: number) => (
+                          <SelectItem key={idx} value={w.topic}>Week {w.week}: {w.topic}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
             <Card className="border-none shadow-md">
               <CardHeader>
-                <CardTitle className="text-lg">Lesson Context</CardTitle>
+                <CardTitle className="text-lg">Lesson Parameters</CardTitle>
               </CardHeader>
               <CardContent>
                 <Form {...form}>
@@ -360,7 +434,7 @@ function LessonPlannerContent() {
 
                     <Button 
                       type="submit" 
-                      className="w-full bg-primary hover:bg-primary/90 mt-2" 
+                      className="w-full bg-primary hover:bg-primary/90 mt-2 h-12 text-lg font-bold" 
                       disabled={isGenerating}
                     >
                       {isGenerating ? (
@@ -380,7 +454,7 @@ function LessonPlannerContent() {
               <div className="h-full min-h-[400px] border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-8 text-center text-muted-foreground bg-white/50 print:hidden">
                 <Zap className="h-12 w-12 mb-4 opacity-20" />
                 <h3 className="text-xl font-headline font-semibold">Ready to Generate</h3>
-                <p className="max-w-xs mt-2">Specify the level and topic to see your competence-based lesson plan.</p>
+                <p className="max-w-xs mt-2">Specify the level and topic to see your competence-based lesson plan. Use your Source Scheme for automatic alignment.</p>
               </div>
             ) : (
               <div className="space-y-6 animate-in fade-in zoom-in-95 duration-500 print:space-y-4 print:w-full">

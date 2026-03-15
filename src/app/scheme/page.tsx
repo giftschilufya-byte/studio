@@ -58,7 +58,8 @@ import {
   BookOpen,
   PlusCircle,
   Library,
-  History
+  History,
+  CalendarDays
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { OfficialHeader } from "@/components/official-header"
@@ -372,7 +373,7 @@ export default function SchemePage() {
               </CardContent>
             </Card>
           ) : (
-            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 print:w-full">
+            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300 print:w-full">
               <Card className="border-none shadow-md bg-white overflow-hidden print:shadow-none print:border print:border-black print:rounded-none">
                 <CardHeader className="bg-primary/5 border-b print:bg-transparent print:border-black">
                   <div className="flex flex-wrap gap-6 text-sm">
@@ -398,7 +399,7 @@ export default function SchemePage() {
                         <TableHead className="w-[200px] font-black text-xs uppercase border print:text-black">Competence Theme</TableHead>
                         <TableHead className="font-black text-xs uppercase border print:text-black">Learning Objectives</TableHead>
                         <TableHead className="font-black text-xs uppercase border print:text-black">Activities</TableHead>
-                        <TableHead className="w-[100px] text-right font-black text-xs uppercase border print:hidden">Action</TableHead>
+                        <TableHead className="w-[120px] text-right font-black text-xs uppercase border print:hidden">Next Step</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -429,12 +430,18 @@ export default function SchemePage() {
                             </div>
                           </TableCell>
                           <TableCell className="text-right border print:hidden">
-                            <Button variant="ghost" size="sm" className="h-8 px-2" asChild>
-                              <Link href={`/lessons?topic=${encodeURIComponent(week.topic)}&gradeLevel=${encodeURIComponent(form.getValues().gradeLevel)}&subject=${encodeURIComponent(form.getValues().subject)}`}>
-                                <ExternalLink className="h-3.5 w-3.5 mr-1" />
-                                Plan
-                              </Link>
-                            </Button>
+                            <div className="flex flex-col gap-1">
+                              <Button variant="ghost" size="sm" className="h-7 text-[10px] px-2 font-bold" asChild>
+                                <Link href={`/lessons?topic=${encodeURIComponent(week.topic)}&gradeLevel=${encodeURIComponent(form.getValues().gradeLevel)}&subject=${encodeURIComponent(form.getValues().subject)}`}>
+                                  <Zap className="h-3 w-3 mr-1 text-primary" /> Plan Lesson
+                                </Link>
+                              </Button>
+                              <Button variant="ghost" size="sm" className="h-7 text-[10px] px-2 font-bold" asChild>
+                                <Link href={`/forecast?week=${week.week}&subject=${encodeURIComponent(form.getValues().subject)}&gradeLevel=${encodeURIComponent(form.getValues().gradeLevel)}`}>
+                                  <CalendarDays className="h-3 w-3 mr-1 text-accent" /> Forecast
+                                </Link>
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}

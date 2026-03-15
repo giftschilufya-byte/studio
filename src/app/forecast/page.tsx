@@ -23,7 +23,8 @@ import {
   Trash2,
   Library,
   History,
-  BookOpen
+  BookOpen,
+  Filter
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -80,6 +81,7 @@ export default function WeeklyForecastPage() {
   const [isGenerating, setIsGenerating] = React.useState(false)
   const [isSaving, setIsSaving] = React.useState(false)
   const [forecast, setForecast] = React.useState<GenerateWeeklyForecastOutput | null>(null)
+  const [selectedSchemeId, setSelectedSchemeId] = React.useState<string | null>(null);
   
   // Fetch saved forecasts
   const savedForecastsQuery = useMemoFirebase(() => {
@@ -87,7 +89,14 @@ export default function WeeklyForecastPage() {
     return query(collection(firestore, 'weeklyForecasts'), where('userId', '==', user.uid));
   }, [firestore, user]);
 
+  // Fetch saved schemes for curriculum alignment
+  const savedSchemesQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'schemes'), where('userId', '==', user.uid));
+  }, [firestore, user]);
+
   const { data: savedForecasts, isLoading: forecastsLoading } = useCollection(savedForecastsQuery);
+  const { data: savedSchemes, isLoading: schemesLoading } = useCollection(savedSchemesQuery);
 
   const form = useForm<z.infer<typeof forecastSchema>>({
     resolver: zodResolver(forecastSchema),
@@ -98,6 +107,26 @@ export default function WeeklyForecastPage() {
       additionalContext: "",
     },
   })
+
+  const handleSchemeSelect = (id: string) => {
+    setSelectedSchemeId(id);
+    const scheme = savedSchemes?.find(s => s.id === id);
+    if (scheme) {
+      form.setValue('subject', scheme.subject);
+      form.setValue('gradeLevel', scheme.gradeLevel);
+    }
+  };
+
+  const handleWeekSelectFromScheme = (weekNum: number) => {
+    form.setValue('weekNumber', weekNum);
+    const scheme = savedSchemes?.find(s => s.id === selectedSchemeId);
+    if (scheme) {
+      const weekData = scheme.schemeOfWork?.find((w: any) => w.week === weekNum);
+      if (weekData) {
+        form.setValue('additionalContext', `Topic: ${weekData.topic}. Objectives: ${weekData.learningObjectives?.join(', ')}`);
+      }
+    }
+  };
 
   async function onSubmit(values: z.infer<typeof forecastSchema>) {
     setIsGenerating(true)
@@ -204,104 +233,161 @@ export default function WeeklyForecastPage() {
 
         <TabsContent value="generator" className="animate-in fade-in slide-in-from-left-4 duration-300">
           {!forecast ? (
-            <Card className="border-none shadow-xl bg-white max-w-2xl mx-auto">
-              <CardHeader>
-                <CardTitle>Forecast Parameters</CardTitle>
-                <CardDescription>Enter your teaching details to generate a strategic weekly outlook.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                    <div className="grid grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="subject"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Subject</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select Subject" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {ZAMBIAN_SUBJECTS.map((s) => (
-                                  <SelectItem key={s} value={s}>{s}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="gradeLevel"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Grade Level</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select Level" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {ZAMBIAN_GRADES.map((g) => (
-                                  <SelectItem key={g} value={g}>{g}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              {/* Curriculum Selection Card */}
+              <div className="lg:col-span-4 space-y-6">
+                <Card className="border-none shadow-lg bg-white overflow-hidden">
+                  <CardHeader className="bg-primary/5 pb-4">
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <BookOpen className="h-5 w-5 text-primary" />
+                      Curriculum Source
+                    </CardTitle>
+                    <CardDescription>Align forecast with a saved scheme.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="pt-6 space-y-4">
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Select Saved Scheme</label>
+                      <Select onValueChange={handleSchemeSelect} value={selectedSchemeId || undefined}>
+                        <SelectTrigger className="h-12">
+                          <SelectValue placeholder={schemesLoading ? "Loading..." : "Choose Professional Scheme"} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {savedSchemes && savedSchemes.length > 0 ? (
+                            savedSchemes.map((s) => (
+                              <SelectItem key={s.id} value={s.id}>{s.subject} - {s.gradeLevel}</SelectItem>
+                            ))
+                          ) : (
+                            <div className="p-4 text-center text-xs text-muted-foreground italic">No schemes in library</div>
+                          )}
+                        </SelectContent>
+                      </Select>
                     </div>
-                    
-                    <FormField
-                      control={form.control}
-                      name="weekNumber"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Week of Term</FormLabel>
-                          <FormControl>
-                            <Input type="number" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
 
-                    <FormField
-                      control={form.control}
-                      name="additionalContext"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Context / Constraints (Optional)</FormLabel>
-                          <FormControl>
-                            <Input placeholder="e.g. Science Fair upcoming, Lab A closed" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    {selectedSchemeId && (
+                      <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
+                        <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Select Target Week</label>
+                        <Select onValueChange={(val) => handleWeekSelectFromScheme(parseInt(val))}>
+                          <SelectTrigger className="h-12 border-primary/20">
+                            <SelectValue placeholder="Choose Week from Scheme" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {savedSchemes?.find(s => s.id === selectedSchemeId)?.schemeOfWork?.map((w: any) => (
+                              <SelectItem key={w.week} value={w.week.toString()}>Week {w.week}: {w.topic}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+                
+                <div className="p-6 border-2 border-dashed rounded-2xl bg-muted/20 text-center space-y-2">
+                  <Filter className="h-6 w-6 mx-auto text-muted-foreground opacity-30" />
+                  <p className="text-xs text-muted-foreground">Select a scheme to ensure your weekly strategy remains consistent with your term-long planning.</p>
+                </div>
+              </div>
 
-                    <Button 
-                      type="submit" 
-                      className="w-full bg-primary py-6 text-lg" 
-                      disabled={isGenerating}
-                    >
-                      {isGenerating ? (
-                        <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Analyzing Schedule...</>
-                      ) : (
-                        "Generate Weekly Forecast"
-                      )}
-                    </Button>
-                  </form>
-                </Form>
-              </CardContent>
-            </Card>
+              <div className="lg:col-span-8">
+                <Card className="border-none shadow-xl bg-white h-full">
+                  <CardHeader>
+                    <CardTitle>Forecast Parameters</CardTitle>
+                    <CardDescription>Refine the details for your strategic weekly outlook.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <Form {...form}>
+                      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                        <div className="grid grid-cols-2 gap-4">
+                          <FormField
+                            control={form.control}
+                            name="subject"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Subject</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value}>
+                                  <FormControl>
+                                    <SelectTrigger className="h-12">
+                                      <SelectValue placeholder="Select Subject" />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    {ZAMBIAN_SUBJECTS.map((s) => (
+                                      <SelectItem key={s} value={s}>{s}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name="gradeLevel"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Grade Level</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value}>
+                                  <FormControl>
+                                    <SelectTrigger className="h-12">
+                                      <SelectValue placeholder="Select Level" />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    {ZAMBIAN_GRADES.map((g) => (
+                                      <SelectItem key={g} value={g}>{g}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                        
+                        <FormField
+                          control={form.control}
+                          name="weekNumber"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Week of Term</FormLabel>
+                              <FormControl>
+                                <Input type="number" {...field} className="h-12" />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="additionalContext"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Pedagogical Context (from Scheme)</FormLabel>
+                              <FormControl>
+                                <Input placeholder="e.g. Science Fair upcoming, Lab A closed" {...field} className="h-12" />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <Button 
+                          type="submit" 
+                          className="w-full bg-primary py-8 text-xl font-black shadow-xl shadow-primary/20" 
+                          disabled={isGenerating}
+                        >
+                          {isGenerating ? (
+                            <><Loader2 className="mr-2 h-6 w-6 animate-spin" /> Analyzing Schedule...</>
+                          ) : (
+                            <><Zap className="h-5 w-5 mr-2" /> Generate Weekly Forecast</>
+                          )}
+                        </Button>
+                      </form>
+                    </Form>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="lg:col-span-8 space-y-6">
