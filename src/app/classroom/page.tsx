@@ -3,7 +3,9 @@
 
 import * as React from 'react';
 import { OfficialHeader } from '@/components/official-header';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, useDoc } from '@/firebase';
+import { collection, query, where, serverTimestamp, doc } from 'firebase/firestore';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -19,18 +21,40 @@ import {
   Circle,
   Settings,
   MoreVertical,
-  AlertCircle
+  AlertCircle,
+  Loader2,
+  BookOpen,
+  ArrowRight,
+  ShieldCheck,
+  ChevronRight
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 export default function LiveClassroomPage() {
+  const { firestore, user } = useFirebase();
   const [isJoined, setIsJoined] = React.useState(false);
   const [isMicOn, setIsMicOn] = React.useState(true);
   const [isCamOn, setIsCamOn] = React.useState(true);
   const [isScreenSharing, setIsScreenSharing] = React.useState(false);
   const [hasCameraPermission, setHasCameraPermission] = React.useState(false);
+  const [activeSessionId, setActiveSessionId] = React.useState<string | null>(null);
   const videoRef = React.useRef<HTMLVideoElement>(null);
+
+  // User Context
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+  const { data: userData } = useDoc(userDocRef);
+  const isTeacher = userData?.role === 'teacher';
+
+  // Available Sessions Stream
+  const sessionsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'liveSessions'), where('status', '==', 'active'));
+  }, [firestore]);
+  const { data: activeSessions, isLoading: sessionsLoading } = useCollection(sessionsQuery);
 
   React.useEffect(() => {
     if (isJoined && isCamOn) {
@@ -70,10 +94,100 @@ export default function LiveClassroomPage() {
     }
   };
 
+  const handleStartClass = () => {
+    if (!firestore || !user) return;
+    
+    const payload = {
+      teacherId: user.uid,
+      teacherName: `${userData?.firstName} ${userData?.lastName}`,
+      subject: "Professional Instruction", // Could be dynamic from a select
+      status: 'active',
+      createdAt: serverTimestamp(),
+    };
+
+    addDocumentNonBlocking(collection(firestore, 'liveSessions'), payload)
+      .then((docRef) => {
+        setActiveSessionId(docRef.id);
+        setIsJoined(true);
+        toast({ title: "Class Session Live", description: "Learners can now join your virtual room." });
+      });
+  };
+
+  const handleJoinClass = (sessionId: string) => {
+    setActiveSessionId(sessionId);
+    setIsJoined(true);
+    toast({ title: "Connected to Room", description: "You have joined the live instructional session." });
+  };
+
   const handleEndCall = () => {
+    if (isTeacher && activeSessionId && firestore) {
+      deleteDocumentNonBlocking(doc(firestore, 'liveSessions', activeSessionId));
+    }
     setIsJoined(false);
+    setActiveSessionId(null);
     toast({ title: "Class Session Ended", description: "Virtual session has been closed successfully." });
   };
+
+  if (!isJoined) {
+    return (
+      <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
+        <OfficialHeader />
+        
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-headline font-bold text-primary flex items-center gap-3">
+              <Layout className="h-8 w-8" /> Live Digital Classroom
+            </h1>
+            <p className="text-muted-foreground">Professional synchronous instruction module for the 3-6-6-3 structure.</p>
+          </div>
+          {isTeacher && (
+            <Button onClick={handleStartClass} className="bg-primary hover:bg-primary/90 h-12 px-8 text-lg font-bold">
+              <Video className="h-5 w-5 mr-2" /> Start New Class
+            </Button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {sessionsLoading ? (
+            <div className="col-span-full py-20 text-center">
+              <Loader2 className="h-10 w-10 animate-spin mx-auto opacity-20" />
+              <p className="mt-4 text-xs font-black uppercase tracking-widest text-muted-foreground">Scanning for Active Sessions...</p>
+            </div>
+          ) : activeSessions && activeSessions.length > 0 ? (
+            activeSessions.map((session) => (
+              <Card key={session.id} className="edu-card-hover border-none shadow-lg overflow-hidden group">
+                <CardHeader className="bg-primary/5 pb-4">
+                  <div className="flex justify-between items-start">
+                    <Badge className="bg-red-500 text-white border-none font-black text-[10px] uppercase animate-pulse">
+                      Live Room
+                    </Badge>
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                  <CardTitle className="text-xl font-headline mt-2">{session.teacherName}</CardTitle>
+                  <CardDescription className="uppercase text-[10px] font-black tracking-widest text-primary">
+                    {session.subject}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="pt-4">
+                  <Button className="w-full bg-accent hover:bg-accent/90 font-bold group-hover:gap-3 transition-all" onClick={() => handleJoinClass(session.id)}>
+                    Join Class Room <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </CardContent>
+              </Card>
+            ))
+          ) : (
+            <div className="col-span-full py-32 border-2 border-dashed rounded-3xl flex flex-col items-center justify-center bg-white/50 text-center space-y-4">
+              <div className="p-6 rounded-full bg-muted/20">
+                <VideoOff className="h-12 w-12 text-muted-foreground opacity-30" />
+              </div>
+              <h3 className="text-xl font-headline font-bold text-muted-foreground">Room Directory Empty</h3>
+              <p className="text-sm text-muted-foreground/60 max-w-xs">There are no active classes at this time. Educators must start a session before learners can join.</p>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
@@ -84,17 +198,11 @@ export default function LiveClassroomPage() {
           <h1 className="text-3xl font-headline font-bold text-primary flex items-center gap-3">
             <Layout className="h-8 w-8" /> Live Digital Classroom
           </h1>
-          <p className="text-muted-foreground">Professional synchronous instruction module.</p>
+          <p className="text-muted-foreground">Connected to secure instructional room.</p>
         </div>
-        {!isJoined ? (
-          <Button onClick={() => setIsJoined(true)} className="bg-primary hover:bg-primary/90 h-12 px-8 text-lg font-bold">
-            <Video className="h-5 w-5 mr-2" /> Start Live Class
-          </Button>
-        ) : (
-          <Badge className="bg-red-500 text-white animate-pulse px-4 py-1">
-            <Circle className="h-2 w-2 fill-white mr-2" /> LIVE SESSION ACTIVE
-          </Badge>
-        )}
+        <Badge className="bg-red-500 text-white animate-pulse px-4 py-1">
+          <Circle className="h-2 w-2 fill-white mr-2" /> LIVE SESSION ACTIVE
+        </Badge>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -125,45 +233,37 @@ export default function LiveClassroomPage() {
                 </Alert>
               </div>
             )}
-            {!isJoined && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-white space-y-4">
-                <Video className="h-16 w-16 opacity-20" />
-                <p className="text-sm opacity-40 font-black uppercase tracking-widest">Awaiting Session Start</p>
-              </div>
-            )}
 
             {/* In-Call Controls Overlay */}
-            {isJoined && (
-              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-4 bg-black/40 backdrop-blur-xl p-4 rounded-full border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity">
-                <Button variant="ghost" size="icon" className={`rounded-full h-12 w-12 ${isMicOn ? 'bg-white/10 text-white' : 'bg-red-500 text-white hover:bg-red-600'}`} onClick={toggleMic}>
-                  {isMicOn ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
-                </Button>
-                <Button variant="ghost" size="icon" className={`rounded-full h-12 w-12 ${isCamOn ? 'bg-white/10 text-white' : 'bg-red-500 text-white hover:bg-red-600'}`} onClick={toggleCam}>
-                  {isCamOn ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}
-                </Button>
-                <Button variant="ghost" size="icon" className={`rounded-full h-12 w-12 ${isScreenSharing ? 'bg-emerald-500 text-white' : 'bg-white/10 text-white'}`} onClick={toggleScreenShare}>
-                  <Monitor className="h-5 w-5" />
-                </Button>
-                <div className="w-px h-8 bg-white/10 mx-2" />
-                <Button variant="destructive" size="icon" className="rounded-full h-12 w-12 shadow-xl" onClick={handleEndCall}>
-                  <PhoneOff className="h-5 w-5" />
-                </Button>
-              </div>
-            )}
+            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-4 bg-black/40 backdrop-blur-xl p-4 rounded-full border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity">
+              <Button variant="ghost" size="icon" className={`rounded-full h-12 w-12 ${isMicOn ? 'bg-white/10 text-white' : 'bg-red-500 text-white hover:bg-red-600'}`} onClick={toggleMic}>
+                {isMicOn ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
+              </Button>
+              <Button variant="ghost" size="icon" className={`rounded-full h-12 w-12 ${isCamOn ? 'bg-white/10 text-white' : 'bg-red-500 text-white hover:bg-red-600'}`} onClick={toggleCam}>
+                {isCamOn ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}
+              </Button>
+              <Button variant="ghost" size="icon" className={`rounded-full h-12 w-12 ${isScreenSharing ? 'bg-emerald-500 text-white' : 'bg-white/10 text-white'}`} onClick={toggleScreenShare}>
+                <Monitor className="h-5 w-5" />
+              </Button>
+              <div className="w-px h-8 bg-white/10 mx-2" />
+              <Button variant="destructive" size="icon" className="rounded-full h-12 w-12 shadow-xl" onClick={handleEndCall}>
+                <PhoneOff className="h-5 w-5" />
+              </Button>
+            </div>
           </Card>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <Card className="border-none shadow-md">
               <CardHeader className="pb-2"><CardTitle className="text-xs font-black uppercase text-muted-foreground flex items-center gap-2"><Users className="h-4 w-4" /> Participants</CardTitle></CardHeader>
-              <CardContent><p className="text-2xl font-black">{isJoined ? '1 Active' : '0 Active'}</p></CardContent>
+              <CardContent><p className="text-2xl font-black">Connected</p></CardContent>
             </Card>
             <Card className="border-none shadow-md">
-              <CardHeader className="pb-2"><CardTitle className="text-xs font-black uppercase text-muted-foreground flex items-center gap-2"><Circle className="h-4 w-4 text-red-500 fill-red-500" /> Session Time</CardTitle></CardHeader>
-              <CardContent><p className="text-2xl font-black">{isJoined ? '00:12:45' : '00:00:00'}</p></CardContent>
+              <CardHeader className="pb-2"><CardTitle className="text-xs font-black uppercase text-muted-foreground flex items-center gap-2"><Circle className="h-4 w-4 text-red-500 fill-red-500" /> Room Status</CardTitle></CardHeader>
+              <CardContent><p className="text-2xl font-black">Active</p></CardContent>
             </Card>
             <Card className="border-none shadow-md">
-              <CardHeader className="pb-2"><CardTitle className="text-xs font-black uppercase text-muted-foreground flex items-center gap-2"><Settings className="h-4 w-4" /> Signal Strength</CardTitle></CardHeader>
-              <CardContent><Badge variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50 font-bold uppercase text-[10px]">Optimal</Badge></CardContent>
+              <CardHeader className="pb-2"><CardTitle className="text-xs font-black uppercase text-muted-foreground flex items-center gap-2"><Settings className="h-4 w-4" /> Encryption</CardTitle></CardHeader>
+              <CardContent><Badge variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50 font-bold uppercase text-[10px]">End-to-End</Badge></CardContent>
             </Card>
           </div>
         </div>

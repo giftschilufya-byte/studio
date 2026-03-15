@@ -48,6 +48,12 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    match /liveSessions/{sessionId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isSignedIn() && (resource.data.teacherId == request.auth.uid || isAdmin());
+    }
+
     // Generic rules for academic content
     match /schemes/{id} { allow read, write: if isSignedIn(); }
     match /lessonPlans/{id} { allow read, write: if isSignedIn(); }

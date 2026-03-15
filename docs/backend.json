@@ -78,6 +78,19 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["teacherId", "teacherName", "amount", "status", "createdAt"]
+    },
+    "LiveSession": {
+      "title": "LiveSession",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "teacherId": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "subject": { "type": "string" },
+        "topic": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "ended"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
     }
   },
   "auth": {
@@ -88,6 +101,7 @@
     "/teacherProfiles/{userId}": { "schema": { "$ref": "#/backend/entities/TeacherProfile" }, "description": "Educator portfolios." },
     "/learnerProfiles/{userId}": { "schema": { "$ref": "#/backend/entities/LearnerProfile" }, "description": "Student academic records." },
     "/lessonRequests/{requestId}": { "schema": { "$ref": "#/backend/entities/LessonRequest" }, "description": "Lesson marketplace posts." },
-    "/missionPayouts/{payoutId}": { "schema": { "$ref": "#/backend/entities/MissionPayout" }, "description": "Teacher earnings records." }
+    "/missionPayouts/{payoutId}": { "schema": { "$ref": "#/backend/entities/MissionPayout" }, "description": "Teacher earnings records." },
+    "/liveSessions/{sessionId}": { "schema": { "$ref": "#/backend/entities/LiveSession" }, "description": "Real-time active class records." }
   }
 }

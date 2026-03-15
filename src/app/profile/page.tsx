@@ -2,8 +2,8 @@
 'use client';
 
 import * as React from 'react';
-import { useFirebase, useDoc, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
-import { doc, serverTimestamp } from 'firebase/firestore';
+import { useFirebase, useDoc, useMemoFirebase, useCollection, setDocumentNonBlocking } from '@/firebase';
+import { doc, serverTimestamp, query, collection, where } from 'firebase/firestore';
 import { OfficialHeader } from '@/components/official-header';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -52,7 +52,9 @@ import {
   ClipboardList,
   LayoutGrid,
   ChevronRight,
-  CalendarDays
+  CalendarDays,
+  GraduationCap,
+  Users
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import {
@@ -88,14 +90,33 @@ export default function ProfilePage() {
     return doc(firestore, 'teacherProfiles', user.uid);
   }, [firestore, user]);
 
+  const learnerProfileRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'learnerProfiles', user.uid);
+  }, [firestore, user]);
+
   const adminProfileRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return doc(firestore, 'adminProfiles', user.uid);
   }, [firestore, user]);
 
+  // Assignments Query
+  const assignmentsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    const role = userData?.role;
+    if (role === 'teacher') {
+      return query(collection(firestore, 'lessonRequests'), where('teacherId', '==', user.uid));
+    } else if (role === 'learner') {
+      return query(collection(firestore, 'lessonRequests'), where('learnerId', '==', user.uid));
+    }
+    return null;
+  }, [firestore, user, isUserLoading]);
+
   const { data: userData, isLoading: profileLoading } = useDoc(userDocRef);
   const { data: teacherData } = useDoc(teacherProfileRef);
+  const { data: learnerData } = useDoc(learnerProfileRef);
   const { data: adminData } = useDoc(adminProfileRef);
+  const { data: assignments, isLoading: assignmentsLoading } = useCollection(assignmentsQuery);
 
   const form = useForm<z.infer<typeof editProfileSchema>>({
     resolver: zodResolver(editProfileSchema),
@@ -114,14 +135,14 @@ export default function ProfilePage() {
       form.reset({
         firstName: userData.firstName || '',
         lastName: userData.lastName || '',
-        schoolName: teacherData?.schoolName || '',
+        schoolName: teacherData?.schoolName || learnerData?.schoolName || '',
         gradeLevels: teacherData?.gradeLevelsTaught?.join(', ') || '',
         subjects: teacherData?.subjectsTaught?.join(', ') || '',
         qualificationImage: teacherData?.qualificationImageDataUri || '',
       });
       setNewImageBase64(null);
     }
-  }, [isEditing, userData, teacherData, form]);
+  }, [isEditing, userData, teacherData, learnerData, form]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -144,7 +165,10 @@ export default function ProfilePage() {
     );
   }
 
-  const isTeacher = userData?.role === 'teacher';
+  const role = userData?.role || 'user';
+  const isTeacher = role === 'teacher';
+  const isLearner = role === 'learner';
+  const isAdmin = role === 'admin';
 
   async function onSaveProfile(values: z.infer<typeof editProfileSchema>) {
     if (!firestore || !user) return;
@@ -165,6 +189,11 @@ export default function ProfilePage() {
           gradeLevelsTaught: values.gradeLevels?.split(',').map(s => s.trim()).filter(Boolean) || [],
           subjectsTaught: values.subjects?.split(',').map(s => s.trim()).filter(Boolean) || [],
           qualificationImageDataUri: values.qualificationImage || teacherData?.qualificationImageDataUri || '',
+          updatedAt: serverTimestamp(),
+        }, { merge: true });
+      } else if (isLearner) {
+        setDocumentNonBlocking(doc(firestore, 'learnerProfiles', user.uid), {
+          schoolName: values.schoolName || '',
           updatedAt: serverTimestamp(),
         }, { merge: true });
       }
@@ -203,10 +232,10 @@ export default function ProfilePage() {
       <div className="flex flex-col md:flex-row gap-8">
         <div className="w-full md:w-1/3 space-y-6">
           <Card className="border-none shadow-lg bg-white overflow-hidden">
-            <div className={`h-24 ${isTeacher ? 'bg-primary' : 'bg-accent'}`} />
+            <div className={`h-24 ${isTeacher ? 'bg-primary' : isLearner ? 'bg-emerald-600' : 'bg-accent'}`} />
             <div className="px-6 pb-6 -mt-12 text-center">
               <div className="inline-flex h-24 w-24 items-center justify-center rounded-full bg-white border-4 border-white shadow-xl mb-4">
-                <User className={`h-12 w-12 ${isTeacher ? 'text-primary' : 'text-accent'}`} />
+                {isTeacher ? <GraduationCap className="h-12 w-12 text-primary" /> : isLearner ? <User className="h-12 w-12 text-emerald-600" /> : <ShieldCheck className="h-12 w-12 text-accent" />}
               </div>
               
               {!isEditing ? (
@@ -227,37 +256,52 @@ export default function ProfilePage() {
 
               <div className="mt-4 flex flex-col gap-2">
                 <Badge variant={isTeacher ? 'secondary' : 'default'} className="capitalize px-4 py-1 mx-auto">
-                  {isTeacher ? 'Certified Teacher' : 'System Administrator'}
+                  {role === 'teacher' ? 'Certified Teacher' : role === 'learner' ? 'Learner / Student' : 'System Administrator'}
                 </Badge>
                 
-                {isTeacher && !isEditing && (
+                {(isTeacher || isLearner) && !isEditing && (
                   <Button variant="outline" size="sm" className="mt-2" onClick={() => setIsEditing(true)}>
-                    <Edit2 className="h-3 w-3 mr-2" /> Edit Teaching Profile
+                    <Edit2 className="h-3 w-3 mr-2" /> Edit Profile
                   </Button>
                 )}
               </div>
             </div>
           </Card>
 
-          <Card className="border-none shadow-md">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Account Status</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-muted-foreground flex items-center gap-2"><Clock className="h-4 w-4" /> Joined</span>
-                <span className="font-bold">
-                  {userData?.createdAt?.toDate ? userData.createdAt.toDate().toLocaleDateString() : 'N/A'}
-                </span>
-              </div>
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-muted-foreground flex items-center gap-2"><Tag className="h-4 w-4" /> Role</span>
-                <Badge className={userData?.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}>
-                  {userData?.isActive ? 'Active Access' : 'Restricted'}
-                </Badge>
-              </div>
-            </CardContent>
-          </Card>
+          {/* Assigned Missions / Teachers List */}
+          {(isTeacher || isLearner) && (
+            <Card className="border-none shadow-md">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-xs font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                  {isTeacher ? <Users className="h-4 w-4" /> : <GraduationCap className="h-4 w-4" />}
+                  {isTeacher ? 'Assigned Students' : 'Assigned Teachers'}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                {assignmentsLoading ? (
+                  <div className="p-4 text-center"><Loader2 className="h-4 w-4 animate-spin mx-auto opacity-20" /></div>
+                ) : assignments && assignments.length > 0 ? (
+                  <div className="divide-y">
+                    {assignments.map((req) => (
+                      <div key={req.id} className="p-4 space-y-1">
+                        <p className="text-xs font-black uppercase text-primary">{req.topic}</p>
+                        <p className="text-sm font-bold">
+                          {isTeacher ? `Student: ${req.learnerName}` : `Teacher: ${req.teacherName || 'Awaiting Selection'}`}
+                        </p>
+                        <Badge variant="outline" className="text-[9px] uppercase font-black px-2 h-4">
+                          {req.status}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-8 text-center opacity-30">
+                    <p className="text-[10px] font-black uppercase">No Active Missions</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         <div className="flex-1 space-y-6">
@@ -265,11 +309,11 @@ export default function ProfilePage() {
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2">
-                  {isTeacher ? <BookOpen className="h-6 w-6 text-primary" /> : <ShieldCheck className="h-6 w-6 text-accent" />}
-                  {isTeacher ? 'Teaching Portfolio' : 'Administrative Profile'}
+                  {isTeacher ? <BookOpen className="h-6 w-6 text-primary" /> : isLearner ? <User className="h-6 w-6 text-emerald-600" /> : <ShieldCheck className="h-6 w-6 text-accent" />}
+                  {isTeacher ? 'Teaching Portfolio' : isLearner ? 'Academic Profile' : 'Administrative Profile'}
                 </CardTitle>
                 <CardDescription>
-                  Detailed professional context for the Zambian 3-6-6-3 system.
+                  Detailed {isTeacher ? 'professional' : isLearner ? 'academic' : 'administrative'} context.
                 </CardDescription>
               </div>
               {isEditing && (
@@ -285,136 +329,151 @@ export default function ProfilePage() {
               )}
             </CardHeader>
             <CardContent className="space-y-8">
-              {isTeacher ? (
+              {(isTeacher || isLearner) ? (
                 <Form {...form}>
                   <form className="space-y-8">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-1">
                         <p className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-2">
-                          <School className="h-3 w-3" /> Station
+                          <School className="h-3 w-3" /> {isTeacher ? 'Station' : 'School'}
                         </p>
                         {isEditing ? (
                           <Input {...form.register('schoolName')} placeholder="School Name" />
                         ) : (
-                          <p className="text-lg font-bold">{teacherData?.schoolName || 'Not Specified'}</p>
+                          <p className="text-lg font-bold">{(isTeacher ? teacherData?.schoolName : learnerData?.schoolName) || 'Not Specified'}</p>
                         )}
                       </div>
                       <div className="space-y-1">
                         <p className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-2">
-                          <Calendar className="h-3 w-3" /> Onboarded
+                          <Calendar className="h-3 w-3" /> Joined Portal
                         </p>
                         <p className="text-lg font-bold">
-                          {teacherData?.onboardedAt?.toDate ? teacherData.onboardedAt.toDate().toLocaleDateString() : 'Pending'}
+                          {userData?.createdAt?.toDate ? userData.createdAt.toDate().toLocaleDateString() : 'Pending'}
                         </p>
                       </div>
                     </div>
 
-                    <div className="space-y-3">
-                      <p className="text-xs font-bold text-muted-foreground uppercase">Assigned Grade Levels</p>
-                      {isEditing ? (
-                        <Input {...form.register('gradeLevels')} placeholder="e.g. Grade 6, Form 2" />
-                      ) : (
-                        <div className="flex flex-wrap gap-2">
-                          {teacherData?.gradeLevelsTaught?.map((level: string) => (
-                            <Badge key={level} variant="outline" className="border-primary/20 text-primary font-bold">
-                              {level}
-                            </Badge>
-                          )) || <span className="text-sm italic">No levels assigned</span>}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="space-y-3">
-                      <p className="text-xs font-bold text-muted-foreground uppercase">Subject Qualifications</p>
-                      {isEditing ? (
-                        <Input {...form.register('subjects')} placeholder="e.g. History, Geography" />
-                      ) : (
-                        <div className="flex flex-wrap gap-2">
-                          {teacherData?.subjectsTaught?.map((subject: string) => (
-                            <Badge key={subject} className="bg-primary/10 text-primary border-none">
-                              {subject}
-                            </Badge>
-                          )) || <span className="text-sm italic">No subjects listed</span>}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="pt-6 border-t">
-                      <div className="flex items-center justify-between mb-4">
-                        <h4 className="text-xs font-bold uppercase tracking-widest text-primary flex items-center gap-2">
-                          <CheckCircle2 className="h-4 w-4" /> Professional Credentials
-                        </h4>
-                        {!isEditing && teacherData?.qualificationImageDataUri && (
-                          <Dialog>
-                            <DialogTrigger asChild>
-                              <Button variant="outline" size="sm" className="h-8 gap-2">
-                                <Eye className="h-3.5 w-3.5" /> View Certificate
-                              </Button>
-                            </DialogTrigger>
-                            <DialogContent className="max-w-3xl">
-                              <DialogHeader>
-                                <DialogTitle>Verified Teaching Qualification</DialogTitle>
-                              </DialogHeader>
-                              <div className="aspect-auto max-h-[70vh] overflow-auto bg-muted rounded-lg flex items-center justify-center p-4">
-                                <img src={teacherData.qualificationImageDataUri} alt="Qualification" className="max-w-full rounded shadow-lg" />
-                              </div>
-                            </DialogContent>
-                          </Dialog>
-                        )}
-                      </div>
-                      
-                      {isEditing ? (
+                    {isTeacher && (
+                      <>
                         <div className="space-y-3">
-                          <div className="relative group">
-                            <Input 
-                              type="file" 
-                              accept="image/*" 
-                              onChange={handleFileChange}
-                              className="cursor-pointer opacity-0 absolute inset-0 z-10 h-full"
-                            />
-                            <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-lg bg-muted/30 text-muted-foreground transition-all hover:bg-muted/50 hover:border-primary/50">
-                              {newImageBase64 || teacherData?.qualificationImageDataUri ? (
-                                <div className="flex flex-col items-center gap-2">
-                                  <div className="p-2 rounded-full bg-green-100">
-                                    <CheckCircle2 className="h-6 w-6 text-green-600" />
-                                  </div>
-                                  <span className="text-sm font-bold text-primary">
-                                    {newImageBase64 ? 'New Credential Ready' : 'Existing Credential Kept'}
-                                  </span>
-                                  <span className="text-[10px] opacity-50 uppercase font-black">Click area to change image</span>
-                                </div>
-                              ) : (
-                                <>
-                                  <FileUp className="h-8 w-8 mb-2 opacity-50" />
-                                  <span className="text-sm font-bold">Update Certificate / Degree</span>
-                                  <span className="text-[10px] opacity-50 uppercase font-black">JPG, PNG allowed</span>
-                                </>
-                              )}
+                          <p className="text-xs font-bold text-muted-foreground uppercase">Assigned Grade Levels</p>
+                          {isEditing ? (
+                            <Input {...form.register('gradeLevels')} placeholder="e.g. Grade 6, Form 2" />
+                          ) : (
+                            <div className="flex flex-wrap gap-2">
+                              {teacherData?.gradeLevelsTaught?.map((level: string) => (
+                                <Badge key={level} variant="outline" className="border-primary/20 text-primary font-bold">
+                                  {level}
+                                </Badge>
+                              )) || <span className="text-sm italic">No levels assigned</span>}
                             </div>
-                          </div>
+                          )}
                         </div>
-                      ) : (
-                        !teacherData?.qualificationImageDataUri ? (
-                          <div className="p-8 border-2 border-dashed rounded-xl bg-destructive/5 text-center space-y-2">
-                            <ImageIcon className="h-8 w-8 mx-auto text-destructive opacity-30" />
-                            <p className="text-sm font-bold text-destructive">Missing Professional Qualification</p>
-                            <p className="text-xs text-muted-foreground">Please update your profile to include a mandatory image of your degree or certification.</p>
+
+                        <div className="space-y-3">
+                          <p className="text-xs font-bold text-muted-foreground uppercase">Subject Qualifications</p>
+                          {isEditing ? (
+                            <Input {...form.register('subjects')} placeholder="e.g. History, Geography" />
+                          ) : (
+                            <div className="flex flex-wrap gap-2">
+                              {teacherData?.subjectsTaught?.map((subject: string) => (
+                                <Badge key={subject} className="bg-primary/10 text-primary border-none">
+                                  {subject}
+                                </Badge>
+                              )) || <span className="text-sm italic">No subjects listed</span>}
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    )}
+
+                    {isLearner && (
+                      <div className="space-y-3">
+                        <p className="text-xs font-bold text-muted-foreground uppercase">Current Grade / Form</p>
+                        <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-none px-4 py-1 text-lg font-black">
+                          {learnerData?.gradeLevel || 'Form 1'}
+                        </Badge>
+                      </div>
+                    )}
+
+                    {isTeacher && (
+                      <div className="pt-6 border-t">
+                        <div className="flex items-center justify-between mb-4">
+                          <h4 className="text-xs font-bold uppercase tracking-widest text-primary flex items-center gap-2">
+                            <CheckCircle2 className="h-4 w-4" /> Professional Credentials
+                          </h4>
+                          {!isEditing && teacherData?.qualificationImageDataUri && (
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button variant="outline" size="sm" className="h-8 gap-2">
+                                  <Eye className="h-3.5 w-3.5" /> View Certificate
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-w-3xl">
+                                <DialogHeader>
+                                  <DialogTitle>Verified Teaching Qualification</DialogTitle>
+                                </DialogHeader>
+                                <div className="aspect-auto max-h-[70vh] overflow-auto bg-muted rounded-lg flex items-center justify-center p-4">
+                                  <img src={teacherData.qualificationImageDataUri} alt="Qualification" className="max-w-full rounded shadow-lg" />
+                                </div>
+                              </DialogContent>
+                            </Dialog>
+                          )}
+                        </div>
+                        
+                        {isEditing ? (
+                          <div className="space-y-3">
+                            <div className="relative group">
+                              <Input 
+                                type="file" 
+                                accept="image/*" 
+                                onChange={handleFileChange}
+                                className="cursor-pointer opacity-0 absolute inset-0 z-10 h-full"
+                              />
+                              <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-lg bg-muted/30 text-muted-foreground transition-all hover:bg-muted/50 hover:border-primary/50">
+                                {newImageBase64 || teacherData?.qualificationImageDataUri ? (
+                                  <div className="flex flex-col items-center gap-2">
+                                    <div className="p-2 rounded-full bg-green-100">
+                                      <CheckCircle2 className="h-6 w-6 text-green-600" />
+                                    </div>
+                                    <span className="text-sm font-bold text-primary">
+                                      {newImageBase64 ? 'New Credential Ready' : 'Existing Credential Kept'}
+                                    </span>
+                                    <span className="text-[10px] opacity-50 uppercase font-black">Click area to change image</span>
+                                  </div>
+                                ) : (
+                                  <>
+                                    <FileUp className="h-8 w-8 mb-2 opacity-50" />
+                                    <span className="text-sm font-bold">Update Certificate / Degree</span>
+                                    <span className="text-[10px] opacity-50 uppercase font-black">JPG, PNG allowed</span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
                           </div>
                         ) : (
-                          <div className="flex items-center gap-4 p-4 rounded-xl bg-green-50 border border-green-100">
-                            <div className="h-16 w-16 rounded border bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
-                              <img src={teacherData.qualificationImageDataUri} alt="Thumbnail" className="object-cover h-full w-full" />
+                          !teacherData?.qualificationImageDataUri ? (
+                            <div className="p-8 border-2 border-dashed rounded-xl bg-destructive/5 text-center space-y-2">
+                              <ImageIcon className="h-8 w-8 mx-auto text-destructive opacity-30" />
+                              <p className="text-sm font-bold text-destructive">Missing Professional Qualification</p>
+                              <p className="text-xs text-muted-foreground">Please update your profile to include a mandatory image of your degree or certification.</p>
                             </div>
-                            <div className="flex-1">
-                              <p className="text-sm font-bold text-green-700">Credential Verified</p>
-                              <p className="text-[10px] text-green-600 uppercase font-black">Secure System Record</p>
+                          ) : (
+                            <div className="flex items-center gap-4 p-4 rounded-xl bg-green-50 border border-green-100">
+                              <div className="h-16 w-16 rounded border bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                                <img src={teacherData.qualificationImageDataUri} alt="Thumbnail" className="object-cover h-full w-full" />
+                              </div>
+                              <div className="flex-1">
+                                <p className="text-sm font-bold text-green-700">Credential Verified</p>
+                                <p className="text-[10px] text-green-600 uppercase font-black">Secure System Record</p>
+                              </div>
                             </div>
-                          </div>
-                        )
-                      )}
-                    </div>
+                          )
+                        )}
+                      </div>
+                    )}
 
-                    {!isEditing && (
+                    {!isEditing && isTeacher && (
                       <div className="pt-8 border-t space-y-6">
                         <div className="flex items-center gap-2">
                           <LayoutGrid className="h-5 w-5 text-primary" />
@@ -437,7 +496,7 @@ export default function ProfilePage() {
                     )}
                   </form>
                 </Form>
-              ) : (
+              ) : isAdmin ? (
                 <>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-1">
@@ -463,7 +522,7 @@ export default function ProfilePage() {
                     </p>
                   </div>
                 </>
-              )}
+              ) : null}
             </CardContent>
           </Card>
         </div>
