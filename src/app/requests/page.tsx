@@ -19,7 +19,8 @@ import {
   ChevronRight,
   Filter,
   CheckCircle2,
-  Trash2
+  Trash2,
+  CalendarDays
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -27,6 +28,7 @@ import {
   DialogHeader, 
   DialogTitle, 
   DialogTrigger,
+  DialogFooter
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -43,7 +45,10 @@ import { toast } from '@/hooks/use-toast';
 export default function LessonRequestsPage() {
   const { firestore, user } = useFirebase();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [isDialogOpen, setIsDialogOpen] = React.useState(false);
+  const [isPostDialogOpen, setIsPostDialogOpen] = React.useState(false);
+  const [isAcceptDialogOpen, setIsAcceptDialogOpen] = React.useState(false);
+  const [selectedRequestId, setSelectedRequestId] = React.useState<string | null>(null);
+  const [scheduledTime, setScheduledTime] = React.useState('');
 
   // User context
   const userDocRef = useMemoFirebase(() => {
@@ -81,22 +86,31 @@ export default function LessonRequestsPage() {
     addDocumentNonBlocking(collection(firestore, 'lessonRequests'), payload)
       .then(() => {
         toast({ title: "Request Posted", description: "Your teaching request is now visible to educators." });
-        setIsDialogOpen(false);
+        setIsPostDialogOpen(false);
       })
       .finally(() => setIsSubmitting(false));
   };
 
-  const handleAcceptMission = (requestId: string) => {
-    if (!firestore || !user) return;
+  const handleConfirmAccept = () => {
+    if (!firestore || !user || !selectedRequestId || !scheduledTime) {
+      toast({ variant: 'destructive', title: "Missing Information", description: "Please indicate a start time for the lesson." });
+      return;
+    }
     
-    updateDocumentNonBlocking(doc(firestore, 'lessonRequests', requestId), {
+    setIsSubmitting(true);
+    updateDocumentNonBlocking(doc(firestore, 'lessonRequests', selectedRequestId), {
       status: 'assigned',
       teacherId: user.uid,
-      teacherName: userProfile?.[0]?.firstName || 'Teacher',
+      teacherName: (userProfile?.[0]?.firstName || '') + ' ' + (userProfile?.[0]?.lastName || ''),
+      scheduledTime: scheduledTime,
       assignedAt: serverTimestamp(),
     });
     
-    toast({ title: "Mission Accepted", description: "You have been assigned to this teaching request." });
+    toast({ title: "Mission Accepted", description: `You have been assigned. Lesson set for ${scheduledTime}.` });
+    setIsAcceptDialogOpen(false);
+    setSelectedRequestId(null);
+    setScheduledTime('');
+    setIsSubmitting(false);
   };
 
   const handleCompleteMission = (req: any) => {
@@ -143,7 +157,7 @@ export default function LessonRequestsPage() {
           <p className="text-muted-foreground">Request specific help or browse student needs.</p>
         </div>
         {isLearner && (
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <Dialog open={isPostDialogOpen} onOpenChange={setIsPostDialogOpen}>
             <DialogTrigger asChild>
               <Button className="bg-primary hover:bg-primary/90 h-12 px-6 font-bold">
                 <Plus className="h-5 w-5 mr-2" /> Request New Lesson
@@ -223,17 +237,26 @@ export default function LessonRequestsPage() {
                           </Badge>
                         </div>
                         <p className="text-sm text-muted-foreground line-clamp-1">{req.description}</p>
-                        <div className="flex items-center gap-4 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60 pt-2">
+                        <div className="flex flex-wrap items-center gap-4 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60 pt-2">
                           <span className="flex items-center gap-1"><User className="h-3 w-3" /> {req.learnerName}</span>
                           <span className="flex items-center gap-1"><ChevronRight className="h-3 w-3" /> {req.gradeLevel}</span>
                           <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {req.createdAt?.toDate().toLocaleDateString()}</span>
+                          {req.scheduledTime && (
+                            <span className="flex items-center gap-1 text-primary font-black"><CalendarDays className="h-3 w-3" /> Scheduled: {req.scheduledTime}</span>
+                          )}
                         </div>
                       </div>
                     </div>
                     
                     <div className="flex gap-2">
                       {!isLearner && req.status === 'open' && (
-                        <Button onClick={() => handleAcceptMission(req.id)} className="bg-primary hover:bg-primary/90 font-bold h-9">
+                        <Button 
+                          onClick={() => {
+                            setSelectedRequestId(req.id);
+                            setIsAcceptDialogOpen(true);
+                          }} 
+                          className="bg-primary hover:bg-primary/90 font-bold h-9"
+                        >
                           Accept Teaching Mission
                         </Button>
                       )}
@@ -275,6 +298,34 @@ export default function LessonRequestsPage() {
           )}
         </div>
       </div>
+
+      {/* Accept Mission Dialog */}
+      <Dialog open={isAcceptDialogOpen} onOpenChange={setIsAcceptDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Schedule This Lesson</DialogTitle>
+            <DialogDescription>Indicate to the student when you will be available to start this lesson.</DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="space-y-2">
+              <label className="text-xs font-black uppercase tracking-widest text-primary">Start Time / Day</label>
+              <Input 
+                placeholder="e.g. Today at 14:00 or tomorrow morning" 
+                value={scheduledTime}
+                onChange={(e) => setScheduledTime(e.target.value)}
+              />
+              <p className="text-[10px] text-muted-foreground italic">This will be visible to the student immediately.</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setIsAcceptDialogOpen(false); setScheduledTime(''); }}>Cancel</Button>
+            <Button className="bg-primary" onClick={handleConfirmAccept} disabled={!scheduledTime || isSubmitting}>
+              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <CheckCircle2 className="h-4 w-4 mr-2" />}
+              Confirm & Accept Mission
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

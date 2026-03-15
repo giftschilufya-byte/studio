@@ -59,6 +59,7 @@
         "status": { "type": "string", "enum": ["open", "assigned", "completed"] },
         "teacherId": { "type": "string" },
         "teacherName": { "type": "string" },
+        "scheduledTime": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["learnerId", "subject", "topic", "status"]
