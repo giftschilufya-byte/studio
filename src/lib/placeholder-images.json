@@ -5,6 +5,12 @@
       "description": "Official Coat of Arms of the Republic of Zambia - Ministry of Education",
       "imageUrl": "https://picsum.photos/seed/zambia-coat-of-arms/400/400",
       "imageHint": "Zambia Coat of Arms"
+    },
+    {
+      "id": "zam-learn-logo",
+      "description": "ZAM-LEARN App Logo - Educational Symbol",
+      "imageUrl": "https://picsum.photos/seed/zam-learn-logo/200/200",
+      "imageHint": "education book"
     }
   ]
 }

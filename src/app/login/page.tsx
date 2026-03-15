@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import Image from 'next/image';
 import { 
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword 
@@ -59,6 +60,7 @@ import {
   ShieldCheck,
   CheckCircle2
 } from 'lucide-react';
+import placeholderImages from "@/app/lib/placeholder-images.json"
 
 const authSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -117,6 +119,8 @@ export default function LoginPage() {
   const router = useRouter();
   const { auth, firestore, user, isUserLoading } = useFirebase();
   const [isLoading, setIsLoading] = React.useState(false);
+
+  const appLogo = placeholderImages.placeholderImages.find(img => img.id === 'zam-learn-logo');
 
   React.useEffect(() => {
     if (!isUserLoading && user) {
@@ -189,13 +193,27 @@ export default function LoginPage() {
       <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
         {/* Capabilities Showcase */}
         <div className="lg:col-span-7 space-y-8 animate-in fade-in slide-in-from-left-4 duration-700">
-          <div className="space-y-2">
-            <h2 className="text-4xl font-headline font-black text-primary tracking-tight">
-              One Portal. Total Academic Control.
-            </h2>
-            <p className="text-muted-foreground text-lg italic">
-              Streamlining the Zambian 3-6-6-3 structure through professional AI integration.
-            </p>
+          <div className="flex items-center gap-4">
+            <div className="h-16 w-16 rounded-2xl bg-white shadow-xl overflow-hidden flex items-center justify-center border-2 border-primary/10">
+              {appLogo && (
+                <Image 
+                  src={appLogo.imageUrl} 
+                  alt="App Logo" 
+                  width={64} 
+                  height={64} 
+                  className="object-cover"
+                  data-ai-hint={appLogo.imageHint}
+                />
+              )}
+            </div>
+            <div className="space-y-1">
+              <h2 className="text-4xl font-headline font-black text-primary tracking-tight">
+                ZAM-LEARN
+              </h2>
+              <p className="text-muted-foreground text-lg italic">
+                One Portal. Total Academic Control.
+              </p>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
