@@ -137,7 +137,7 @@ export default function OnboardingPage() {
 
       toast({
         title: 'Profile Completed',
-        description: `Welcome to EDUGEN! Your ${role} profile is now active.`,
+        description: `Welcome to ZAM-LEARN! Your ${role} profile is now active.`,
       });
 
       router.push('/');
@@ -234,7 +234,7 @@ export default function OnboardingPage() {
               )}
 
               <Button type="submit" className="w-full h-12 text-lg font-bold bg-primary" disabled={isLoading}>
-                {isLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <CheckCircle className="mr-2 h-5 w-5" />}
+                {isLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin text-primary" /> : <CheckCircle className="mr-2 h-5 w-5" />}
                 Access Portal
               </Button>
             </form>

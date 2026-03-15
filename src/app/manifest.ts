@@ -3,8 +3,8 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'EDUGEN - Zambian 3-6-6-3 Portal',
-    short_name: 'EDUGEN',
+    name: 'ZAM-LEARN - Zambian 3-6-6-3 Portal',
+    short_name: 'ZAM-LEARN',
     description: 'AI-Powered Academic Workspace for the Republic of Zambia.',
     start_url: '/',
     display: 'standalone',

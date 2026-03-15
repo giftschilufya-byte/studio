@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -44,7 +45,7 @@ export function OfficialHeader() {
 
   React.useEffect(() => {
     if (userData?.role === 'admin') {
-      setSchoolName("EDUGEN SYSTEM ADMINISTRATION");
+      setSchoolName("ZAM-LEARN SYSTEM ADMINISTRATION");
       setSchoolAddress("MINISTRY OF EDUCATION HQ, LUSAKA");
     } else if (teacherData?.schoolName) {
       setSchoolName(teacherData.schoolName);
@@ -62,8 +63,8 @@ export function OfficialHeader() {
 
   const handleShare = async () => {
     const shareData = {
-      title: 'EDUGEN - AI Workspace for Educators',
-      text: 'Join the EDUGEN professional portal for the Zambian 3-6-6-3 education system.',
+      title: 'ZAM-LEARN - AI Workspace for Educators',
+      text: 'Join the ZAM-LEARN professional portal for the Zambian 3-6-6-3 education system.',
       url: window.location.origin,
     };
 

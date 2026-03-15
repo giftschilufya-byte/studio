@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -357,7 +358,7 @@ export default function LoginPage() {
             </CardContent>
             <CardFooter className="flex flex-col gap-2 border-t pt-6">
               <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest text-center">
-                Official EDUGEN Portal - Ministry of Education
+                Official ZAM-LEARN Portal - Ministry of Education
               </p>
               <div className="flex justify-center gap-4 opacity-30">
                 <div className="h-6 w-px bg-muted-foreground" />

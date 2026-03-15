@@ -100,7 +100,7 @@ export default function AssistantPage() {
                     <Info className="h-3 w-3" /> Educational Generation Scope
                   </div>
                   <p className="text-muted-foreground text-xs leading-relaxed">
-                    The EDUGEN Learning Assistant generates detailed pedagogical responses strictly aligned with the Zambian 3-6-6-3 curriculum. 
+                    The ZAM-LEARN Learning Assistant generates detailed pedagogical responses strictly aligned with the Zambian 3-6-6-3 curriculum. 
                     Each response includes competence-based explanations, relevant local examples, and tailored follow-up 
                     suggestions to ensure comprehensive understanding of complex academic topics.
                   </p>
@@ -200,7 +200,7 @@ export default function AssistantPage() {
             </div>
           </div>
           <p className="text-[10px] text-center mt-4 text-muted-foreground uppercase font-black tracking-widest">
-            EDUGEN AI Tutor • 1 Learning Coin per response
+            ZAM-LEARN AI Tutor • 1 Learning Coin per response
           </p>
         </div>
       </Card>

@@ -9,13 +9,13 @@ import { AccessGuard } from '@/components/access-guard';
 import Script from 'next/script';
 
 export const metadata: Metadata = {
-  title: 'EDUGEN - AI Workspace for Educators',
+  title: 'ZAM-LEARN - AI Workspace for Educators',
   description: 'Streamline your curriculum, lesson planning, and assessment with AI.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'EDUGEN',
+    title: 'ZAM-LEARN',
   },
   formatDetection: {
     telephone: false,

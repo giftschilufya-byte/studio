@@ -73,7 +73,7 @@ export function AppSidebar() {
       const { outcome } = await deferredPrompt.userChoice;
       if (outcome === 'accepted') {
         setDeferredPrompt(null);
-        toast({ title: "Installation Started", description: "EDUGEN is being added to your device." });
+        toast({ title: "Installation Started", description: "ZAM-LEARN is being added to your device." });
       }
     } else {
       toast({
@@ -124,7 +124,7 @@ export function AppSidebar() {
             <Zap className="h-5 w-5" />
           </div>
           <span className="font-headline font-bold text-xl tracking-tight group-data-[collapsible=icon]:hidden text-primary">
-            EDUGEN
+            ZAM-LEARN
           </span>
         </div>
       </SidebarHeader>
@@ -160,7 +160,7 @@ export function AppSidebar() {
                 <span className="text-[10px] font-black uppercase tracking-widest">Mobile Portal</span>
               </div>
               <p className="text-[10px] text-muted-foreground leading-relaxed">
-                Install EDUGEN on your Android home screen for a full native experience.
+                Install ZAM-LEARN on your Android home screen for a full native experience.
               </p>
               <Button 
                 size="sm" 
