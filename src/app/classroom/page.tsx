@@ -26,7 +26,8 @@ import {
   BookOpen,
   ArrowRight,
   ShieldCheck,
-  ChevronRight
+  ChevronRight,
+  XCircle
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
@@ -39,7 +40,10 @@ export default function LiveClassroomPage() {
   const [isScreenSharing, setIsScreenSharing] = React.useState(false);
   const [hasCameraPermission, setHasCameraPermission] = React.useState(false);
   const [activeSessionId, setActiveSessionId] = React.useState<string | null>(null);
+  
   const videoRef = React.useRef<HTMLVideoElement>(null);
+  const screenVideoRef = React.useRef<HTMLVideoElement>(null);
+  const [screenStream, setScreenStream] = React.useState<MediaStream | null>(null);
 
   // User Context
   const userDocRef = useMemoFirebase(() => {
@@ -56,6 +60,7 @@ export default function LiveClassroomPage() {
   }, [firestore]);
   const { data: activeSessions, isLoading: sessionsLoading } = useCollection(sessionsQuery);
 
+  // Camera Management
   React.useEffect(() => {
     if (isJoined && isCamOn) {
       const getCameraPermission = async () => {
@@ -85,12 +90,50 @@ export default function LiveClassroomPage() {
     }
   }, [isJoined, isCamOn]);
 
+  // Screen Share Management Effect
+  React.useEffect(() => {
+    if (isScreenSharing && screenStream && screenVideoRef.current) {
+      screenVideoRef.current.srcObject = screenStream;
+    }
+  }, [isScreenSharing, screenStream]);
+
   const toggleMic = () => setIsMicOn(!isMicOn);
   const toggleCam = () => setIsCamOn(!isCamOn);
-  const toggleScreenShare = () => {
-    setIsScreenSharing(!isScreenSharing);
-    if (!isScreenSharing) {
-      toast({ title: "Screen Sharing Requested", description: "System is preparing to share your teaching desktop." });
+
+  const toggleScreenShare = async () => {
+    if (isScreenSharing) {
+      if (screenStream) {
+        screenStream.getTracks().forEach(track => track.stop());
+      }
+      setScreenStream(null);
+      setIsScreenSharing(false);
+      toast({ title: "Sharing Ended", description: "Screen broadcast has been stopped." });
+    } else {
+      try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({ 
+          video: { cursor: "always" } as any,
+          audio: false 
+        });
+        
+        setScreenStream(stream);
+        setIsScreenSharing(true);
+
+        // Handle when user clicks browser's "Stop Sharing" button
+        stream.getVideoTracks()[0].onended = () => {
+          setIsScreenSharing(false);
+          setScreenStream(null);
+        };
+
+        toast({ title: "Screen Sharing Active", description: "Your teaching desktop is now being broadcasted." });
+      } catch (error) {
+        console.error("Error capturing screen:", error);
+        setIsScreenSharing(false);
+        toast({
+          variant: "destructive",
+          title: "Sharing Failed",
+          description: "Could not capture screen. Ensure browser permissions are granted."
+        });
+      }
     }
   };
 
@@ -100,7 +143,7 @@ export default function LiveClassroomPage() {
     const payload = {
       teacherId: user.uid,
       teacherName: `${userData?.firstName} ${userData?.lastName}`,
-      subject: "Professional Instruction", // Could be dynamic from a select
+      subject: "Professional Instruction",
       status: 'active',
       createdAt: serverTimestamp(),
     };
@@ -120,11 +163,16 @@ export default function LiveClassroomPage() {
   };
 
   const handleEndCall = () => {
+    if (screenStream) {
+      screenStream.getTracks().forEach(track => track.stop());
+    }
     if (isTeacher && activeSessionId && firestore) {
       deleteDocumentNonBlocking(doc(firestore, 'liveSessions', activeSessionId));
     }
     setIsJoined(false);
     setActiveSessionId(null);
+    setIsScreenSharing(false);
+    setScreenStream(null);
     toast({ title: "Class Session Ended", description: "Virtual session has been closed successfully." });
   };
 
@@ -200,69 +248,103 @@ export default function LiveClassroomPage() {
           </h1>
           <p className="text-muted-foreground">Connected to secure instructional room.</p>
         </div>
-        <Badge className="bg-red-500 text-white animate-pulse px-4 py-1">
-          <Circle className="h-2 w-2 fill-white mr-2" /> LIVE SESSION ACTIVE
-        </Badge>
+        <div className="flex items-center gap-3">
+          <Badge className="bg-red-500 text-white animate-pulse px-4 py-1">
+            <Circle className="h-2 w-2 fill-white mr-2" /> LIVE SESSION ACTIVE
+          </Badge>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-9 space-y-6">
-          <Card className="bg-neutral-900 border-none shadow-2xl overflow-hidden aspect-video relative group">
-            <video 
-              ref={videoRef} 
-              className={`w-full h-full object-cover rounded-xl ${!isCamOn ? 'hidden' : ''}`} 
-              autoPlay 
-              muted 
-            />
-            {!isCamOn && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-white space-y-4">
-                <div className="h-24 w-24 rounded-full bg-neutral-800 flex items-center justify-center">
-                  <VideoOff className="h-10 w-10 opacity-50" />
+          
+          <div className={`grid gap-6 ${isScreenSharing ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1'}`}>
+            {/* Main Camera Card */}
+            <Card className="bg-neutral-900 border-none shadow-2xl overflow-hidden aspect-video relative group">
+              <video 
+                ref={videoRef} 
+                className={`w-full h-full object-cover rounded-xl ${!isCamOn ? 'hidden' : ''}`} 
+                autoPlay 
+                muted 
+              />
+              {!isCamOn && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-white space-y-4">
+                  <div className="h-24 w-24 rounded-full bg-neutral-800 flex items-center justify-center">
+                    <VideoOff className="h-10 w-10 opacity-50" />
+                  </div>
+                  <p className="font-bold opacity-50 uppercase text-xs tracking-widest">Camera Disabled</p>
                 </div>
-                <p className="font-bold opacity-50">Camera is turned off</p>
-              </div>
-            )}
-            {!hasCameraPermission && isJoined && isCamOn && (
-              <div className="absolute inset-0 p-12 flex items-center justify-center">
-                <Alert variant="destructive" className="max-w-md bg-red-950 border-red-900 text-red-200">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertTitle>Camera Access Required</AlertTitle>
-                  <AlertDescription>
-                    Please allow browser camera permissions to enable video broadcasting.
-                  </AlertDescription>
-                </Alert>
-              </div>
-            )}
+              )}
+              {!hasCameraPermission && isJoined && isCamOn && (
+                <div className="absolute inset-0 p-12 flex items-center justify-center">
+                  <Alert variant="destructive" className="max-w-md bg-red-950 border-red-900 text-red-200">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Camera Access Required</AlertTitle>
+                    <AlertDescription>
+                      Please allow browser camera permissions to enable video broadcasting.
+                    </AlertDescription>
+                  </Alert>
+                </div>
+              )}
 
-            {/* In-Call Controls Overlay */}
-            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-4 bg-black/40 backdrop-blur-xl p-4 rounded-full border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity">
-              <Button variant="ghost" size="icon" className={`rounded-full h-12 w-12 ${isMicOn ? 'bg-white/10 text-white' : 'bg-red-500 text-white hover:bg-red-600'}`} onClick={toggleMic}>
-                {isMicOn ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
-              </Button>
-              <Button variant="ghost" size="icon" className={`rounded-full h-12 w-12 ${isCamOn ? 'bg-white/10 text-white' : 'bg-red-500 text-white hover:bg-red-600'}`} onClick={toggleCam}>
-                {isCamOn ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}
-              </Button>
-              <Button variant="ghost" size="icon" className={`rounded-full h-12 w-12 ${isScreenSharing ? 'bg-emerald-500 text-white' : 'bg-white/10 text-white'}`} onClick={toggleScreenShare}>
-                <Monitor className="h-5 w-5" />
-              </Button>
-              <div className="w-px h-8 bg-white/10 mx-2" />
-              <Button variant="destructive" size="icon" className="rounded-full h-12 w-12 shadow-xl" onClick={handleEndCall}>
-                <PhoneOff className="h-5 w-5" />
-              </Button>
-            </div>
-          </Card>
+              {/* In-Call Controls Overlay */}
+              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-4 bg-black/40 backdrop-blur-xl p-4 rounded-full border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity z-20">
+                <Button variant="ghost" size="icon" className={`rounded-full h-12 w-12 ${isMicOn ? 'bg-white/10 text-white' : 'bg-red-500 text-white hover:bg-red-600'}`} onClick={toggleMic}>
+                  {isMicOn ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
+                </Button>
+                <Button variant="ghost" size="icon" className={`rounded-full h-12 w-12 ${isCamOn ? 'bg-white/10 text-white' : 'bg-red-500 text-white hover:bg-red-600'}`} onClick={toggleCam}>
+                  {isCamOn ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}
+                </Button>
+                {isTeacher && (
+                  <Button variant="ghost" size="icon" className={`rounded-full h-12 w-12 ${isScreenSharing ? 'bg-emerald-500 text-white hover:bg-emerald-600' : 'bg-white/10 text-white'}`} onClick={toggleScreenShare}>
+                    <Monitor className="h-5 w-5" />
+                  </Button>
+                )}
+                <div className="w-px h-8 bg-white/10 mx-2" />
+                <Button variant="destructive" size="icon" className="rounded-full h-12 w-12 shadow-xl" onClick={handleEndCall}>
+                  <PhoneOff className="h-5 w-5" />
+                </Button>
+              </div>
+              
+              <div className="absolute top-4 left-4">
+                <Badge variant="outline" className="bg-black/20 text-white border-white/20 backdrop-blur-md uppercase font-black text-[9px]">
+                  {userData?.firstName} (Presenter)
+                </Badge>
+              </div>
+            </Card>
+
+            {/* Screen Share Card */}
+            {isScreenSharing && (
+              <Card className="bg-neutral-900 border-none shadow-2xl overflow-hidden aspect-video relative animate-in fade-in zoom-in-95 duration-300">
+                <video 
+                  ref={screenVideoRef} 
+                  className="w-full h-full object-contain bg-black" 
+                  autoPlay 
+                  muted 
+                />
+                <div className="absolute top-4 left-4 flex items-center gap-2">
+                  <Badge className="bg-emerald-500 text-white border-none font-black text-[10px] uppercase">
+                    Teaching Screen
+                  </Badge>
+                  <Button variant="ghost" size="icon" className="h-6 w-6 rounded-full bg-black/40 text-white hover:bg-red-500" onClick={toggleScreenShare}>
+                    <XCircle className="h-4 w-4" />
+                  </Button>
+                </div>
+              </Card>
+            )}
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <Card className="border-none shadow-md">
               <CardHeader className="pb-2"><CardTitle className="text-xs font-black uppercase text-muted-foreground flex items-center gap-2"><Users className="h-4 w-4" /> Participants</CardTitle></CardHeader>
-              <CardContent><p className="text-2xl font-black">Connected</p></CardContent>
+              <CardContent><p className="text-2xl font-black">Secure Feed</p></CardContent>
             </Card>
             <Card className="border-none shadow-md">
               <CardHeader className="pb-2"><CardTitle className="text-xs font-black uppercase text-muted-foreground flex items-center gap-2"><Circle className="h-4 w-4 text-red-500 fill-red-500" /> Room Status</CardTitle></CardHeader>
               <CardContent><p className="text-2xl font-black">Active</p></CardContent>
             </Card>
             <Card className="border-none shadow-md">
-              <CardHeader className="pb-2"><CardTitle className="text-xs font-black uppercase text-muted-foreground flex items-center gap-2"><Settings className="h-4 w-4" /> Encryption</CardTitle></CardHeader>
+              <CardHeader className="pb-2"><CardTitle className="text-xs font-black uppercase text-muted-foreground flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" /> Security</CardTitle></CardHeader>
               <CardContent><Badge variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50 font-bold uppercase text-[10px]">End-to-End</Badge></CardContent>
             </Card>
           </div>
@@ -278,7 +360,7 @@ export default function LiveClassroomPage() {
             </CardHeader>
             <CardContent className="flex-1 p-4 overflow-y-auto min-h-[400px] flex flex-col justify-center text-center space-y-4 opacity-40">
               <MessageSquare className="h-12 w-12 mx-auto" />
-              <p className="text-xs font-medium">Messages from your learners will appear here in real-time during the session.</p>
+              <p className="text-xs font-medium">Chat is enabled for live interaction during the session.</p>
             </CardContent>
             <div className="p-4 border-t bg-muted/10">
               <div className="flex gap-2">
