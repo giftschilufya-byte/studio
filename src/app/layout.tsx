@@ -1,4 +1,5 @@
-import type {Metadata} from 'next';
+
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/app-sidebar';
@@ -9,6 +10,22 @@ import { AccessGuard } from '@/components/access-guard';
 export const metadata: Metadata = {
   title: 'EDUGEN - AI Workspace for Educators',
   description: 'Streamline your curriculum, lesson planning, and assessment with AI.',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'EDUGEN',
+  },
+  formatDetection: {
+    telephone: false,
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#064e3b',
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
 };
 
 export default function RootLayout({
@@ -22,14 +39,15 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+        <link rel="apple-touch-icon" href="https://picsum.photos/seed/zambia-coat-of-arms/180/180" />
       </head>
-      <body className="font-body antialiased">
+      <body className="font-body antialiased overscroll-none">
         <FirebaseClientProvider>
           <AccessGuard>
             <SidebarProvider>
               <AppSidebar />
               <SidebarInset>
-                <main className="flex-1 overflow-y-auto print:overflow-visible print:p-0">
+                <main className="flex-1 overflow-y-auto print:overflow-visible print:p-0 bg-background">
                   {children}
                 </main>
               </SidebarInset>

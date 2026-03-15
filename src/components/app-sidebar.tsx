@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -18,7 +19,9 @@ import {
   Video,
   Sparkles,
   MessageSquare,
-  CalendarDays
+  CalendarDays,
+  Download,
+  Smartphone
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
@@ -35,8 +38,11 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarSeparator,
+  SidebarGroup,
+  SidebarGroupLabel
 } from "@/components/ui/sidebar"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
 
 export function AppSidebar() {
   const pathname = usePathname()
@@ -92,7 +98,7 @@ export function AppSidebar() {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-lg shadow-primary/20">
             <Zap className="h-5 w-5" />
           </div>
-          <span className="font-headline font-bold text-xl tracking-tight group-data-[collapsible=icon]:hidden">
+          <span className="font-headline font-bold text-xl tracking-tight group-data-[collapsible=icon]:hidden text-primary">
             EDUGEN
           </span>
         </div>
@@ -119,30 +125,37 @@ export function AppSidebar() {
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
-          
-          {isAdmin && pathname !== '/admin' && (
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={pathname === '/admin'} tooltip="Administration" className="text-accent hover:text-accent font-bold mt-4">
-                <Link href="/admin">
-                  <ShieldCheck className="h-5 w-5" />
-                  <span className="font-medium">Root Access</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          )}
         </SidebarMenu>
+
+        <SidebarGroup className="mt-auto group-data-[collapsible=icon]:hidden">
+          <div className="px-2 py-4">
+            <div className="p-4 rounded-2xl bg-primary/5 border border-primary/10 space-y-3">
+              <div className="flex items-center gap-2 text-primary">
+                <Smartphone className="h-4 w-4" />
+                <span className="text-[10px] font-black uppercase tracking-widest">Mobile Portal</span>
+              </div>
+              <p className="text-[10px] text-muted-foreground leading-relaxed">
+                Add EDUGEN to your Android home screen for native access.
+              </p>
+              <Button size="sm" className="w-full h-8 text-[9px] font-black uppercase tracking-widest bg-primary" variant="default">
+                <Download className="h-3 w-3 mr-1" /> Install App
+              </Button>
+            </div>
+          </div>
+        </SidebarGroup>
       </SidebarContent>
+      
       <SidebarFooter>
         <SidebarMenu className="px-2 pb-4">
           {user ? (
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-2 p-2 group-data-[collapsible=icon]:hidden">
-                <Avatar className="h-8 w-8">
+                <Avatar className="h-8 w-8 border border-primary/20">
                   <AvatarFallback className="bg-primary text-white text-xs">{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col min-w-0">
                   <span className="text-xs font-bold truncate">{user.email}</span>
-                  <span className="text-[10px] text-muted-foreground capitalize">{role}</span>
+                  <span className="text-[10px] text-muted-foreground capitalize font-medium">{role}</span>
                 </div>
               </div>
               <SidebarMenuItem>
