@@ -4,7 +4,7 @@
 import * as React from 'react';
 import { OfficialHeader } from '@/components/official-header';
 import { useFirebase, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, useDoc } from '@/firebase';
-import { collection, query, where, serverTimestamp, doc } from 'firebase/firestore';
+import { collection, query, where, serverTimestamp, doc, orderBy } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -12,16 +12,17 @@ import { Input } from '@/components/ui/input';
 import { 
   Video, 
   Users, 
-  MessageSquare,
   Layout,
   Loader2,
-  ArrowRight,
   ShieldCheck,
   Tv,
-  Radio,
   ExternalLink,
   Link as LinkIcon,
-  BookOpen
+  BookOpen,
+  CalendarDays,
+  PlayCircle,
+  XCircle,
+  MessageSquare
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import {
@@ -29,6 +30,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
@@ -36,6 +38,10 @@ import {
 export default function LiveClassroomPage() {
   const { firestore, user } = useFirebase();
   const [isStartDialogOpen, setIsStartDialogOpen] = React.useState(false);
+  const [isMissionDialogOpen, setIsMissionDialogOpen] = React.useState(false);
+  const [selectedMission, setSelectedMission] = React.useState<any>(null);
+  
+  // Form States
   const [newSessionSubject, setNewSessionSessionSubject] = React.useState('');
   const [newSessionTopic, setNewSessionTopic] = React.useState('');
   const [newSessionLink, setNewSessionLink] = React.useState('');
@@ -49,23 +55,35 @@ export default function LiveClassroomPage() {
   const { data: userData } = useDoc(userDocRef);
   const isTeacher = userData?.role === 'teacher';
 
-  // Available Sessions Stream
+  // Active Sessions Stream (Visible to everyone)
   const sessionsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return query(collection(firestore, 'liveSessions'), where('status', '==', 'active'));
+    return query(collection(firestore, 'liveSessions'), where('status', '==', 'active'), orderBy('createdAt', 'desc'));
   }, [firestore]);
   const { data: activeSessions, isLoading: sessionsLoading } = useCollection(sessionsQuery);
 
-  const handleStartClass = () => {
+  // Assigned Missions (Visible only to the teacher assigned to them)
+  const assignedMissionsQuery = useMemoFirebase(() => {
+    if (!firestore || !user || !isTeacher) return null;
+    return query(
+      collection(firestore, 'lessonRequests'), 
+      where('teacherId', '==', user.uid), 
+      where('status', '==', 'assigned')
+    );
+  }, [firestore, user, isTeacher]);
+  const { data: assignedMissions, isLoading: missionsLoading } = useCollection(assignedMissionsQuery);
+
+  const handleStartClass = (type: 'general' | 'mission') => {
     if (!firestore || !user || !newSessionLink) return;
     
     setIsSubmitting(true);
     const payload = {
       teacherId: user.uid,
       teacherName: `${userData?.firstName} ${userData?.lastName}`,
-      subject: newSessionSubject || "General Instruction",
-      topic: newSessionTopic || "Interactive Session",
+      subject: type === 'mission' ? selectedMission.subject : (newSessionSubject || "General Instruction"),
+      topic: type === 'mission' ? selectedMission.topic : (newSessionTopic || "Interactive Session"),
       sessionLink: newSessionLink,
+      requestId: type === 'mission' ? selectedMission.id : null,
       status: 'active',
       createdAt: serverTimestamp(),
     };
@@ -73,9 +91,11 @@ export default function LiveClassroomPage() {
     addDocumentNonBlocking(collection(firestore, 'liveSessions'), payload)
       .then(() => {
         setIsStartDialogOpen(false);
+        setIsMissionDialogOpen(false);
         setNewSessionSessionSubject('');
         setNewSessionTopic('');
         setNewSessionLink('');
+        setSelectedMission(null);
         toast({ title: "Class Session Live", description: "Learners can now join your virtual room." });
       })
       .finally(() => setIsSubmitting(false));
@@ -89,28 +109,28 @@ export default function LiveClassroomPage() {
   };
 
   return (
-    <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
+    <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-10">
       <OfficialHeader />
       
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-headline font-bold text-primary flex items-center gap-3">
-            <Layout className="h-8 w-8" /> Digital Learning Hub
+          <h1 className="text-4xl font-headline font-black text-primary flex items-center gap-3 tracking-tighter">
+            <Layout className="h-10 w-10" /> Digital Learning Hub
           </h1>
-          <p className="text-muted-foreground">Access active learning platforms for synchronous instruction.</p>
+          <p className="text-muted-foreground font-medium">Access active platforms for real-time synchronous instruction.</p>
         </div>
         
         {isTeacher && (
           <Dialog open={isStartDialogOpen} onOpenChange={setIsStartDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="bg-primary hover:bg-primary/90 h-12 px-8 text-lg font-bold">
-                <Video className="h-5 w-5 mr-2" /> Start New Session
+              <Button className="bg-primary hover:bg-primary/90 h-14 px-8 text-lg font-black shadow-xl shadow-primary/20">
+                <Video className="h-5 w-5 mr-2" /> Start General Session
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-w-md">
               <DialogHeader>
-                <DialogTitle>Session Configuration</DialogTitle>
-                <CardDescription>Enter details for your Google Meet, Classroom, or Zoom session.</CardDescription>
+                <DialogTitle className="text-2xl font-black uppercase tracking-tighter">General Session</DialogTitle>
+                <DialogDescription>Setup a spontaneous session for any students to join.</DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
@@ -130,7 +150,7 @@ export default function LiveClassroomPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-primary tracking-widest">Platform Link (URL)</label>
+                  <label className="text-[10px] font-black uppercase text-primary tracking-widest">Platform Link (Google Meet/Zoom)</label>
                   <div className="relative">
                     <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input 
@@ -140,12 +160,11 @@ export default function LiveClassroomPage() {
                       onChange={(e) => setNewSessionLink(e.target.value)}
                     />
                   </div>
-                  <p className="text-[10px] text-muted-foreground italic">Paste your Google Meet or external classroom link here.</p>
                 </div>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setIsStartDialogOpen(false)}>Cancel</Button>
-                <Button onClick={handleStartClass} disabled={isSubmitting || !newSessionLink} className="bg-primary">
+                <Button onClick={() => handleStartClass('general')} disabled={isSubmitting || !newSessionLink} className="bg-primary font-bold">
                   {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Tv className="h-4 w-4 mr-2" />}
                   Go Live
                 </Button>
@@ -155,103 +174,171 @@ export default function LiveClassroomPage() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {sessionsLoading ? (
-          <div className="col-span-full py-20 text-center">
-            <Loader2 className="h-10 w-10 animate-spin mx-auto opacity-20" />
-            <p className="mt-4 text-xs font-black uppercase tracking-widest text-muted-foreground">Scanning for Active Sessions...</p>
+      {isTeacher && assignedMissions && assignedMissions.length > 0 && (
+        <section className="space-y-6">
+          <h2 className="text-xl font-black uppercase tracking-widest text-primary flex items-center gap-2">
+            <MessageSquare className="h-5 w-5" /> Missions Ready for Instruction
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {assignedMissions.map((mission) => (
+              <Card key={mission.id} className="border-2 border-primary/20 shadow-lg bg-primary/5 hover:border-primary transition-all">
+                <CardHeader className="pb-2">
+                  <div className="flex justify-between items-start mb-2">
+                    <Badge className="bg-primary text-white font-black text-[9px] uppercase">{mission.subject}</Badge>
+                    <span className="text-[9px] font-black uppercase text-muted-foreground flex items-center gap-1">
+                      <CalendarDays className="h-3 w-3" /> Scheduled: {mission.scheduledTime}
+                    </span>
+                  </div>
+                  <CardTitle className="text-xl font-black tracking-tight">{mission.topic}</CardTitle>
+                  <CardDescription className="text-xs font-bold text-primary/60 uppercase">Learner: {mission.learnerName}</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <p className="text-xs text-muted-foreground line-clamp-2 italic">"{mission.description}"</p>
+                  <Dialog open={isMissionDialogOpen && selectedMission?.id === mission.id} onOpenChange={(open) => {
+                    setIsMissionDialogOpen(open);
+                    if (open) setSelectedMission(mission);
+                  }}>
+                    <DialogTrigger asChild>
+                      <Button className="w-full bg-primary hover:bg-primary/90 font-black uppercase tracking-widest text-xs h-11 gap-2">
+                        <PlayCircle className="h-4 w-4" /> Initialize Mission
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-md">
+                      <DialogHeader>
+                        <DialogTitle className="text-2xl font-black uppercase tracking-tighter">Mission Activation</DialogTitle>
+                        <DialogDescription>Provide the classroom link for <strong>{mission.learnerName}</strong> to join.</DialogDescription>
+                      </DialogHeader>
+                      <div className="py-6 space-y-4">
+                        <div className="p-4 bg-muted/50 rounded-xl space-y-1">
+                          <p className="text-[10px] font-black uppercase opacity-50">Assigned Topic</p>
+                          <p className="font-bold text-primary">{mission.topic}</p>
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-[10px] font-black uppercase text-primary tracking-widest">Instructional Link (URL)</label>
+                          <div className="relative">
+                            <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input 
+                              placeholder="https://meet.google.com/..." 
+                              className="pl-9 h-12"
+                              value={newSessionLink}
+                              onChange={(e) => setNewSessionLink(e.target.value)}
+                            />
+                          </div>
+                          <p className="text-[10px] text-muted-foreground italic px-1">Paste your Google Meet or external platform URL.</p>
+                        </div>
+                      </div>
+                      <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsMissionDialogOpen(false)}>Cancel</Button>
+                        <Button onClick={() => handleStartClass('mission')} disabled={isSubmitting || !newSessionLink} className="bg-primary font-bold">
+                          {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Tv className="h-4 w-4 mr-2" />}
+                          Start Mission
+                        </Button>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
+                </CardContent>
+              </Card>
+            ))}
           </div>
-        ) : activeSessions && activeSessions.length > 0 ? (
-          activeSessions.map((session) => (
-            <Card key={session.id} className="edu-card-hover border-none shadow-lg overflow-hidden group">
-              <CardHeader className="bg-primary/5 pb-4">
-                <div className="flex justify-between items-start">
-                  <Badge className="bg-red-500 text-white border-none font-black text-[10px] uppercase animate-pulse">
-                    Session Active
-                  </Badge>
-                  <Users className="h-4 w-4 text-muted-foreground" />
-                </div>
-                <CardTitle className="text-xl font-headline mt-2">{session.topic}</CardTitle>
-                <CardDescription className="uppercase text-[10px] font-black tracking-widest text-primary flex items-center gap-2">
-                  <BookOpen className="h-3 w-3" /> {session.subject}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-4 space-y-4">
-                <div className="p-3 bg-muted/30 rounded-lg space-y-1">
-                  <p className="text-[9px] font-black uppercase text-muted-foreground">Instructional Provider</p>
-                  <p className="text-sm font-bold">{session.teacherName}</p>
-                </div>
-                
-                <div className="flex gap-2">
-                  <Button 
-                    className="flex-1 bg-accent hover:bg-accent/90 font-bold gap-2"
-                    asChild
-                  >
-                    <a href={session.sessionLink} target="_blank" rel="noopener noreferrer">
-                      Join External Class <ExternalLink className="h-4 w-4" />
-                    </a>
-                  </Button>
-                  
-                  {isTeacher && session.teacherId === user?.uid && (
-                    <Button 
-                      variant="destructive" 
-                      size="icon" 
-                      className="shrink-0"
-                      onClick={() => handleEndCall(session.id)}
-                    >
-                      <XCircleIcon className="h-5 w-5" />
-                    </Button>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          ))
-        ) : (
-          <div className="col-span-full py-32 border-2 border-dashed rounded-3xl flex flex-col items-center justify-center bg-white/50 text-center space-y-4">
-            <div className="p-6 rounded-full bg-muted/20">
-              <LinkIcon className="h-12 w-12 text-muted-foreground opacity-30" />
-            </div>
-            <h3 className="text-xl font-headline font-bold text-muted-foreground">No Live Sessions</h3>
-            <p className="text-sm text-muted-foreground/60 max-w-xs">Educators must create a session with a link before learners can join.</p>
-          </div>
-        )}
-      </div>
+        </section>
+      )}
 
-      {/* Instructional Reminder */}
-      <Card className="border-none shadow-md bg-primary/5">
-        <CardContent className="p-6 flex items-start gap-4">
-          <div className="p-3 bg-primary/10 rounded-xl">
-            <ShieldCheck className="h-6 w-6 text-primary" />
+      <section className="space-y-6">
+        <h2 className="text-xl font-black uppercase tracking-widest text-foreground flex items-center gap-2">
+          <Users className="h-5 w-5 text-accent" /> Active Learning Sessions
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {sessionsLoading ? (
+            <div className="col-span-full py-20 text-center">
+              <Loader2 className="h-10 w-10 animate-spin mx-auto opacity-20" />
+              <p className="mt-4 text-xs font-black uppercase tracking-widest text-muted-foreground">Scanning for Active Instruction...</p>
+            </div>
+          ) : activeSessions && activeSessions.length > 0 ? (
+            activeSessions.map((session) => (
+              <Card key={session.id} className="edu-card-hover border-none shadow-xl overflow-hidden group bg-white">
+                <CardHeader className="bg-primary/5 pb-4">
+                  <div className="flex justify-between items-start">
+                    <Badge className="bg-red-500 text-white border-none font-black text-[10px] uppercase animate-pulse">
+                      LIVE NOW
+                    </Badge>
+                    <Tv className="h-4 w-4 text-primary opacity-20" />
+                  </div>
+                  <CardTitle className="text-2xl font-headline font-black mt-2 tracking-tight group-hover:text-primary transition-colors">
+                    {session.topic}
+                  </CardTitle>
+                  <CardDescription className="uppercase text-[10px] font-black tracking-widest text-primary flex items-center gap-2">
+                    <BookOpen className="h-3 w-3" /> {session.subject}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="pt-6 space-y-6">
+                  <div className="flex items-center gap-3 p-3 bg-muted/30 rounded-xl">
+                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center font-black text-primary">
+                      {session.teacherName.charAt(0)}
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-[9px] font-black uppercase text-muted-foreground">Certified Instructor</p>
+                      <p className="text-sm font-bold">{session.teacherName}</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex gap-2">
+                    <Button 
+                      className="flex-1 bg-accent hover:bg-accent/90 font-black uppercase tracking-widest text-xs h-12 gap-2"
+                      asChild
+                    >
+                      <a href={session.sessionLink} target="_blank" rel="noopener noreferrer">
+                        Join Platform <ExternalLink className="h-4 w-4" />
+                      </a>
+                    </Button>
+                    
+                    {isTeacher && session.teacherId === user?.uid && (
+                      <Button 
+                        variant="destructive" 
+                        size="icon" 
+                        className="shrink-0 h-12 w-12"
+                        onClick={() => handleEndCall(session.id)}
+                      >
+                        <XCircle className="h-6 w-6" />
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            ))
+          ) : (
+            <div className="col-span-full py-32 border-4 border-dashed rounded-[3rem] flex flex-col items-center justify-center bg-white/50 text-center space-y-6">
+              <div className="p-8 rounded-full bg-muted/20 relative">
+                <LinkIcon className="h-16 w-16 text-muted-foreground opacity-30" />
+                <div className="absolute inset-0 animate-ping rounded-full border-2 border-muted/20" />
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-2xl font-headline font-black text-muted-foreground uppercase tracking-tight">No Active Sessions</h3>
+                <p className="text-sm text-muted-foreground/60 max-w-xs mx-auto">
+                  {isTeacher 
+                    ? "Activate an assigned mission or start a general session to begin teaching." 
+                    : "Educators must create a session before learners can join. Check back soon!"}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Security Advisory */}
+      <Card className="border-none shadow-lg bg-gradient-to-r from-primary/5 to-accent/5 overflow-hidden relative">
+        <div className="absolute top-0 left-0 w-1 h-full bg-primary" />
+        <CardContent className="p-8 flex items-start gap-6">
+          <div className="p-4 bg-white rounded-2xl shadow-sm border border-primary/10">
+            <ShieldCheck className="h-8 w-8 text-primary" />
           </div>
-          <div className="space-y-1">
-            <h4 className="font-bold text-sm uppercase tracking-widest text-primary">Security Protocol</h4>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              For security, only join sessions hosted by certified educators within the EDUGEN portal. Clicking "Join External Class" will open your session in a new tab on platforms like Google Meet or Zoom.
+          <div className="space-y-2">
+            <h4 className="font-black text-sm uppercase tracking-[0.2em] text-primary">Protocol for Synchronous Instruction</h4>
+            <p className="text-sm text-muted-foreground leading-relaxed max-w-3xl">
+              For system integrity, all instructional sessions must be hosted on certified external platforms. Ensure you are signed in with your professional Ministry credentials. All session links are audited for user safety within the EDUGEN digital environment.
             </p>
           </div>
         </CardContent>
       </Card>
     </div>
-  );
-}
-
-function XCircleIcon(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <path d="m15 9-6 6" />
-      <path d="m9 9 6 6" />
-    </svg>
   );
 }

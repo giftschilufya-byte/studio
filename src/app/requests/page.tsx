@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -19,7 +20,8 @@ import {
   Filter,
   CheckCircle2,
   Trash2,
-  CalendarDays
+  CalendarDays,
+  ArrowRight
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -41,9 +43,11 @@ import {
 } from '@/components/ui/select';
 import { ZAMBIAN_SUBJECTS, ZAMBIAN_GRADES } from '@/app/lib/zambian-curriculum';
 import { toast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 export default function LessonRequestsPage() {
   const { firestore, user } = useFirebase();
+  const router = useRouter();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isPostDialogOpen, setIsPostDialogOpen] = React.useState(false);
   const [isAcceptDialogOpen, setIsAcceptDialogOpen] = React.useState(false);
@@ -106,7 +110,7 @@ export default function LessonRequestsPage() {
       assignedAt: serverTimestamp(),
     });
     
-    toast({ title: "Mission Accepted", description: `You have been assigned. Lesson set for ${scheduledTime}.` });
+    toast({ title: "Mission Accepted", description: `You have been assigned. Go to Live Classroom to start the session when ready.` });
     setIsAcceptDialogOpen(false);
     setSelectedRequestId(null);
     setScheduledTime('');
@@ -131,7 +135,7 @@ export default function LessonRequestsPage() {
       subject: req.subject,
       requestId: req.id,
       status: 'pending',
-      amount: 50, // Arbitrary payout for a completed lesson mission
+      amount: 50,
       createdAt: serverTimestamp(),
     });
 
@@ -262,9 +266,18 @@ export default function LessonRequestsPage() {
                       )}
 
                       {!isLearner && req.status === 'assigned' && req.teacherId === user?.uid && (
-                        <Button onClick={() => handleCompleteMission(req)} className="bg-blue-600 hover:bg-blue-700 font-bold h-9">
-                          Complete & Claim Payout
-                        </Button>
+                        <div className="flex gap-2">
+                          <Button 
+                            variant="outline"
+                            onClick={() => router.push('/classroom')}
+                            className="font-bold h-9 gap-2"
+                          >
+                            Go to Class <ArrowRight className="h-4 w-4" />
+                          </Button>
+                          <Button onClick={() => handleCompleteMission(req)} className="bg-blue-600 hover:bg-blue-700 font-bold h-9">
+                            Complete Mission
+                          </Button>
+                        </div>
                       )}
 
                       {!isLearner && req.status === 'assigned' && req.teacherId !== user?.uid && (
