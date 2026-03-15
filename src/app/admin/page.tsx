@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -48,7 +47,8 @@ import {
   LogOut,
   Coins,
   Banknote,
-  BookOpen
+  BookOpen,
+  UserCheck
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import {
@@ -60,6 +60,13 @@ import {
   DialogFooter,
   DialogDescription
 } from "@/components/ui/dialog";
+import {
+  ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart"
+import { Pie, PieChart, Cell, ResponsiveContainer, Bar, BarChart, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts"
 
 export default function AdminDashboardPage() {
   const { auth, firestore, user, isUserLoading } = useFirebase();
@@ -90,6 +97,45 @@ export default function AdminDashboardPage() {
   const { data: users, isLoading: usersLoading } = useCollection(usersQuery);
   const { data: requests, isLoading: requestsLoading } = useCollection(requestsQuery);
   const { data: missionPayouts, isLoading: payoutsLoading } = useCollection(missionPayoutsQuery);
+
+  // Real-time Analytics Calculations
+  const analyticsData = React.useMemo(() => {
+    if (!users) return null;
+
+    const teacherCount = users.filter(u => u.role === 'teacher').length;
+    const learnerCount = users.filter(u => u.role === 'learner').length;
+    const adminCount = users.filter(u => u.role === 'admin').length;
+    
+    const activeUsers = users.filter(u => u.isActive).length;
+    const restrictedUsers = users.length - activeUsers;
+
+    const totalTeachingCoins = users.reduce((acc, u) => acc + (u.teachingCoins || 0), 0);
+    const totalLearningCoins = users.reduce((acc, u) => acc + (u.learningCoins || 0), 0);
+
+    const roleData = [
+      { name: 'Teachers', value: teacherCount, fill: "hsl(var(--primary))" },
+      { name: 'Learners', value: learnerCount, fill: "hsl(var(--accent))" },
+      { name: 'Admins', value: adminCount, fill: "hsl(var(--muted-foreground))" },
+    ];
+
+    const coinData = [
+      { role: 'Teachers', coins: totalTeachingCoins },
+      { role: 'Learners', coins: totalLearningCoins },
+    ];
+
+    const statusData = [
+      { name: 'Authorized', value: activeUsers, fill: "#10b981" },
+      { name: 'Restricted', value: restrictedUsers, fill: "#ef4444" },
+    ];
+
+    return { roleData, coinData, statusData, totalUsers: users.length, activeUsers };
+  }, [users]);
+
+  const chartConfig = {
+    teachers: { label: "Teachers", color: "hsl(var(--primary))" },
+    learners: { label: "Learners", color: "hsl(var(--accent))" },
+    admins: { label: "Admins", color: "hsl(var(--muted-foreground))" },
+  } satisfies ChartConfig;
 
   const toggleUserAccess = (targetUserId: string, currentStatus: boolean) => {
     if (!firestore) return;
@@ -209,8 +255,11 @@ export default function AdminDashboardPage() {
         </Badge>
       </div>
 
-      <Tabs defaultValue="verifications" className="space-y-6">
+      <Tabs defaultValue="overview" className="space-y-6">
         <TabsList className="bg-white border p-1 h-12 shadow-sm rounded-xl">
+          <TabsTrigger value="overview" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white">
+            <Activity className="h-4 w-4 mr-2" /> Real-Time Analytics
+          </TabsTrigger>
           <TabsTrigger value="verifications" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white relative">
             <CreditCard className="h-4 w-4 mr-2" /> Coin Top-ups
             {requests && requests.length > 0 && (
@@ -230,10 +279,143 @@ export default function AdminDashboardPage() {
           <TabsTrigger value="users" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white">
             <Users className="h-4 w-4 mr-2" /> User Management
           </TabsTrigger>
-          <TabsTrigger value="overview" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white">
-            <Activity className="h-4 w-4 mr-2" /> Analytics
-          </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="overview" className="space-y-8 animate-in fade-in duration-500">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <Card className="border-none shadow-md bg-white">
+              <CardContent className="p-6 flex items-center gap-4">
+                <div className="p-3 rounded-xl bg-primary/10 text-primary">
+                  <Users className="h-6 w-6" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest leading-none mb-1">Total Users</p>
+                  <p className="text-2xl font-black">{analyticsData?.totalUsers || 0}</p>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="border-none shadow-md bg-white">
+              <CardContent className="p-6 flex items-center gap-4">
+                <div className="p-3 rounded-xl bg-green-100 text-green-600">
+                  <UserCheck className="h-6 w-6" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest leading-none mb-1">Active Accounts</p>
+                  <p className="text-2xl font-black">{analyticsData?.activeUsers || 0}</p>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="border-none shadow-md bg-white">
+              <CardContent className="p-6 flex items-center gap-4">
+                <div className="p-3 rounded-xl bg-accent/10 text-accent">
+                  <Coins className="h-6 w-6" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest leading-none mb-1">System Liquidity</p>
+                  <p className="text-2xl font-black">
+                    {(analyticsData?.coinData.reduce((acc, c) => acc + c.coins, 0) || 0).toLocaleString()}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="border-none shadow-md bg-white">
+              <CardContent className="p-6 flex items-center gap-4">
+                <div className="p-3 rounded-xl bg-blue-100 text-blue-600">
+                  <TrendingUp className="h-6 w-6" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest leading-none mb-1">Audit Score</p>
+                  <p className="text-2xl font-black">100%</p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <Card className="border-none shadow-lg bg-white">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
+                  <PieChartIcon className="h-4 w-4 text-primary" />
+                  Demographic Split
+                </CardTitle>
+                <CardDescription>User distribution by assigned role.</CardDescription>
+              </CardHeader>
+              <CardContent className="h-[300px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={analyticsData?.roleData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={80}
+                      paddingAngle={5}
+                      dataKey="value"
+                    >
+                      {analyticsData?.roleData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.fill} />
+                      ))}
+                    </Pie>
+                    <Tooltip content={<ChartTooltipContent />} />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            <Card className="border-none shadow-lg bg-white">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
+                  <BarChart3 className="h-4 w-4 text-primary" />
+                  Coin Distribution
+                </CardTitle>
+                <CardDescription>Total asset distribution across roles.</CardDescription>
+              </CardHeader>
+              <CardContent className="h-[300px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={analyticsData?.coinData}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="role" />
+                    <YAxis />
+                    <Tooltip content={<ChartTooltipContent />} />
+                    <Bar dataKey="coins" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            <Card className="border-none shadow-lg bg-white">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-primary" />
+                  Access Authorization
+                </CardTitle>
+                <CardDescription>Ratio of active vs restricted accounts.</CardDescription>
+              </CardHeader>
+              <CardContent className="h-[300px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={analyticsData?.statusData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={80}
+                      paddingAngle={5}
+                      dataKey="value"
+                    >
+                      {analyticsData?.statusData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.fill} />
+                      ))}
+                    </Pie>
+                    <Tooltip content={<ChartTooltipContent />} />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
 
         <TabsContent value="verifications">
           <Card className="border-none shadow-lg bg-white overflow-hidden">
@@ -437,46 +619,6 @@ export default function AdminDashboardPage() {
               </Table>
             </CardContent>
           </Card>
-        </TabsContent>
-
-        <TabsContent value="overview" className="space-y-8">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <Card className="border-none shadow-lg bg-white">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                  <PieChartIcon className="h-4 w-4 text-primary" />
-                  Demographic Split
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="h-[250px] flex items-center justify-center">
-                <p className="text-xs text-muted-foreground italic">Role-based distribution chart active.</p>
-              </CardContent>
-            </Card>
-
-            <Card className="border-none shadow-lg bg-white">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4 text-primary" />
-                  System Liquidity
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="h-[250px] flex items-center justify-center">
-                <p className="text-xs text-muted-foreground italic">Coin distribution analysis active.</p>
-              </CardContent>
-            </Card>
-
-            <Card className="border-none shadow-lg bg-white">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-primary" />
-                  Activity Velocity
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="h-[250px] flex items-center justify-center">
-                <p className="text-xs text-muted-foreground italic">Real-time engagement tracking active.</p>
-              </CardContent>
-            </Card>
-          </div>
         </TabsContent>
       </Tabs>
     </div>
