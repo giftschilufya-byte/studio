@@ -37,6 +37,7 @@ const GenerateLessonPlanOutputSchema = z.object({
     sectionTitle: z.string().describe('The title of the lesson section.'),
     activities: z.array(z.string()).describe('A list of detailed activities for this section.'),
     estimatedTimeMinutes: z.number().int().describe('The estimated duration for this section in minutes.'),
+    visualAidPrompt: z.string().optional().describe('A descriptive prompt for an AI image generator to create a visual aid for this section.'),
   })).describe('An array of structured lesson sections.'),
   materialsNeeded: z.array(z.string()).describe('A list of all materials and resources required.'),
   differentiationStrategies: z.array(z.string()).describe('Strategies to support diverse learners.'),
@@ -84,6 +85,7 @@ Your lesson plan must include:
 1. SMART learning objectives focused on competence.
 2. Structured sections (Starter, Exposition, Practice, Assessment, Differentiation).
 3. Specific differentiation strategies for the Zambian classroom context.
+4. For important sections, provide a "visualAidPrompt" which describes an educational illustration that would help students understand the concept visually.
 
 Please provide the output in JSON format.`,
 });

@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { useSearchParams } from "next/navigation"
 import { generateLessonPlan, GenerateLessonPlanOutput } from "@/ai/flows/generate-lesson-plan"
+import { generateImage } from "@/ai/flows/generate-image"
 import { Button } from "@/components/ui/button"
 import {
   Form,
@@ -64,7 +65,9 @@ import {
   ChevronDown,
   ListTree,
   Calendar as CalendarIcon,
-  Layers
+  Layers,
+  ImageIcon,
+  Sparkles
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { OfficialHeader } from "@/components/official-header"
@@ -85,6 +88,47 @@ const lessonSchema = z.object({
     date: z.string().min(1, "Date is required"),
   })),
 })
+
+function VisualAid({ prompt }: { prompt?: string }) {
+  const [imageUrl, setImageUrl] = React.useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = React.useState(false);
+
+  if (!prompt) return null;
+
+  const handleGenerate = async () => {
+    setIsGenerating(true);
+    try {
+      const url = await generateImage({ prompt });
+      setImageUrl(url);
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Generation Failed', description: 'Could not create visual aid.' });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  return (
+    <div className="mt-4 print:mt-2">
+      {imageUrl ? (
+        <div className="rounded-xl overflow-hidden border-2 border-primary/10 shadow-sm bg-white">
+          <img src={imageUrl} alt="Visual Aid" className="w-full h-auto object-cover max-h-[400px]" />
+          <p className="p-2 text-[10px] italic text-muted-foreground bg-muted/30 text-center">AI-Generated Instructional Aid</p>
+        </div>
+      ) : (
+        <Button 
+          variant="outline" 
+          size="sm" 
+          className="h-8 text-[10px] font-black uppercase tracking-widest gap-2 bg-primary/5 border-primary/20 hover:bg-primary hover:text-white transition-all print:hidden"
+          onClick={handleGenerate}
+          disabled={isGenerating}
+        >
+          {isGenerating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
+          Generate Visual Aid
+        </Button>
+      )}
+    </div>
+  );
+}
 
 function LessonPlannerContent() {
   const searchParams = useSearchParams()
@@ -588,14 +632,17 @@ function LessonPlannerContent() {
                                     <TableCell className="font-bold text-primary border print:text-black">{section.estimatedTimeMinutes} mins</TableCell>
                                     <TableCell className="font-black uppercase text-xs border print:text-black">{section.sectionTitle}</TableCell>
                                     <TableCell className="border print:text-black">
-                                      <ul className="space-y-2">
-                                        {section.activities.map((act, j) => (
-                                          <li key={j} className="text-sm flex gap-2">
-                                            <span className="text-primary font-bold print:text-black">•</span>
-                                            {act}
-                                          </li>
-                                        ))}
-                                      </ul>
+                                      <div className="space-y-4">
+                                        <ul className="space-y-2">
+                                          {section.activities.map((act, j) => (
+                                            <li key={j} className="text-sm flex gap-2">
+                                              <span className="text-primary font-bold print:text-black">•</span>
+                                              {act}
+                                            </li>
+                                          ))}
+                                        </ul>
+                                        <VisualAid prompt={section.visualAidPrompt} />
+                                      </div>
                                     </TableCell>
                                   </TableRow>
                                 ))}

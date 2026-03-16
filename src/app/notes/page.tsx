@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -9,6 +8,7 @@ import {
   generateStudyNotes, 
   GenerateStudyNotesOutput 
 } from "@/ai/flows/generate-study-notes"
+import { generateImage } from "@/ai/flows/generate-image"
 import { Button } from "@/components/ui/button"
 import {
   Form,
@@ -51,7 +51,8 @@ import {
   Layout,
   Library,
   History,
-  Printer
+  Printer,
+  Sparkles
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { OfficialHeader } from "@/components/official-header"
@@ -67,6 +68,49 @@ const formSchema = z.object({
   depth: z.enum(['Brief', 'Detailed', 'Comprehensive']),
   focus: z.enum(['General', 'Exam Prep', 'Simplified']),
 })
+
+function NoteVisualAid({ prompt }: { prompt?: string }) {
+  const [imageUrl, setImageUrl] = React.useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = React.useState(false);
+
+  if (!prompt) return null;
+
+  const handleGenerate = async () => {
+    setIsGenerating(true);
+    try {
+      const url = await generateImage({ prompt });
+      setImageUrl(url);
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Generation Failed', description: 'Could not create visual aid.' });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  return (
+    <div className="mt-6 mb-8 print:my-4">
+      {imageUrl ? (
+        <div className="rounded-2xl overflow-hidden border-4 border-white shadow-xl bg-white">
+          <img src={imageUrl} alt="Instructional Visual" className="w-full h-auto object-cover" />
+          <div className="p-3 bg-primary/5 text-center">
+            <p className="text-[10px] font-black uppercase tracking-widest text-primary/60">Study Resource Illustration</p>
+          </div>
+        </div>
+      ) : (
+        <Button 
+          variant="outline" 
+          size="sm" 
+          className="gap-2 bg-accent/5 border-accent/20 hover:bg-accent hover:text-white transition-all print:hidden"
+          onClick={handleGenerate}
+          disabled={isGenerating}
+        >
+          {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          Generate Study Illustration
+        </Button>
+      )}
+    </div>
+  );
+}
 
 export default function NotesPage() {
   const { firestore, user } = useFirebase()
@@ -368,6 +412,7 @@ export default function NotesPage() {
                       <div className="prose prose-sm max-w-none text-muted-foreground leading-relaxed whitespace-pre-wrap pl-4 print:text-black">
                         {section.content}
                       </div>
+                      <NoteVisualAid prompt={section.visualAidPrompt} />
                     </div>
                   ))}
 
