@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -75,7 +74,7 @@ const lessonSchema = z.object({
   topic: z.string().min(2, "Topic is required"),
   gradeLevel: z.string().min(1, "Level is required"),
   subject: z.string().min(1, "Subject is required"),
-  durationMinutes: z.coerce.number().min(40).max(60),
+  durationMinutes: z.coerce.number().min(40).max(80),
   templateType: z.enum(['direct instruction', 'inquiry', 'lab', 'discussion']),
   previousKnowledge: z.string().optional(),
 })
@@ -321,6 +320,7 @@ export default function LessonPlannerPage() {
                                     <SelectItem value="40">40m</SelectItem>
                                     <SelectItem value="45">45m</SelectItem>
                                     <SelectItem value="60">60m</SelectItem>
+                                    <SelectItem value="80">80m</SelectItem>
                                   </SelectContent>
                                 </Select>
                                 <FormMessage />
@@ -374,7 +374,7 @@ export default function LessonPlannerPage() {
                     {/* Official Header */}
                     <div className="text-center space-y-2 mb-10 border-b-2 border-black pb-6">
                       <h2 className="text-xl font-black uppercase tracking-widest">Ministry of Education</h2>
-                      <h1 className="text-2xl font-black uppercase">SAMPLE {form.getValues().subject.toUpperCase()} LESSON PLAN</h1>
+                      <h1 className="text-2xl font-black uppercase">SAMPLE {form.getValues().subject?.toUpperCase() || 'LESSON'} PLAN</h1>
                     </div>
 
                     {/* Metadata Section */}
@@ -394,7 +394,7 @@ export default function LessonPlannerPage() {
                         </div>
                         <div className="flex gap-2">
                           <span className="font-black uppercase w-32 shrink-0">Time/Duration:</span>
-                          <span className="border-b border-black flex-1 italic">08:30 to 09:10 ({lessonPlan.steps.reduce((acc, s) => acc + parseInt(s.timeAllocated), 0) || 40} mins)</span>
+                          <span className="border-b border-black flex-1 italic">08:30 to 09:50 ({lessonPlan.steps.reduce((acc, s) => acc + parseInt(s.timeAllocated) || 0, 0) || form.getValues().durationMinutes} mins)</span>
                         </div>
                         <div className="flex gap-2">
                           <span className="font-black uppercase w-32 shrink-0">Grade:</span>

@@ -14,7 +14,7 @@ const GenerateLessonPlanInputSchema = z.object({
   topic: z.string().describe('The specific topic for the lesson.'),
   gradeLevel: z.string().describe('The level of the students (e.g., "Grade 5B").'),
   subject: z.string().describe('The subject of the lesson (e.g., "Mathematics").'),
-  durationMinutes: z.number().int().min(40).max(60).describe('The desired duration of the lesson in minutes.'),
+  durationMinutes: z.number().int().min(40).max(80).describe('The desired duration of the lesson in minutes.'),
   templateType: z.enum(['direct instruction', 'inquiry', 'lab', 'discussion']).describe('The type of lesson plan template to use.'),
   previousKnowledge: z.string().optional().describe('Optional: What students should already know.'),
 });
