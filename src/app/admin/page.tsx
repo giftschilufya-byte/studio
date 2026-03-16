@@ -49,7 +49,13 @@ import {
   Banknote,
   BookOpen,
   UserCheck,
-  Trash2
+  Trash2,
+  History,
+  Zap,
+  StickyNote,
+  CalendarDays,
+  FileText,
+  Search
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import {
@@ -79,10 +85,12 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart"
 import { Pie, PieChart, Cell, ResponsiveContainer, Bar, BarChart, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts"
+import { Input } from '@/components/ui/input';
 
 export default function AdminDashboardPage() {
   const { auth, firestore, user, isUserLoading } = useFirebase();
   const router = useRouter();
+  const [searchTerm, setSearchTerm] = React.useState('');
   
   const currentUserDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -91,6 +99,7 @@ export default function AdminDashboardPage() {
 
   const { data: userData, isLoading: profileLoading } = useDoc(currentUserDocRef);
 
+  // Core Data Queries
   const usersQuery = useMemoFirebase(() => {
     if (!firestore || userData?.role !== 'admin') return null;
     return collection(firestore, 'users');
@@ -106,11 +115,61 @@ export default function AdminDashboardPage() {
     return query(collection(firestore, 'missionPayouts'), orderBy('createdAt', 'desc'));
   }, [firestore, userData?.role]);
 
+  // Content Audit Queries
+  const plansQuery = useMemoFirebase(() => {
+    if (!firestore || userData?.role !== 'admin') return null;
+    return query(collection(firestore, 'lessonPlans'), orderBy('createdAt', 'desc'));
+  }, [firestore, userData?.role]);
+
+  const schemesQuery = useMemoFirebase(() => {
+    if (!firestore || userData?.role !== 'admin') return null;
+    return query(collection(firestore, 'schemes'), orderBy('createdAt', 'desc'));
+  }, [firestore, userData?.role]);
+
+  const notesQuery = useMemoFirebase(() => {
+    if (!firestore || userData?.role !== 'admin') return null;
+    return query(collection(firestore, 'studyNotes'), orderBy('createdAt', 'desc'));
+  }, [firestore, userData?.role]);
+
+  const forecastsQuery = useMemoFirebase(() => {
+    if (!firestore || userData?.role !== 'admin') return null;
+    return query(collection(firestore, 'weeklyForecasts'), orderBy('createdAt', 'desc'));
+  }, [firestore, userData?.role]);
+
   const { data: users, isLoading: usersLoading } = useCollection(usersQuery);
   const { data: requests, isLoading: requestsLoading } = useCollection(requestsQuery);
   const { data: missionPayouts, isLoading: payoutsLoading } = useCollection(missionPayoutsQuery);
+  
+  const { data: plans } = useCollection(plansQuery);
+  const { data: schemes } = useCollection(schemesQuery);
+  const { data: notes } = useCollection(notesQuery);
+  const { data: forecasts } = useCollection(forecastsQuery);
 
-  // Real-time Analytics Calculations
+  // Unified Activity Feed
+  const allActivities = React.useMemo(() => {
+    const list: any[] = [];
+    if (plans) plans.forEach(p => list.push({ ...p, activityType: 'Lesson Plan', icon: Zap, color: 'text-primary' }));
+    if (schemes) schemes.forEach(s => list.push({ ...s, activityType: 'Curriculum Scheme', icon: BookOpen, color: 'text-accent' }));
+    if (notes) notes.forEach(n => list.push({ ...n, activityType: 'Study Note', icon: StickyNote, color: 'text-emerald-600' }));
+    if (forecasts) forecasts.forEach(f => list.push({ ...f, activityType: 'Weekly Forecast', icon: CalendarDays, color: 'text-orange-600' }));
+    
+    return list.sort((a, b) => {
+      const dateA = a.createdAt?.toMillis?.() || 0;
+      const dateB = b.createdAt?.toMillis?.() || 0;
+      return dateB - dateA;
+    });
+  }, [plans, schemes, notes, forecasts]);
+
+  const filteredActivities = React.useMemo(() => {
+    if (!searchTerm) return allActivities;
+    return allActivities.filter(a => 
+      a.topic?.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      a.subject?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      a.activityType?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [allActivities, searchTerm]);
+
+  // Analytics Calculations
   const analyticsData = React.useMemo(() => {
     if (!users) return null;
 
@@ -167,7 +226,6 @@ export default function AdminDashboardPage() {
   const handleDeleteUser = (targetUserId: string) => {
     if (!firestore) return;
     deleteDocumentNonBlocking(doc(firestore, 'users', targetUserId));
-    // Also cleanup profiles (Optional but good practice)
     deleteDocumentNonBlocking(doc(firestore, 'teacherProfiles', targetUserId));
     deleteDocumentNonBlocking(doc(firestore, 'learnerProfiles', targetUserId));
     deleteDocumentNonBlocking(doc(firestore, 'adminProfiles', targetUserId));
@@ -224,7 +282,7 @@ export default function AdminDashboardPage() {
     });
     toast({
       title: 'Payout Approved',
-      description: `Mission payment of 50 Coins finalized for ${payout.teacherName}.`,
+      description: `Mission payment finalized for ${payout.teacherName}.`,
     });
   };
 
@@ -278,7 +336,7 @@ export default function AdminDashboardPage() {
           <h1 className="text-3xl font-headline font-bold text-primary flex items-center gap-3">
             <ShieldCheck className="h-8 w-8" /> System Distribution & Control
           </h1>
-          <p className="text-muted-foreground">Manage user roles, distribute coins, and audit system health.</p>
+          <p className="text-muted-foreground">Manage user roles, distribute coins, and audit system activity.</p>
         </div>
         <Badge variant="outline" className="px-4 py-2 bg-accent/5 border-accent/20 text-accent font-black uppercase tracking-widest text-[10px]">
           Root Access Active
@@ -286,12 +344,15 @@ export default function AdminDashboardPage() {
       </div>
 
       <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="bg-white border p-1 h-12 shadow-sm rounded-xl">
+        <TabsList className="bg-white border p-1 h-12 shadow-sm rounded-xl overflow-x-auto flex-nowrap whitespace-nowrap">
           <TabsTrigger value="overview" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white">
-            <Activity className="h-4 w-4 mr-2" /> Real-Time Analytics
+            <Activity className="h-4 w-4 mr-2" /> Overview
+          </TabsTrigger>
+          <TabsTrigger value="audit" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white">
+            <History className="h-4 w-4 mr-2" /> Activity Audit
           </TabsTrigger>
           <TabsTrigger value="verifications" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white relative">
-            <CreditCard className="h-4 w-4 mr-2" /> Coin Top-ups
+            <CreditCard className="h-4 w-4 mr-2" /> Top-ups
             {requests && requests.length > 0 && (
               <Badge className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center bg-destructive text-white border-white">
                 {requests.length}
@@ -299,7 +360,7 @@ export default function AdminDashboardPage() {
             )}
           </TabsTrigger>
           <TabsTrigger value="missions" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white relative">
-            <Banknote className="h-4 w-4 mr-2" /> Mission Payouts
+            <Banknote className="h-4 w-4 mr-2" /> Payouts
             {missionPayouts && missionPayouts.filter(p => p.status === 'pending').length > 0 && (
               <Badge className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center bg-orange-500 text-white border-white">
                 {missionPayouts.filter(p => p.status === 'pending').length}
@@ -307,7 +368,7 @@ export default function AdminDashboardPage() {
             )}
           </TabsTrigger>
           <TabsTrigger value="users" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white">
-            <Users className="h-4 w-4 mr-2" /> User Management
+            <Users className="h-4 w-4 mr-2" /> Users
           </TabsTrigger>
         </TabsList>
 
@@ -354,8 +415,8 @@ export default function AdminDashboardPage() {
                   <TrendingUp className="h-6 w-6" />
                 </div>
                 <div>
-                  <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest leading-none mb-1">Audit Score</p>
-                  <p className="text-2xl font-black">100%</p>
+                  <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest leading-none mb-1">Global Activity</p>
+                  <p className="text-2xl font-black">{allActivities.length}</p>
                 </div>
               </CardContent>
             </Card>
@@ -372,25 +433,23 @@ export default function AdminDashboardPage() {
               </CardHeader>
               <CardContent className="h-[300px]">
                 <ChartContainer config={chartConfig}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={analyticsData?.roleData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={60}
-                        outerRadius={80}
-                        paddingAngle={5}
-                        dataKey="value"
-                      >
-                        {analyticsData?.roleData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.fill} />
-                        ))}
-                      </Pie>
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Legend />
-                    </PieChart>
-                  </ResponsiveContainer>
+                  <PieChart>
+                    <Pie
+                      data={analyticsData?.roleData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={80}
+                      paddingAngle={5}
+                      dataKey="value"
+                    >
+                      {analyticsData?.roleData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.fill} />
+                      ))}
+                    </Pie>
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <Legend />
+                  </PieChart>
                 </ChartContainer>
               </CardContent>
             </Card>
@@ -399,21 +458,19 @@ export default function AdminDashboardPage() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
                   <BarChart3 className="h-4 w-4 text-primary" />
-                  Coin Distribution
+                  Asset Distribution
                 </CardTitle>
-                <CardDescription>Total asset distribution across roles.</CardDescription>
+                <CardDescription>Total coin distribution across roles.</CardDescription>
               </CardHeader>
               <CardContent className="h-[300px]">
                 <ChartContainer config={chartConfig}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={analyticsData?.coinData}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="role" />
-                      <YAxis />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Bar dataKey="coins" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
+                  <BarChart data={analyticsData?.coinData}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="role" />
+                    <YAxis />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <Bar dataKey="coins" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  </BarChart>
                 </ChartContainer>
               </CardContent>
             </Card>
@@ -422,35 +479,105 @@ export default function AdminDashboardPage() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 text-primary" />
-                  Access Authorization
+                  Authorization Status
                 </CardTitle>
                 <CardDescription>Ratio of active vs restricted accounts.</CardDescription>
               </CardHeader>
               <CardContent className="h-[300px]">
                 <ChartContainer config={chartConfig}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={analyticsData?.statusData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={60}
-                        outerRadius={80}
-                        paddingAngle={5}
-                        dataKey="value"
-                      >
-                        {analyticsData?.statusData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.fill} />
-                        ))}
-                      </Pie>
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Legend />
-                    </PieChart>
-                  </ResponsiveContainer>
+                  <PieChart>
+                    <Pie
+                      data={analyticsData?.statusData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={80}
+                      paddingAngle={5}
+                      dataKey="value"
+                    >
+                      {analyticsData?.statusData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.fill} />
+                      ))}
+                    </Pie>
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <Legend />
+                  </PieChart>
                 </ChartContainer>
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        <TabsContent value="audit" className="space-y-6 animate-in fade-in duration-500">
+          <Card className="border-none shadow-lg bg-white overflow-hidden">
+            <CardHeader className="bg-muted/10 border-b flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <History className="h-5 w-5 text-primary" />
+                  Activity Audit Log
+                </CardTitle>
+                <CardDescription>Comprehensive tracking of all teacher-generated pedagogical content.</CardDescription>
+              </div>
+              <div className="relative w-64">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input 
+                  placeholder="Filter log..." 
+                  className="pl-9 h-9 text-xs" 
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[180px]">Timestamp</TableHead>
+                    <TableHead>Instructor</TableHead>
+                    <TableHead>Activity Type</TableHead>
+                    <TableHead>Topic Focus</TableHead>
+                    <TableHead>Subject / Grade</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredActivities.length > 0 ? (
+                    filteredActivities.map((act, idx) => {
+                      const creator = users?.find(u => u.id === act.userId);
+                      return (
+                        <TableRow key={idx}>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {act.createdAt?.toDate?.()?.toLocaleString() || 'System Recorded'}
+                          </TableCell>
+                          <TableCell>
+                            <div className="font-bold text-xs">{creator ? `${creator.firstName} ${creator.lastName}` : 'Unidentified Teacher'}</div>
+                            <div className="text-[10px] text-muted-foreground uppercase">{creator?.email || act.userId}</div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className={`gap-1.5 ${act.color} border-none bg-muted/50 text-[10px] font-black uppercase px-2`}>
+                              <act.icon className="h-3 w-3" /> {act.activityType}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="font-medium text-sm">
+                            {act.topic || 'General Overview'}
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-xs font-bold">{act.subject}</div>
+                            <div className="text-[10px] text-muted-foreground uppercase">{act.gradeLevel}</div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={5} className="h-32 text-center text-muted-foreground italic">
+                        No activity records found matching criteria.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="verifications">
@@ -458,7 +585,7 @@ export default function AdminDashboardPage() {
             <CardHeader className="bg-primary/5 border-b">
               <CardTitle className="text-lg flex items-center gap-2">
                 <Coins className="h-5 w-5 text-accent" />
-                Pending Coin Activation Requests
+                Pending Top-up Requests
               </CardTitle>
               <CardDescription>Review manual payment proof to distribute portal access coins.</CardDescription>
             </CardHeader>
