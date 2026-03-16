@@ -20,6 +20,9 @@ const GenerateLessonPlanInputSchema = z.object({
   learningObjectives: z.array(z.string()).optional().describe('Optional: Specific learning objectives to incorporate.'),
   previousKnowledge: z.string().optional().describe('Optional: What students should already know.'),
   materialsAvailable: z.array(z.string()).optional().describe('Optional: Any specific materials or resources available.'),
+  // Sequence context
+  partNumber: z.number().int().optional().describe('The current part in a multi-lesson sequence.'),
+  totalParts: z.number().int().optional().describe('The total number of parts in a multi-lesson sequence.'),
 });
 export type GenerateLessonPlanInput = z.infer<typeof GenerateLessonPlanInputSchema>;
 
@@ -54,13 +57,21 @@ const generateLessonPlanPrompt = ai.definePrompt({
 CRITICAL INSTRUCTIONS:
 - CURRICULUM APPROACH: Use a Competence-Based Learning approach (not outcome-based).
 - LANGUAGE: English is the language of instruction.
-- GRADE STRUCTURE: Primary ends at Grade 6. Secondary is Forms 1-6 (Form 1 = old Grade 7, Form 2 = old Grade 8, etc.).
+- GRADE STRUCTURE: Primary ends at Grade 6. Secondary is Forms 1-6.
 - SUBJECTS: Ensure specialized sciences (Physics/Chemistry/Biology) are used for Form 4-6, and History/Geography/Civics are separate subjects.
+
+{{#if totalParts}}
+SEQUENCE CONTEXT:
+This is Lesson {{{partNumber}}} of a {{{totalParts}}}-part sequence on the topic: {{{topic}}}.
+- If Part 1: Focus on introduction, core concepts, and diagnostic assessment.
+- If Middle Part: Focus on deep dive, application, and practice.
+- If Final Part: Focus on synthesis, advanced applications, and summative evaluation of the topic.
+{{/if}}
 
 Generate a comprehensive lesson plan for a {{{durationMinutes}}}-minute session:
 Subject: {{{subject}}}
 Level: {{{gradeLevel}}}
-Topic: {{{topic}}}
+Topic: {{{topic}}}{{#if totalParts}} (Part {{{partNumber}}}/{{{totalParts}}}){{/if}}
 Template Type: {{{templateType}}}
 
 {{#if learningObjectives}}Pre-defined Objectives:
