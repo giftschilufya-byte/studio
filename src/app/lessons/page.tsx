@@ -15,6 +15,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -60,7 +61,9 @@ import {
   Library,
   BookOpen,
   History,
-  Printer
+  Printer,
+  ChevronDown,
+  ListTree
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { OfficialHeader } from "@/components/official-header"
@@ -86,7 +89,6 @@ function LessonPlannerContent() {
   const [isSaving, setIsSaving] = React.useState(false)
   const [lesson, setLesson] = React.useState<GenerateLessonPlanOutput | null>(null)
   const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
-  const [selectedSchemeId, setSelectedSchemeId] = React.useState<string | null>(null);
 
   // Fetch saved lesson plans
   const savedLessonsQuery = useMemoFirebase(() => {
@@ -124,23 +126,19 @@ function LessonPlannerContent() {
     },
   })
 
-  const handleSchemeSelect = (id: string) => {
-    setSelectedSchemeId(id);
-    const scheme = savedSchemes?.find(s => s.id === id);
-    if (scheme) {
-      form.setValue('subject', scheme.subject);
-      form.setValue('gradeLevel', scheme.gradeLevel);
-    }
-  };
+  // Watch subject and grade to find matching schemes automatically
+  const currentSubject = form.watch('subject');
+  const currentGrade = form.watch('gradeLevel');
 
-  const handleTopicSelectFromScheme = (topic: string) => {
-    form.setValue('topic', topic);
-    const scheme = savedSchemes?.find(s => s.id === selectedSchemeId);
-    if (scheme) {
-      const weekData = scheme.schemeOfWork?.find((w: any) => w.topic === topic);
-      if (weekData) {
-        form.setValue('previousKnowledge', `Aligned with Week ${weekData.week} of Curriculum Scheme. Objectives: ${weekData.learningObjectives?.join(', ')}`);
-      }
+  const matchingSchemes = React.useMemo(() => {
+    if (!savedSchemes) return [];
+    return savedSchemes.filter(s => s.subject === currentSubject && s.gradeLevel === currentGrade);
+  }, [savedSchemes, currentSubject, currentGrade]);
+
+  const handleTopicSelectFromScheme = (topicData: any) => {
+    form.setValue('topic', topicData.topic);
+    if (topicData.learningObjectives) {
+      form.setValue('previousKnowledge', `Aligned with Week ${topicData.week} of Curriculum Scheme. Objectives: ${topicData.learningObjectives?.join(', ')}`);
     }
   };
 
@@ -257,205 +255,216 @@ function LessonPlannerContent() {
               <CardHeader className="bg-primary/5 pb-4">
                 <CardTitle className="text-lg flex items-center gap-2">
                   <BookOpen className="h-5 w-5 text-primary" />
-                  Source Scheme
+                  Curriculum Source
                 </CardTitle>
-                <CardDescription>Pull topics from your saved library.</CardDescription>
+                <CardDescription>Aligned with your saved schemes.</CardDescription>
               </CardHeader>
               <CardContent className="pt-6 space-y-4">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Select Curriculum</label>
-                  <Select onValueChange={handleSchemeSelect} value={selectedSchemeId || undefined}>
-                    <SelectTrigger className="h-10">
-                      <SelectValue placeholder={schemesLoading ? "Loading..." : "Choose Scheme"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {savedSchemes && savedSchemes.length > 0 ? (
-                        savedSchemes.map((s) => (
-                          <SelectItem key={s.id} value={s.id}>{s.subject} - {s.gradeLevel}</SelectItem>
-                        ))
-                      ) : (
-                        <div className="p-2 text-center text-xs text-muted-foreground italic">No schemes found</div>
-                      )}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {selectedSchemeId && (
-                  <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
-                    <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Select Topic Focus</label>
-                    <Select onValueChange={handleTopicSelectFromScheme}>
-                      <SelectTrigger className="h-10 border-primary/20">
-                        <SelectValue placeholder="Choose Topic Focus" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {savedSchemes?.find(s => s.id === selectedSchemeId)?.schemeOfWork?.map((w: any, idx: number) => (
-                          <SelectItem key={idx} value={w.topic}>Week {w.week}: {w.topic}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                {matchingSchemes.length > 0 ? (
+                  <div className="space-y-4">
+                    <div className="p-3 rounded-lg bg-green-50 border border-green-100 flex items-start gap-3">
+                      <CheckCircle2 className="h-4 w-4 text-green-600 mt-0.5" />
+                      <div>
+                        <p className="text-[10px] font-black uppercase text-green-700">Scheme Detected</p>
+                        <p className="text-xs font-medium text-green-600">Found {matchingSchemes.length} matching professional scheme(s).</p>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Select Topic Focus</label>
+                      <Select onValueChange={(val) => handleTopicSelectFromScheme(JSON.parse(val))}>
+                        <SelectTrigger className="h-12 border-primary/20 bg-white">
+                          <SelectValue placeholder="Choose Theme from Scheme" />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-[300px]">
+                          {matchingSchemes.flatMap(s => s.schemeOfWork).map((w: any, idx: number) => (
+                            <SelectItem key={idx} value={JSON.stringify(w)}>
+                              Week {w.week}: {w.topic}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-[9px] text-muted-foreground italic">Selecting a topic will automatically fill the form and objectives.</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-6 border-2 border-dashed rounded-xl bg-muted/20 text-center space-y-2">
+                    <AlertCircle className="h-6 w-6 mx-auto text-muted-foreground opacity-30" />
+                    <p className="text-xs text-muted-foreground">No schemes found for <strong>{currentSubject}</strong> at <strong>{currentGrade}</strong> level. Please build a scheme first for automatic alignment.</p>
+                    <Button variant="link" size="sm" className="text-primary font-bold h-auto p-0" asChild>
+                      <a href="/scheme">Go to Scheme Builder</a>
+                    </Button>
                   </div>
                 )}
               </CardContent>
             </Card>
 
-            <Card className="border-none shadow-md">
-              <CardHeader>
-                <CardTitle className="text-lg">Lesson Parameters</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="topic"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Topic</FormLabel>
-                          <FormControl>
-                            <Input placeholder="e.g. Causes of WWI" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    
-                    <div className="grid grid-cols-2 gap-3">
-                      <FormField
-                        control={form.control}
-                        name="subject"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Subject</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Subject" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {ZAMBIAN_SUBJECTS.map((s) => (
-                                  <SelectItem key={s} value={s}>{s}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="gradeLevel"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Level</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Level" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {ZAMBIAN_GRADES.map((g) => (
-                                  <SelectItem key={g} value={g}>{g}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <FormField
-                      control={form.control}
-                      name="durationMinutes"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Duration (Mins)</FormLabel>
-                          <Select onValueChange={(val) => field.onChange(parseInt(val))} value={field.value.toString()}>
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select time" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="40">40 Minutes</SelectItem>
-                              <SelectItem value="45">45 Minutes</SelectItem>
-                              <SelectItem value="50">50 Minutes</SelectItem>
-                              <SelectItem value="60">60 Minutes</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="templateType"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Pedagogical Template</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value}>
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select type" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="direct instruction">Direct Instruction</SelectItem>
-                              <SelectItem value="inquiry">Inquiry Based</SelectItem>
-                              <SelectItem value="lab">Laboratory/Practical</SelectItem>
-                              <SelectItem value="discussion">Discussion/Seminar</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="previousKnowledge"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Competence Prerequisites</FormLabel>
-                          <FormControl>
-                            <Textarea 
-                              placeholder="What competencies should students have?" 
-                              className="resize-none text-xs"
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <Button 
-                      type="submit" 
-                      className="w-full bg-primary hover:bg-primary/90 mt-2 h-12 text-lg font-bold" 
-                      disabled={isGenerating}
-                    >
-                      {isGenerating ? (
-                        <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Crafting Plan...</>
-                      ) : (
-                        "Generate Lesson Plan"
-                      )}
-                    </Button>
-                  </form>
-                </Form>
-              </CardContent>
-            </Card>
+            <div className="p-6 bg-accent/5 rounded-2xl border border-accent/10 space-y-3">
+              <div className="flex items-center gap-2 text-accent">
+                <ListTree className="h-4 w-4" />
+                <span className="text-[10px] font-black uppercase tracking-widest">Strategic Alignment</span>
+              </div>
+              <p className="text-[10px] text-muted-foreground leading-relaxed">
+                Every generated lesson plan is audited against the Zambian 3-6-6-3 competence framework to ensure national standards are maintained.
+              </p>
+            </div>
           </div>
 
           <div className="lg:col-span-8 print:block print:w-full">
             {!lesson ? (
-              <div className="h-full min-h-[400px] border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-8 text-center text-muted-foreground bg-white/50 print:hidden">
-                <Zap className="h-12 w-12 mb-4 opacity-20" />
-                <h3 className="text-xl font-headline font-semibold">Ready to Generate</h3>
-                <p className="max-w-xs mt-2">Specify the level and topic to see your competence-based lesson plan. Use your Source Scheme for automatic alignment.</p>
-              </div>
+              <Card className="border-none shadow-xl bg-white h-full">
+                <CardHeader>
+                  <CardTitle>Lesson Parameters</CardTitle>
+                  <CardDescription>Refine the details for your competence-based instruction.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="subject"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Subject</FormLabel>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                  <SelectTrigger className="h-12">
+                                    <SelectValue placeholder="Subject" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {ZAMBIAN_SUBJECTS.map((s) => (
+                                    <SelectItem key={s} value={s}>{s}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="gradeLevel"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Grade / Form Level</FormLabel>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                  <SelectTrigger className="h-12">
+                                    <SelectValue placeholder="Level" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {ZAMBIAN_GRADES.map((g) => (
+                                    <SelectItem key={g} value={g}>{g}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <FormField
+                        control={form.control}
+                        name="topic"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Lesson Topic Focus</FormLabel>
+                            <FormControl>
+                              <Input placeholder="e.g. Simultaneous Equations" {...field} className="h-12" />
+                            </FormControl>
+                            <FormDescription>Pulled from matched scheme or entered manually.</FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="durationMinutes"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Planned Duration</FormLabel>
+                              <Select onValueChange={(val) => field.onChange(parseInt(val))} value={field.value.toString()}>
+                                <FormControl>
+                                  <SelectTrigger className="h-12">
+                                    <SelectValue placeholder="Select time" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="40">40 Minutes</SelectItem>
+                                  <SelectItem value="45">45 Minutes</SelectItem>
+                                  <SelectItem value="50">50 Minutes</SelectItem>
+                                  <SelectItem value="60">60 Minutes</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="templateType"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Pedagogical Strategy</FormLabel>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                  <SelectTrigger className="h-12">
+                                    <SelectValue placeholder="Select type" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="direct instruction">Direct Instruction</SelectItem>
+                                  <SelectItem value="inquiry">Inquiry Based</SelectItem>
+                                  <SelectItem value="lab">Laboratory/Practical</SelectItem>
+                                  <SelectItem value="discussion">Discussion/Seminar</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <FormField
+                        control={form.control}
+                        name="previousKnowledge"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Competence Prerequisites</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="What core competencies should students already possess?" 
+                                className="resize-none h-24 text-xs"
+                                {...field} 
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <Button 
+                        type="submit" 
+                        className="w-full bg-primary hover:bg-primary/90 py-8 text-xl font-black shadow-xl shadow-primary/20" 
+                        disabled={isGenerating}
+                      >
+                        {isGenerating ? (
+                          <><Loader2 className="mr-2 h-6 w-6 animate-spin" /> Synthesizing Professional Plan...</>
+                        ) : (
+                          "Generate Aligned Lesson Plan"
+                        )}
+                      </Button>
+                    </form>
+                  </Form>
+                </CardContent>
+              </Card>
             ) : (
               <div className="space-y-6 animate-in fade-in zoom-in-95 duration-500 print:space-y-4 print:w-full">
                 <Card className="border-none shadow-lg overflow-hidden bg-white print:shadow-none print:border print:rounded-none print:w-full">
