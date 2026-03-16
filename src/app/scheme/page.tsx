@@ -58,7 +58,8 @@ import {
   PlusCircle,
   Library,
   History,
-  CalendarDays
+  CalendarDays,
+  Zap
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { OfficialHeader } from "@/components/official-header"
