@@ -267,7 +267,7 @@ export default function LessonPlannerPage() {
                 {/* Official Header */}
                 <div className="text-center space-y-2 mb-10 border-b-2 border-black pb-6">
                   <h2 className="text-xl font-black uppercase tracking-widest">Ministry of Education</h2>
-                  <h1 className="text-2xl font-black uppercase">SAMPLE {lessonPlan.subject.toUpperCase()} LESSON PLAN</h1>
+                  <h1 className="text-2xl font-black uppercase">SAMPLE {form.getValues().subject.toUpperCase()} LESSON PLAN</h1>
                 </div>
 
                 {/* Metadata Section */}

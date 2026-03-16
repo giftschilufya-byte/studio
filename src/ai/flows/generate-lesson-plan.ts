@@ -29,6 +29,7 @@ const LessonStepSchema = z.object({
 });
 
 const GenerateLessonPlanOutputSchema = z.object({
+  subject: z.string().describe('The subject of the lesson.'),
   lessonTitle: z.string().describe('A formal title for the lesson.'),
   rationale: z.string().describe('The educational reason for teaching this topic.'),
   specificCompetence: z.string().describe('What the learner will be able to do.'),
@@ -68,6 +69,7 @@ CRITICAL INSTRUCTIONS:
 - Provide a clear Rationale, Specific Competence, Expected Standard, and Prerequisite Knowledge.
 - The 'steps' should include Introduction and logical progression steps (Step 1, Step 2, Conclusion).
 - Provide sample enrolment and attendance numbers that are realistic for a Zambian classroom context (Total around 40-60).
+- Ensure the 'subject' field in the output matches the input subject.
 
 Input:
 Topic: {{{topic}}}
