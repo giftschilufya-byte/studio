@@ -22,12 +22,10 @@ import {
   Smartphone
 } from "lucide-react"
 import Link from "next/link"
-import Image from "next/image"
 import { usePathname, useRouter } from "next/navigation"
 import { useFirebase, useDoc, useMemoFirebase } from "@/firebase"
 import { signOut } from "firebase/auth"
 import { doc } from "firebase/firestore"
-import placeholderImages from "@/app/lib/placeholder-images.json"
 
 import {
   Sidebar,
@@ -58,8 +56,6 @@ export function AppSidebar() {
   const { data: userData } = useDoc(userDocRef);
   const role = userData?.role || 'user';
   const isAdmin = role === 'admin';
-
-  const appLogo = placeholderImages.placeholderImages.find(img => img.id === 'zam-learn-logo');
 
   // PWA Installation Logic
   React.useEffect(() => {
@@ -124,18 +120,6 @@ export function AppSidebar() {
     <Sidebar variant="inset" collapsible="icon" className="print:hidden">
       <SidebarHeader className="h-16 flex items-center px-4">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white overflow-hidden shadow-lg border border-primary/10">
-            {appLogo && (
-              <Image 
-                src={appLogo.imageUrl} 
-                alt="Logo" 
-                width={32} 
-                height={32} 
-                className="object-cover"
-                data-ai-hint={appLogo.imageHint}
-              />
-            )}
-          </div>
           <span className="font-headline font-bold text-xl tracking-tight group-data-[collapsible=icon]:hidden text-primary">
             ZAM-LEARN
           </span>

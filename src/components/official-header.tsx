@@ -10,8 +10,6 @@ import { Button } from "@/components/ui/button"
 import { LogOut, LogIn, ShieldCheck, Share2 } from "lucide-react"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { toast } from "@/hooks/use-toast"
-import Image from "next/image"
-import placeholderImages from "@/app/lib/placeholder-images.json"
 
 export function OfficialHeader() {
   const { auth, user, firestore } = useFirebase()
@@ -36,8 +34,6 @@ export function OfficialHeader() {
   const [schoolName, setSchoolName] = React.useState("TYPE SCHOOL NAME")
   const [schoolAddress, setSchoolAddress] = React.useState("TYPE SCHOOL ADDRESS")
   const [academicYear, setAcademicYear] = React.useState<number | null>(null)
-
-  const moeLogo = placeholderImages.placeholderImages.find(img => img.id === 'zambia-moe-logo');
 
   React.useEffect(() => {
     setAcademicYear(new Date().getFullYear())
@@ -123,16 +119,6 @@ export function OfficialHeader() {
       <div className="flex flex-col md:flex-row items-center gap-8 md:gap-12 w-full justify-center">
         <div className="flex flex-col items-center md:items-start space-y-6">
           <div className="flex flex-col md:flex-row items-center gap-6">
-              {moeLogo && (
-                <Image 
-                  src={moeLogo.imageUrl} 
-                  alt={moeLogo.description} 
-                  width={80} 
-                  height={80} 
-                  className="grayscale brightness-50 contrast-125"
-                  data-ai-hint={moeLogo.imageHint}
-                />
-              )}
               <div className="space-y-1 md:text-left">
                 <h2 className="text-sm font-black text-primary uppercase tracking-[0.5em] opacity-90">Republic of Zambia</h2>
                 <h1 className="text-4xl md:text-5xl font-headline font-black uppercase tracking-tighter text-foreground">
