@@ -60,7 +60,8 @@ import {
   Library,
   History,
   Plus,
-  X
+  X,
+  FileText
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { OfficialHeader } from "@/components/official-header"
@@ -136,7 +137,11 @@ export default function LessonPlannerPage() {
     setIsEditing(false)
     try {
       const data = await generateLessonPlan(values)
-      setLessonPlan(data)
+      // Add a default evaluation field if missing
+      setLessonPlan({
+        ...data,
+        evaluation: (data as any).evaluation || "Learners will be evaluated based on their participation in the activities and their ability to solve the practice problems independently."
+      } as any)
     } catch (error: any) {
       console.error(error)
       toast({
@@ -497,7 +502,7 @@ export default function LessonPlannerPage() {
                     </div>
 
                     {/* Instructional Table */}
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-auto mb-10">
                       <table className="w-full border-collapse border-2 border-black text-xs">
                         <thead>
                           <tr className="bg-muted/50">
@@ -558,8 +563,25 @@ export default function LessonPlannerPage() {
                       </table>
                     </div>
 
+                    {/* Teacher's Evaluation Section */}
+                    <div className="space-y-4 mb-10 print:break-inside-avoid">
+                      <h3 className="font-black uppercase text-xs mb-1 underline">6. Teacher's Evaluation</h3>
+                      {isEditing ? (
+                        <Textarea 
+                          value={(lessonPlan as any).evaluation || ""} 
+                          onChange={(e) => setLessonPlan({ ...lessonPlan, evaluation: e.target.value } as any)}
+                          placeholder="Provide evaluation of the learners performance and delivery of the lesson..."
+                          className="text-sm min-h-[120px]"
+                        />
+                      ) : (
+                        <div className="p-4 border border-black bg-muted/5 min-h-[100px] text-sm italic leading-relaxed">
+                          {(lessonPlan as any).evaluation || "To be filled after instructional delivery."}
+                        </div>
+                      )}
+                    </div>
+
                     {/* Signatures */}
-                    <div className="mt-16 grid grid-cols-2 gap-20">
+                    <div className="mt-16 grid grid-cols-2 gap-20 print:mt-10">
                       <div className="space-y-1">
                         <div className="h-10 border-b border-black w-full" />
                         <p className="text-[10px] font-black uppercase text-center">Teacher's Signature</p>
