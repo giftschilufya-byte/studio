@@ -17,9 +17,6 @@ const GenerateLessonPlanInputSchema = z.object({
   durationMinutes: z.number().int().min(40).max(60).describe('The desired duration of the lesson in minutes.'),
   templateType: z.enum(['direct instruction', 'inquiry', 'lab', 'discussion']).describe('The type of lesson plan template to use.'),
   previousKnowledge: z.string().optional().describe('Optional: What students should already know.'),
-  // Sequence context
-  partNumber: z.number().int().optional().describe('The current part in a multi-lesson sequence.'),
-  totalParts: z.number().int().optional().describe('The total number of parts in a multi-lesson sequence.'),
 });
 export type GenerateLessonPlanInput = z.infer<typeof GenerateLessonPlanInputSchema>;
 
