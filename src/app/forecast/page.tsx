@@ -282,38 +282,6 @@ export default function WeeklyForecastPage() {
                       </h1>
                     </div>
 
-                    {/* Metadata Section */}
-                    <div className="grid grid-cols-2 gap-x-12 gap-y-3 mb-8 text-[13px] leading-tight print:grid-cols-2 print:gap-x-16">
-                      <div className="space-y-2">
-                        <div className="flex gap-2">
-                          <span className="font-black uppercase w-28 shrink-0">Teacher:</span>
-                          <span className="font-medium">{userData?.firstName} {userData?.lastName}</span>
-                        </div>
-                        <div className="flex gap-2">
-                          <span className="font-black uppercase w-28 shrink-0">School:</span>
-                          <span className="font-medium">{teacherData?.schoolName || 'Type School Name'}</span>
-                        </div>
-                        <div className="flex gap-2">
-                          <span className="font-black uppercase w-28 shrink-0">Subject:</span>
-                          <span className="font-medium">{form.getValues().subject}</span>
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex gap-2">
-                          <span className="font-black uppercase w-28 shrink-0">Grade/Level:</span>
-                          <span className="font-medium">{form.getValues().gradeLevel}</span>
-                        </div>
-                        <div className="flex gap-2">
-                          <span className="font-black uppercase w-28 shrink-0">Term Phase:</span>
-                          <span className="font-medium">{form.getValues().weekNumber > 8 ? 'Final' : 'Active'} Term Phase</span>
-                        </div>
-                        <div className="flex gap-2">
-                          <span className="font-black uppercase w-28 shrink-0">Report Date:</span>
-                          <span className="font-medium">{formattedDate}</span>
-                        </div>
-                      </div>
-                    </div>
-
                     {/* Section 1: Week Summary */}
                     <div className="mb-8 text-[13px]">
                       <h3 className="font-black uppercase text-xs mb-1 underline">1. Pedagogical Focus Summary</h3>

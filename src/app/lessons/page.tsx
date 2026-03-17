@@ -373,29 +373,8 @@ export default function LessonPlannerPage() {
 
                     {/* Metadata Section - Two Column A4 Grid */}
                     <div className="grid grid-cols-2 gap-x-12 gap-y-3 mb-8 text-[13px] leading-tight print:grid-cols-2 print:gap-x-16">
-                      {/* Left Column: Professional Details */}
-                      <div className="space-y-2">
-                        <div className="flex gap-2">
-                          <span className="font-black uppercase w-28 shrink-0">Teacher:</span>
-                          {isEditing ? <Input value={lessonPlan.teachersName} onChange={(e) => setLessonPlan({ ...lessonPlan, teachersName: e.target.value })} className="h-6 text-[13px] border-none bg-muted/20 p-0" /> : <span className="font-medium">{lessonPlan.teachersName}</span>}
-                        </div>
-                        <div className="flex gap-2">
-                          <span className="font-black uppercase w-28 shrink-0">School:</span>
-                          {isEditing ? <Input value={lessonPlan.schoolName} onChange={(e) => setLessonPlan({ ...lessonPlan, schoolName: e.target.value })} className="h-6 text-[13px] border-none bg-muted/20 p-0" /> : <span className="font-medium">{lessonPlan.schoolName}</span>}
-                        </div>
-                        <div className="flex gap-2">
-                          <span className="font-black uppercase w-28 shrink-0">Date:</span>
-                          {isEditing ? <Input value={lessonPlan.instructionalDate} onChange={(e) => setLessonPlan({ ...lessonPlan, instructionalDate: e.target.value })} className="h-6 text-[13px] border-none bg-muted/20 p-0" /> : <span className="font-medium">{lessonPlan.instructionalDate}</span>}
-                        </div>
-                        <div className="flex gap-2">
-                          <span className="font-black uppercase w-28 shrink-0">Time/Duration:</span>
-                          {isEditing ? <Input value={lessonPlan.timeRange} onChange={(e) => setLessonPlan({ ...lessonPlan, timeRange: e.target.value })} className="h-6 text-[13px] border-none bg-muted/20 p-0" /> : <span className="font-medium">{lessonPlan.timeRange}</span>}
-                        </div>
-                        <div className="flex gap-2">
-                          <span className="font-black uppercase w-28 shrink-0">Grade:</span>
-                          {isEditing ? <Input value={lessonPlan.grade} onChange={(e) => setLessonPlan({ ...lessonPlan, grade: e.target.value })} className="h-6 text-[13px] border-none bg-muted/20 p-0" /> : <span className="font-medium">{lessonPlan.grade}</span>}
-                        </div>
-                      </div>
+                      {/* Left Column: Empty or Spacer to maintain grid alignment if professional details are removed */}
+                      <div className="space-y-2"></div>
 
                       {/* Right Column: Enrolment & Attendance */}
                       <div className="space-y-4">
