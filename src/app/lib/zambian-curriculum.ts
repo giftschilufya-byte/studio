@@ -35,6 +35,7 @@ export const ZAMBIAN_SUBJECTS = [
   "Principles of Accounts",
   "Commerce",
   "Computer Studies",
+  "Information and Communication Technology (ICT)",
   "Religious Education",
   "Physical Education",
   "Home Economics",
