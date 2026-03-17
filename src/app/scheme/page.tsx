@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -49,7 +50,6 @@ import {
 import { 
   Loader2, 
   Download, 
-  ExternalLink,
   FileUp,
   X,
   Save,
@@ -59,13 +59,15 @@ import {
   Library,
   History,
   CalendarDays,
-  Zap
+  Zap,
+  Printer,
+  Plus
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { OfficialHeader } from "@/components/official-header"
 import Link from "next/link"
 import { ZAMBIAN_GRADES, ZAMBIAN_SUBJECTS } from "@/app/lib/zambian-curriculum"
-import { useFirebase, addDocumentNonBlocking, useCollection, useMemoFirebase, deleteDocumentNonBlocking } from "@/firebase"
+import { useFirebase, addDocumentNonBlocking, useCollection, useMemoFirebase, deleteDocumentNonBlocking, useDoc } from "@/firebase"
 import { collection, serverTimestamp, query, where, doc } from "firebase/firestore"
 import { toast } from "@/hooks/use-toast"
 
@@ -86,6 +88,19 @@ export default function SchemePage() {
   const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
   const [fileName, setFileName] = React.useState<string | null>(null);
 
+  // User & Profile Context for Header
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+  const { data: userData } = useDoc(userDocRef);
+
+  const teacherProfileRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'teacherProfiles', user.uid);
+  }, [firestore, user]);
+  const { data: teacherData } = useDoc(teacherProfileRef);
+
   // Fetch saved schemes
   const savedSchemesQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -100,8 +115,7 @@ export default function SchemePage() {
     return () => clearInterval(timer);
   }, []);
 
-  const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "Loading...";
-  const formattedTime = currentDateTime ? currentDateTime.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : "Loading...";
+  const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "";
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -145,17 +159,9 @@ export default function SchemePage() {
       console.error(error)
       const message = error.message || String(error)
       if (message.includes("RESOURCE_EXHAUSTED") || message.includes("429")) {
-        toast({
-          variant: "destructive",
-          title: "Service Busy",
-          description: "AI generation limits reached. Please wait a few moments and try again.",
-        })
+        toast({ variant: "destructive", title: "Service Busy", description: "AI generation limits reached. Please wait 15 seconds." })
       } else {
-        toast({
-          variant: "destructive",
-          title: "Generation Failed",
-          description: "Failed to design curriculum scheme. Please check your inputs.",
-        })
+        toast({ variant: "destructive", title: "Generation Failed", description: "Failed to design curriculum scheme." })
       }
     } finally {
       setIsGenerating(false)
@@ -167,9 +173,7 @@ export default function SchemePage() {
     setIsSaving(true);
     
     const values = form.getValues();
-    const schemeRef = collection(firestore, 'schemes');
-    
-    addDocumentNonBlocking(schemeRef, {
+    addDocumentNonBlocking(collection(firestore, 'schemes'), {
       userId: user.uid,
       subject: values.subject,
       gradeLevel: values.gradeLevel,
@@ -178,10 +182,7 @@ export default function SchemePage() {
       schemeOfWork: result.schemeOfWork,
       createdAt: serverTimestamp(),
     }).then(() => {
-      toast({
-        title: "Scheme Saved",
-        description: "Curriculum scheme has been stored in your professional portal.",
-      });
+      toast({ title: "Scheme Saved", description: "Curriculum scheme added to your library." });
     }).finally(() => {
       setIsSaving(false);
     });
@@ -190,11 +191,7 @@ export default function SchemePage() {
   const handleDeleteScheme = (id: string) => {
     if (!firestore) return;
     deleteDocumentNonBlocking(doc(firestore, 'schemes', id));
-    toast({
-      variant: "destructive",
-      title: "Scheme Removed",
-      description: "The curriculum scheme has been deleted from your library.",
-    });
+    toast({ variant: "destructive", title: "Scheme Removed", description: "Record deleted." });
   };
 
   const handleOpenSaved = (scheme: any) => {
@@ -211,23 +208,35 @@ export default function SchemePage() {
 
   return (
     <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8 print:p-0 print:max-w-full print:m-0">
-      <OfficialHeader />
+      <div className="print:hidden">
+        <OfficialHeader />
+      </div>
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
         <div>
-          <h1 className="text-3xl font-headline font-bold text-primary">Curriculum Intelligence</h1>
+          <h1 className="text-3xl font-headline font-bold text-primary">Scheme Builder</h1>
           <p className="text-muted-foreground">Strategic pacing and competence-based planning for the 3-6-6-3 structure.</p>
         </div>
-        {result && activeTab === 'builder' && (
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={handleSaveScheme} disabled={isSaving} className="bg-primary text-white hover:bg-primary/90">
-              {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-              Save to Portal
+        <div className="flex gap-2">
+          {result && activeTab === 'builder' ? (
+            <>
+              <Button variant="outline" size="sm" onClick={handleSaveScheme} disabled={isSaving}>
+                {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+                Save Library
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => window.print()} className="bg-primary text-white border-none">
+                <Printer className="h-4 w-4 mr-2" /> Print PDF
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setResult(null)} className="bg-accent text-white border-none">
+                <Plus className="h-4 w-4 mr-2" /> Start New Scheme
+              </Button>
+            </>
+          ) : (
+            <Button variant="outline" size="sm" onClick={() => { setResult(null); setActiveTab("builder"); }} className="bg-primary text-white border-none">
+              <Plus className="h-4 w-4 mr-2" /> Start New Scheme
             </Button>
-            <Button variant="outline" size="sm" onClick={() => window.print()}><Download className="h-4 w-4 mr-2" /> Print PDF</Button>
-            <Button variant="outline" size="sm" onClick={() => setResult(null)}>New Plan</Button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8 print:block">
@@ -240,220 +249,199 @@ export default function SchemePage() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="builder" className="animate-in fade-in slide-in-from-left-4 duration-300">
-          {!result ? (
-            <Card className="border-none shadow-xl bg-white max-w-2xl mx-auto">
-              <CardHeader>
-                <CardTitle>Define Term Parameters</CardTitle>
-                <CardDescription>Plan your Form or Grade-level scheme using the competence-based framework.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="subject"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Subject</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select Subject" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {ZAMBIAN_SUBJECTS.map((s) => (
-                                  <SelectItem key={s} value={s}>{s}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="gradeLevel"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Level (3-6-6-3 Structure)</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select Level" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {ZAMBIAN_GRADES.map((g) => (
-                                  <SelectItem key={g} value={g}>{g}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+        <TabsContent value="builder" className="animate-in fade-in slide-in-from-left-4 duration-300 print:block">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 print:block">
+            {!result && (
+              <div className="lg:col-span-1 space-y-6 print:hidden">
+                <Card className="border-none shadow-md">
+                  <CardHeader>
+                    <CardTitle className="text-lg">Scheme Form</CardTitle>
+                    <CardDescription>Plan your Form or Grade-level scheme.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <Form {...form}>
+                      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                        <FormField
+                          control={form.control}
+                          name="subject"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Subject</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                                <SelectContent>{ZAMBIAN_SUBJECTS.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="gradeLevel"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Level</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                                <SelectContent>{ZAMBIAN_GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="termDuration"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Term Weeks</FormLabel>
+                              <FormControl><Input type="number" {...field} /></FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="curriculumStandards"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Syllabus Detail</FormLabel>
+                              <FormControl><Input placeholder="e.g. ECZ 3-6-6-3 Competence Syllabus" {...field} /></FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <Button type="submit" className="w-full bg-primary" disabled={isGenerating}>
+                          {isGenerating ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Designing...</> : "Generate Scheme"}
+                        </Button>
+                      </form>
+                    </Form>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
+            <div className={result ? "lg:col-span-4 print:w-full" : "lg:col-span-3 print:hidden"}>
+              {!result ? (
+                <div className="h-full border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-12 text-center bg-white/50 min-h-[400px]">
+                  <BookOpen className="h-16 w-16 mb-4 text-primary/10" />
+                  <h3 className="text-xl font-headline font-semibold text-muted-foreground">Term Planner</h3>
+                  <p className="max-w-xs mt-2 text-muted-foreground/60">Generate a comprehensive week-by-week scheme of work.</p>
+                </div>
+              ) : (
+                <div className="space-y-8 animate-in fade-in zoom-in-95 duration-500 print:w-full print:max-w-none">
+                  <div className="bg-white p-6 md:p-10 border shadow-lg print:shadow-none print:border-none print:p-0 print:w-full">
+                    {/* Official Document Header */}
+                    <div className="text-center space-y-1 mb-8 border-b-2 border-black pb-4">
+                      <h3 className="text-sm font-black uppercase tracking-[0.2em]">Republic of Zambia</h3>
+                      <h2 className="text-lg font-black uppercase tracking-widest">Ministry of Education</h2>
+                      <h1 className="text-xl font-black uppercase mt-2">
+                        {form.getValues().subject.toUpperCase()} SCHEME OF WORK
+                      </h1>
                     </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="termDuration"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Term Duration (Weeks)</FormLabel>
-                            <FormControl>
-                              <Input type="number" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormItem>
-                        <FormLabel>Curriculum Reference (.txt)</FormLabel>
-                        <FormControl>
-                          <div className="flex flex-col gap-2">
-                            {!fileName ? (
-                              <div className="relative">
-                                <Input 
-                                  type="file" 
-                                  accept=".txt" 
-                                  onChange={handleFileUpload} 
-                                  className="cursor-pointer opacity-0 absolute inset-0 z-10"
-                                />
-                                <div className="flex items-center justify-center p-2 border-2 border-dashed rounded-md bg-muted/30 text-muted-foreground text-xs">
-                                  <FileUp className="h-4 w-4 mr-2" /> Upload reference
+
+                    {/* Metadata Section */}
+                    <div className="grid grid-cols-2 gap-x-12 gap-y-3 mb-8 text-[13px] leading-tight print:grid-cols-2 print:gap-x-16">
+                      <div className="space-y-2">
+                        <div className="flex gap-2">
+                          <span className="font-black uppercase w-28 shrink-0">Teacher:</span>
+                          <span className="font-medium">{userData?.firstName} {userData?.lastName}</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <span className="font-black uppercase w-28 shrink-0">School:</span>
+                          <span className="font-medium">{teacherData?.schoolName || 'Type School Name'}</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <span className="font-black uppercase w-28 shrink-0">Subject:</span>
+                          <span className="font-medium">{form.getValues().subject}</span>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex gap-2">
+                          <span className="font-black uppercase w-28 shrink-0">Grade/Level:</span>
+                          <span className="font-medium">{form.getValues().gradeLevel}</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <span className="font-black uppercase w-28 shrink-0">Term Duration:</span>
+                          <span className="font-medium">{form.getValues().termDuration} Weeks</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <span className="font-black uppercase w-28 shrink-0">Date Printed:</span>
+                          <span className="font-medium">{formattedDate}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Section 1: Curriculum Standards */}
+                    <div className="mb-8 text-[13px]">
+                      <h3 className="font-black uppercase text-xs mb-1 underline">1. Curriculum Standards / Syllabus</h3>
+                      <p className="leading-relaxed">{form.getValues().curriculumStandards}</p>
+                    </div>
+
+                    {/* Section 2: Weekly Breakdown Table */}
+                    <div className="mb-8 print:break-inside-avoid">
+                      <h3 className="font-black uppercase text-xs mb-2 underline">2. Weekly Breakdown</h3>
+                      <table className="w-full border-collapse border-2 border-black text-[11px]">
+                        <thead>
+                          <tr className="bg-muted/30">
+                            <th className="border-2 border-black p-1 font-black uppercase w-12 text-center">Week</th>
+                            <th className="border-2 border-black p-1 font-black uppercase w-48 text-left">Competence Theme / Topic</th>
+                            <th className="border-2 border-black p-1 font-black uppercase text-left">Learning Objectives</th>
+                            <th className="border-2 border-black p-1 font-black uppercase w-40 text-left">Key Activities</th>
+                            <th className="border-2 border-black p-1 font-black uppercase w-24 text-center">Pacing</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {result.schemeOfWork?.map((week, i) => (
+                            <tr key={i}>
+                              <td className="border-2 border-black p-2 font-black text-center align-top">{week.week}</td>
+                              <td className="border-2 border-black p-2 align-top font-bold">{week.topic}</td>
+                              <td className="border-2 border-black p-2 align-top">
+                                <ul className="list-disc pl-3">
+                                  {week.learningObjectives.map((obj, j) => <li key={j}>{obj}</li>)}
+                                </ul>
+                              </td>
+                              <td className="border-2 border-black p-2 align-top">
+                                <div className="flex flex-wrap gap-1">
+                                  {week.keyActivities.map((act, j) => (
+                                    <span key={j} className="border border-black px-1 rounded-sm text-[9px]">{act}</span>
+                                  ))}
                                 </div>
-                              </div>
-                            ) : (
-                              <div className="flex items-center justify-between p-2 bg-primary/5 border border-primary/20 rounded-md text-xs font-medium text-primary">
-                                <span className="truncate">{fileName}</span>
-                                <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={removeFile}>
-                                  <X className="h-3 w-3" />
-                                </Button>
-                              </div>
-                            )}
-                          </div>
-                        </FormControl>
-                      </FormItem>
+                              </td>
+                              <td className="border-2 border-black p-2 text-center text-[10px] italic align-top">{week.pacingNotes}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
 
-                    <FormField
-                      control={form.control}
-                      name="curriculumStandards"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Syllabus Detail</FormLabel>
-                          <FormControl>
-                            <Input placeholder="e.g. Form 1 History Competence Syllabus" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    {/* Section 3: Professional Remarks */}
+                    <div className="mb-8 print:break-inside-avoid">
+                      <h3 className="font-black uppercase text-xs mb-1 underline">3. Professional Remarks</h3>
+                      <div className="p-3 border-2 border-black bg-muted/5 min-h-[80px] text-[13px] italic">
+                        Record any adjustments or remarks for official review...
+                      </div>
+                    </div>
 
-                    <Button 
-                      type="submit" 
-                      className="w-full bg-accent hover:bg-accent/90 py-6 text-lg" 
-                      disabled={isGenerating}
-                    >
-                      {isGenerating ? (
-                        <>
-                          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                          Designing Scheme...
-                        </>
-                      ) : (
-                        "Generate Term Scheme"
-                      )}
-                    </Button>
-                  </form>
-                </Form>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300 print:w-full">
-              <Card className="border-none shadow-md bg-white overflow-hidden print:shadow-none print:border print:border-black print:rounded-none">
-                <CardHeader className="bg-primary/5 border-b print:bg-transparent print:border-black">
-                  <div className="flex flex-wrap gap-6 text-sm">
-                    <div className="space-y-1">
-                      <span className="text-muted-foreground uppercase text-[10px] font-bold print:text-black">Subject</span>
-                      <p className="font-bold text-primary print:text-black">{form.getValues().subject}</p>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-muted-foreground uppercase text-[10px] font-bold print:text-black">Level</span>
-                      <p className="font-bold text-primary print:text-black">{form.getValues().gradeLevel}</p>
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-muted-foreground uppercase text-[10px] font-bold print:text-black">Duration</span>
-                      <p className="font-bold text-primary print:text-black">{form.getValues().termDuration} Weeks</p>
+                    {/* Signatures */}
+                    <div className="mt-12 grid grid-cols-2 gap-12 print:mt-10">
+                      <div className="space-y-1 text-center">
+                        <div className="h-8 border-b-2 border-black w-full" />
+                        <p className="text-[9px] font-black uppercase">Teacher's Signature</p>
+                      </div>
+                      <div className="space-y-1 text-center">
+                        <div className="h-8 border-b-2 border-black w-full" />
+                        <p className="text-[9px] font-black uppercase">Head of Department Signature</p>
+                      </div>
                     </div>
                   </div>
-                </CardHeader>
-                <CardContent className="p-0">
-                  <Table className="border-collapse border">
-                    <TableHeader className="bg-muted/30 print:bg-muted/10">
-                      <TableRow>
-                        <TableHead className="w-[80px] font-black text-xs uppercase text-center border print:text-black">Week</TableHead>
-                        <TableHead className="w-[200px] font-black text-xs uppercase border print:text-black">Competence Theme</TableHead>
-                        <TableHead className="font-black text-xs uppercase border print:text-black">Learning Objectives</TableHead>
-                        <TableHead className="font-black text-xs uppercase border print:text-black">Activities</TableHead>
-                        <TableHead className="w-[120px] text-right font-black text-xs uppercase border print:hidden">Next Step</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {result.schemeOfWork.map((week) => (
-                        <TableRow key={week.week} className="hover:bg-muted/10 transition-colors">
-                          <TableCell className="text-center font-bold text-primary border print:text-black">{week.week}</TableCell>
-                          <TableCell className="border print:text-black">
-                            <div className="font-bold">{week.topic}</div>
-                            <div className="text-[10px] text-muted-foreground italic mt-1 print:text-black/70">{week.pacingNotes}</div>
-                          </TableCell>
-                          <TableCell className="border print:text-black">
-                            <ul className="space-y-1">
-                              {week.learningObjectives.map((obj, idx) => (
-                                <li key={idx} className="text-xs flex gap-2">
-                                  <span className="text-primary font-bold print:text-black">•</span>
-                                  {obj}
-                                </li>
-                              ))}
-                            </ul>
-                          </TableCell>
-                          <TableCell className="border print:text-black">
-                            <div className="flex flex-wrap gap-1">
-                              {week.keyActivities.map((act, idx) => (
-                                <Badge key={idx} variant="secondary" className="text-[9px] font-normal rounded-sm print:bg-transparent print:border print:border-black">
-                                  {act}
-                                </Badge>
-                              ))}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right border print:hidden">
-                            <div className="flex flex-col gap-1">
-                              <Button variant="ghost" size="sm" className="h-7 text-[10px] px-2 font-bold" asChild>
-                                <Link href={`/lessons?topic=${encodeURIComponent(week.topic)}&gradeLevel=${encodeURIComponent(form.getValues().gradeLevel)}&subject=${encodeURIComponent(form.getValues().subject)}`}>
-                                  <Zap className="h-3 w-3 mr-1 text-primary" /> Plan Lesson
-                                </Link>
-                              </Button>
-                              <Button variant="ghost" size="sm" className="h-7 text-[10px] px-2 font-bold" asChild>
-                                <Link href={`/forecast?week=${week.week}&subject=${encodeURIComponent(form.getValues().subject)}&gradeLevel=${encodeURIComponent(form.getValues().gradeLevel)}`}>
-                                  <CalendarDays className="h-3 w-3 mr-1 text-accent" /> Forecast
-                                </Link>
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </TabsContent>
 
-        <TabsContent value="library" className="animate-in fade-in slide-in-from-right-4 duration-300">
+        <TabsContent value="library" className="animate-in fade-in slide-in-from-right-4 duration-300 print:hidden">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {schemesLoading ? (
               <div className="col-span-full py-20 text-center">
@@ -482,12 +470,8 @@ export default function SchemePage() {
                       <span className="text-muted-foreground uppercase font-black tracking-widest">Duration</span>
                       <span className="font-bold">{s.termDuration} Weeks</span>
                     </div>
-                    <div className="flex justify-between text-xs">
-                      <span className="text-muted-foreground uppercase font-black tracking-widest">Topics</span>
-                      <span className="font-bold">{s.schemeOfWork?.length || 0} Themes</span>
-                    </div>
                     <Button className="w-full bg-accent hover:bg-accent/90 gap-2" onClick={() => handleOpenSaved(s)}>
-                      <BookOpen className="h-4 w-4" /> Open Full Scheme
+                      <BookOpen className="h-4 w-4" /> View Full Scheme
                     </Button>
                   </CardContent>
                 </Card>
@@ -497,37 +481,14 @@ export default function SchemePage() {
                 <div className="p-6 rounded-full bg-muted/20">
                   <Library className="h-12 w-12 text-muted-foreground opacity-30" />
                 </div>
-                <h3 className="text-xl font-headline font-bold text-muted-foreground">Library Empty</h3>
-                <p className="text-sm text-muted-foreground/60 max-w-xs">Your generated schemes will appear here once you save them to the portal.</p>
-                <Button variant="outline" onClick={() => setActiveTab("builder")}>Start First Scheme</Button>
+                <h3 className="text-xl font-headline font-bold text-muted-foreground">Archive Empty</h3>
+                <p className="text-sm text-muted-foreground/60 max-w-xs">Your generated schemes will appear here.</p>
+                <Button variant="outline" onClick={() => setActiveTab("builder")}>Create First Scheme</Button>
               </div>
             )}
           </div>
         </TabsContent>
       </Tabs>
-
-      {result && activeTab === 'builder' && (
-        <div className="border-t-2 border-dashed border-muted pt-8 mt-12 print:mt-8 print:border-black print:w-full">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left print:grid-cols-3">
-            <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground print:text-black">Approved By</h4>
-              <div className="h-10 border-b border-primary/20 w-48 mx-auto md:mx-0 print:border-black"></div>
-              <p className="text-sm font-medium print:text-black">Academic Committee Head</p>
-            </div>
-            <div className="space-y-4">
-              <div className="space-y-1 text-center">
-                <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em] print:text-black">Ministry of Education</p>
-                <p className="text-xs font-medium text-muted-foreground print:text-black">3-6-6-3 Structure Certified</p>
-              </div>
-            </div>
-            <div className="space-y-2 md:text-right print:text-right">
-              <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground print:text-black">Authenticity</h4>
-              <p className="text-sm font-bold text-primary print:text-black">SCHEME ID: ZAM-3663-CDC</p>
-              <p className="text-[10px] text-muted-foreground print:text-black">Generated: {formattedDate} {formattedTime}</p>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

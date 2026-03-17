@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -5,30 +6,20 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { 
-  Calendar, 
-  CheckSquare, 
-  AlertCircle, 
-  Clock, 
-  ChevronRight, 
-  ChevronLeft,
-  CalendarDays,
-  MoreVertical,
-  Flag,
-  Loader2,
-  Zap,
-  ArrowRight,
-  ListTodo,
-  Save,
-  Trash2,
-  Library,
-  History,
-  BookOpen,
-  Filter
+  CalendarDays, 
+  Loader2, 
+  Zap, 
+  Save, 
+  Trash2, 
+  Library, 
+  History, 
+  BookOpen, 
+  Printer,
+  Plus
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Progress } from "@/components/ui/progress"
 import { OfficialHeader } from "@/components/official-header"
 import { 
@@ -63,7 +54,7 @@ import {
 } from "@/components/ui/tabs"
 import { generateWeeklyForecast, GenerateWeeklyForecastOutput } from "@/ai/flows/generate-weekly-forecast"
 import { ZAMBIAN_GRADES, ZAMBIAN_SUBJECTS } from "@/app/lib/zambian-curriculum"
-import { useFirebase, addDocumentNonBlocking, useCollection, useMemoFirebase, deleteDocumentNonBlocking } from "@/firebase"
+import { useFirebase, addDocumentNonBlocking, useCollection, useMemoFirebase, deleteDocumentNonBlocking, useDoc } from "@/firebase"
 import { collection, serverTimestamp, query, where, doc } from "firebase/firestore"
 import { toast } from "@/hooks/use-toast"
 
@@ -80,52 +71,44 @@ export default function WeeklyForecastPage() {
   const [isGenerating, setIsGenerating] = React.useState(false)
   const [isSaving, setIsSaving] = React.useState(false)
   const [forecast, setForecast] = React.useState<GenerateWeeklyForecastOutput | null>(null)
-  const [selectedSchemeId, setSelectedSchemeId] = React.useState<string | null>(null);
-  
+  const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
+
+  // User & Profile Context for Header
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+  const { data: userData } = useDoc(userDocRef);
+
+  const teacherProfileRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'teacherProfiles', user.uid);
+  }, [firestore, user]);
+  const { data: teacherData } = useDoc(teacherProfileRef);
+
   // Fetch saved forecasts
   const savedForecastsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(collection(firestore, 'weeklyForecasts'), where('userId', '==', user.uid));
   }, [firestore, user]);
 
-  // Fetch saved schemes for curriculum alignment
-  const savedSchemesQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return query(collection(firestore, 'schemes'), where('userId', '==', user.uid));
-  }, [firestore, user]);
-
   const { data: savedForecasts, isLoading: forecastsLoading } = useCollection(savedForecastsQuery);
-  const { data: savedSchemes, isLoading: schemesLoading } = useCollection(savedSchemesQuery);
+
+  React.useEffect(() => {
+    setCurrentDateTime(new Date());
+  }, []);
+
+  const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "";
 
   const form = useForm<z.infer<typeof forecastSchema>>({
     resolver: zodResolver(forecastSchema),
     defaultValues: {
       subject: "Mathematics",
       gradeLevel: "Grade 9",
-      weekNumber: 8,
+      weekNumber: 1,
       additionalContext: "",
     },
   })
-
-  const handleSchemeSelect = (id: string) => {
-    setSelectedSchemeId(id);
-    const scheme = savedSchemes?.find(s => s.id === id);
-    if (scheme) {
-      form.setValue('subject', scheme.subject);
-      form.setValue('gradeLevel', scheme.gradeLevel);
-    }
-  };
-
-  const handleWeekSelectFromScheme = (weekNum: number) => {
-    form.setValue('weekNumber', weekNum);
-    const scheme = savedSchemes?.find(s => s.id === selectedSchemeId);
-    if (scheme) {
-      const weekData = scheme.schemeOfWork?.find((w: any) => w.week === weekNum);
-      if (weekData) {
-        form.setValue('additionalContext', `Topic: ${weekData.topic}. Objectives: ${weekData.learningObjectives?.join(', ')}`);
-      }
-    }
-  };
 
   async function onSubmit(values: z.infer<typeof forecastSchema>) {
     setIsGenerating(true)
@@ -134,20 +117,7 @@ export default function WeeklyForecastPage() {
       setForecast(data)
     } catch (error: any) {
       console.error(error)
-      const message = error.message || String(error)
-      if (message.includes("RESOURCE_EXHAUSTED") || message.includes("429")) {
-        toast({
-          variant: "destructive",
-          title: "System Busy (Quota)",
-          description: "The AI service is at capacity. Please wait 15 seconds and try again.",
-        })
-      } else {
-        toast({
-          variant: "destructive",
-          title: "Forecast Error",
-          description: "Could not generate weekly forecast. Please try again.",
-        })
-      }
+      toast({ variant: "destructive", title: "Forecast Error", description: "Could not generate weekly forecast." })
     } finally {
       setIsGenerating(false)
     }
@@ -158,9 +128,7 @@ export default function WeeklyForecastPage() {
     setIsSaving(true);
     
     const values = form.getValues();
-    const forecastRef = collection(firestore, 'weeklyForecasts');
-    
-    addDocumentNonBlocking(forecastRef, {
+    addDocumentNonBlocking(collection(firestore, 'weeklyForecasts'), {
       userId: user.uid,
       subject: values.subject,
       gradeLevel: values.gradeLevel,
@@ -168,10 +136,7 @@ export default function WeeklyForecastPage() {
       content: forecast,
       createdAt: serverTimestamp(),
     }).then(() => {
-      toast({
-        title: "Forecast Saved",
-        description: "Weekly outlook added to your portal library.",
-      });
+      toast({ title: "Forecast Saved", description: "Strategic outlook added to your library." });
     }).finally(() => {
       setIsSaving(false);
     });
@@ -180,11 +145,7 @@ export default function WeeklyForecastPage() {
   const handleDeleteForecast = (id: string) => {
     if (!firestore) return;
     deleteDocumentNonBlocking(doc(firestore, 'weeklyForecasts', id));
-    toast({
-      variant: "destructive",
-      title: "Forecast Removed",
-      description: "Archive record has been deleted.",
-    });
+    toast({ variant: "destructive", title: "Forecast Removed", description: "Archive record deleted." });
   };
 
   const handleOpenSaved = (saved: any) => {
@@ -199,29 +160,40 @@ export default function WeeklyForecastPage() {
   };
 
   return (
-    <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8">
-      <OfficialHeader />
-
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-headline font-bold text-primary">Weekly Forecast Generator</h1>
-          <p className="text-muted-foreground">Strategic preparation and conflict mapping for the upcoming week.</p>
-        </div>
-        {forecast && activeTab === 'generator' && (
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={handleSaveForecast} disabled={isSaving} className="bg-primary text-white hover:bg-primary/90">
-              {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-              Save Library
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setForecast(null)}>
-              New Forecast
-            </Button>
-          </div>
-        )}
+    <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-8 print:p-0 print:max-w-full print:m-0">
+      <div className="print:hidden">
+        <OfficialHeader />
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
-        <TabsList className="bg-white border p-1 h-12 shadow-sm rounded-xl">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
+        <div>
+          <h1 className="text-3xl font-headline font-bold text-primary">Weekly Forecast</h1>
+          <p className="text-muted-foreground">Proactive preparation and conflict mapping for the instructional week.</p>
+        </div>
+        <div className="flex gap-2">
+          {forecast && activeTab === 'generator' ? (
+            <>
+              <Button variant="outline" size="sm" onClick={handleSaveForecast} disabled={isSaving}>
+                {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+                Save Library
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => window.print()} className="bg-primary text-white border-none">
+                <Printer className="h-4 w-4 mr-2" /> Print PDF
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setForecast(null)} className="bg-accent text-white border-none">
+                <Plus className="h-4 w-4 mr-2" /> New Forecast
+              </Button>
+            </>
+          ) : (
+            <Button variant="outline" size="sm" onClick={() => { setForecast(null); setActiveTab("generator"); }} className="bg-primary text-white border-none">
+              <Plus className="h-4 w-4 mr-2" /> New Forecast
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8 print:block">
+        <TabsList className="bg-white border p-1 h-12 shadow-sm rounded-xl print:hidden">
           <TabsTrigger value="generator" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white">
             <CalendarDays className="h-4 w-4 mr-2" /> Forecast Creator
           </TabsTrigger>
@@ -230,306 +202,196 @@ export default function WeeklyForecastPage() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="generator" className="animate-in fade-in slide-in-from-left-4 duration-300">
-          {!forecast ? (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              {/* Curriculum Selection Card */}
-              <div className="lg:col-span-4 space-y-6">
-                <Card className="border-none shadow-lg bg-white overflow-hidden">
-                  <CardHeader className="bg-primary/5 pb-4">
-                    <CardTitle className="text-lg flex items-center gap-2">
-                      <BookOpen className="h-5 w-5 text-primary" />
-                      Curriculum Source
-                    </CardTitle>
-                    <CardDescription>Align forecast with a saved scheme.</CardDescription>
-                  </CardHeader>
-                  <CardContent className="pt-6 space-y-4">
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Select Saved Scheme</label>
-                      <Select onValueChange={handleSchemeSelect} value={selectedSchemeId || undefined}>
-                        <SelectTrigger className="h-12">
-                          <SelectValue placeholder={schemesLoading ? "Loading..." : "Choose Professional Scheme"} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {savedSchemes && savedSchemes.length > 0 ? (
-                            savedSchemes.map((s) => (
-                              <SelectItem key={s.id} value={s.id}>{s.subject} - {s.gradeLevel}</SelectItem>
-                            ))
-                          ) : (
-                            <div className="p-4 text-center text-xs text-muted-foreground italic">No schemes in library</div>
-                          )}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {selectedSchemeId && (
-                      <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
-                        <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Select Target Week</label>
-                        <Select onValueChange={(val) => handleWeekSelectFromScheme(parseInt(val))}>
-                          <SelectTrigger className="h-12 border-primary/20">
-                            <SelectValue placeholder="Choose Week from Scheme" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {savedSchemes?.find(s => s.id === selectedSchemeId)?.schemeOfWork?.map((w: any) => (
-                              <SelectItem key={w.week} value={w.week.toString()}>Week {w.week}: {w.topic}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-                
-                <div className="p-6 border-2 border-dashed rounded-2xl bg-muted/20 text-center space-y-2">
-                  <Filter className="h-6 w-6 mx-auto text-muted-foreground opacity-30" />
-                  <p className="text-xs text-muted-foreground">Select a scheme to ensure your weekly strategy remains consistent with your term-long planning.</p>
-                </div>
-              </div>
-
-              <div className="lg:col-span-8">
-                <Card className="border-none shadow-xl bg-white h-full">
+        <TabsContent value="generator" className="animate-in fade-in slide-in-from-left-4 duration-300 print:block">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 print:block">
+            {!forecast && (
+              <div className="lg:col-span-1 space-y-6 print:hidden">
+                <Card className="border-none shadow-md">
                   <CardHeader>
-                    <CardTitle>Forecast Parameters</CardTitle>
-                    <CardDescription>Refine the details for your strategic weekly outlook.</CardDescription>
+                    <CardTitle className="text-lg">Parameters</CardTitle>
+                    <CardDescription>Refine your weekly strategic outlook.</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <Form {...form}>
-                      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                        <div className="grid grid-cols-2 gap-4">
-                          <FormField
-                            control={form.control}
-                            name="subject"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Subject</FormLabel>
-                                <Select onValueChange={field.onChange} value={field.value}>
-                                  <FormControl>
-                                    <SelectTrigger className="h-12">
-                                      <SelectValue placeholder="Select Subject" />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {ZAMBIAN_SUBJECTS.map((s) => (
-                                      <SelectItem key={s} value={s}>{s}</SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={form.control}
-                            name="gradeLevel"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Grade Level</FormLabel>
-                                <Select onValueChange={field.onChange} value={field.value}>
-                                  <FormControl>
-                                    <SelectTrigger className="h-12">
-                                      <SelectValue placeholder="Select Level" />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {ZAMBIAN_GRADES.map((g) => (
-                                      <SelectItem key={g} value={g}>{g}</SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-                        
+                      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                        <FormField
+                          control={form.control}
+                          name="subject"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Subject</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                                <SelectContent>{ZAMBIAN_SUBJECTS.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="gradeLevel"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Grade/Level</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                                <SelectContent>{ZAMBIAN_GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
                         <FormField
                           control={form.control}
                           name="weekNumber"
                           render={({ field }) => (
                             <FormItem>
                               <FormLabel>Week of Term</FormLabel>
-                              <FormControl>
-                                <Input type="number" {...field} className="h-12" />
-                              </FormControl>
+                              <FormControl><Input type="number" {...field} /></FormControl>
                               <FormMessage />
                             </FormItem>
                           )}
                         />
-
-                        <FormField
-                          control={form.control}
-                          name="additionalContext"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Pedagogical Context (from Scheme)</FormLabel>
-                              <FormControl>
-                                <Input placeholder="e.g. Science Fair upcoming, Lab A closed" {...field} className="h-12" />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-
-                        <Button 
-                          type="submit" 
-                          className="w-full bg-primary py-8 text-xl font-black shadow-xl shadow-primary/20" 
-                          disabled={isGenerating}
-                        >
-                          {isGenerating ? (
-                            <><Loader2 className="mr-2 h-6 w-6 animate-spin" /> Analyzing Schedule...</>
-                          ) : (
-                            <><Zap className="h-5 w-5 mr-2" /> Generate Weekly Forecast</>
-                          )}
+                        <Button type="submit" className="w-full bg-primary" disabled={isGenerating}>
+                          {isGenerating ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analyzing...</> : "Generate Forecast"}
                         </Button>
                       </form>
                     </Form>
                   </CardContent>
                 </Card>
               </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="lg:col-span-8 space-y-6">
-                <Card className="border-none shadow-md overflow-hidden bg-white">
-                  <CardHeader className="bg-primary text-white">
-                    <div className="flex justify-between items-center">
-                      <div>
-                        <CardTitle className="text-xl uppercase tracking-widest font-black">Strategic Weekly Schedule</CardTitle>
-                        <CardDescription className="text-white/80">Week {form.getValues().weekNumber} Focus: {forecast.weekSummary}</CardDescription>
-                      </div>
-                      <Badge variant="secondary" className="bg-white/20 text-white border-none uppercase text-[10px] font-bold">
-                        {form.getValues().subject}
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="p-0">
-                    <Table className="border-collapse border">
-                      <TableHeader className="bg-muted/50">
-                        <TableRow>
-                          <TableHead className="w-[120px] font-black uppercase text-xs border">Day</TableHead>
-                          <TableHead className="font-black uppercase text-xs border">Key Focus & Activities</TableHead>
-                          <TableHead className="w-[200px] font-black uppercase text-xs border">Alerts / Conflicts</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {forecast.dailyInsights.map((day) => (
-                          <TableRow key={day.day} className="hover:bg-muted/5 transition-colors">
-                            <TableCell className="font-bold text-primary border">{day.day}</TableCell>
-                            <TableCell className="py-4 border">
-                              <p className="text-sm font-medium leading-relaxed">{day.keyFocus}</p>
-                            </TableCell>
-                            <TableCell className="border">
-                              {day.potentialConflict ? (
-                                <div className="flex items-start gap-2 text-xs text-destructive font-bold uppercase tracking-tighter">
-                                  <AlertCircle className="h-3 w-3 shrink-0 mt-0.5" />
-                                  {day.potentialConflict}
-                                </div>
-                              ) : (
-                                <span className="text-[10px] text-muted-foreground italic">No known conflicts</span>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </CardContent>
-                </Card>
+            )}
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <Card className="border-none shadow-md">
-                    <CardHeader>
-                      <CardTitle className="text-lg flex items-center gap-2">
-                        <AlertCircle className="h-5 w-5 text-accent" />
-                        System Alerts
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      {forecast.generalAlerts.map((alert, i) => (
-                        <div key={i} className="flex gap-3 p-3 bg-accent/5 border border-accent/10 rounded-lg text-xs leading-relaxed">
-                          <Flag className="h-4 w-4 text-accent shrink-0" />
-                          {alert}
-                        </div>
-                      ))}
-                    </CardContent>
-                  </Card>
-
-                  <Card className="border-none shadow-md">
-                    <CardHeader>
-                      <CardTitle className="text-lg flex items-center gap-2">
-                        <Clock className="h-5 w-5 text-primary" />
-                        Term Timing
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-4">
-                        <div>
-                          <div className="flex justify-between text-xs font-bold mb-1">
-                            <span>TERM COMPLETION</span>
-                            <span>{Math.round((form.getValues().weekNumber / 12) * 100)}%</span>
-                          </div>
-                          <Progress value={(form.getValues().weekNumber / 12) * 100} className="h-2" />
-                        </div>
-                        <p className="text-xs text-muted-foreground italic">
-                          Based on a standard 12-week term, you are entering the {form.getValues().weekNumber > 8 ? 'final' : 'active middle'} phase.
-                        </p>
-                      </div>
-                    </CardContent>
-                  </Card>
+            <div className={forecast ? "lg:col-span-4 print:w-full" : "lg:col-span-3 print:hidden"}>
+              {!forecast ? (
+                <div className="h-full border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-12 text-center bg-white/50 min-h-[400px]">
+                  <CalendarDays className="h-16 w-16 mb-4 text-primary/10" />
+                  <h3 className="text-xl font-headline font-semibold text-muted-foreground">Ready to Forecast</h3>
+                  <p className="max-w-xs mt-2 text-muted-foreground/60">Generate a strategic outlook for your upcoming teaching week.</p>
                 </div>
-              </div>
+              ) : (
+                <div className="space-y-8 animate-in fade-in zoom-in-95 duration-500 print:w-full print:max-w-none">
+                  <div className="bg-white p-6 md:p-10 border shadow-lg print:shadow-none print:border-none print:p-0 print:w-full">
+                    {/* Official Document Header */}
+                    <div className="text-center space-y-1 mb-8 border-b-2 border-black pb-4">
+                      <h3 className="text-sm font-black uppercase tracking-[0.2em]">Republic of Zambia</h3>
+                      <h2 className="text-lg font-black uppercase tracking-widest">Ministry of Education</h2>
+                      <h1 className="text-xl font-black uppercase mt-2">
+                        WEEKLY TEACHING FORECAST: WEEK {form.getValues().weekNumber}
+                      </h1>
+                    </div>
 
-              <div className="lg:col-span-4 space-y-6">
-                <Card className="border-none shadow-lg bg-accent text-white h-full">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <ListTodo className="h-6 w-6" />
-                      Prep Checklist
-                    </CardTitle>
-                    <CardDescription className="text-white/70">Required teacher actions for Week {form.getValues().weekNumber}.</CardDescription>
-                  </CardHeader>
-                  <CardContent className="p-0">
-                    <Table className="border-collapse border-white/20">
-                      <TableHeader className="bg-white/10">
-                        <TableRow className="border-white/20">
-                          <TableHead className="text-white font-bold text-[10px] uppercase border-white/20">Task</TableHead>
-                          <TableHead className="text-white font-bold text-[10px] uppercase border-white/20 w-[80px]">Priority</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
+                    {/* Metadata Section */}
+                    <div className="grid grid-cols-2 gap-x-12 gap-y-3 mb-8 text-[13px] leading-tight print:grid-cols-2 print:gap-x-16">
+                      <div className="space-y-2">
+                        <div className="flex gap-2">
+                          <span className="font-black uppercase w-28 shrink-0">Teacher:</span>
+                          <span className="font-medium">{userData?.firstName} {userData?.lastName}</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <span className="font-black uppercase w-28 shrink-0">School:</span>
+                          <span className="font-medium">{teacherData?.schoolName || 'Type School Name'}</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <span className="font-black uppercase w-28 shrink-0">Subject:</span>
+                          <span className="font-medium">{form.getValues().subject}</span>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex gap-2">
+                          <span className="font-black uppercase w-28 shrink-0">Grade/Level:</span>
+                          <span className="font-medium">{form.getValues().gradeLevel}</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <span className="font-black uppercase w-28 shrink-0">Term Phase:</span>
+                          <span className="font-medium">{form.getValues().weekNumber > 8 ? 'Final' : 'Active'} Term Phase</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <span className="font-black uppercase w-28 shrink-0">Report Date:</span>
+                          <span className="font-medium">{formattedDate}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Section 1: Week Summary */}
+                    <div className="mb-8 text-[13px]">
+                      <h3 className="font-black uppercase text-xs mb-1 underline">1. Pedagogical Focus Summary</h3>
+                      <p className="leading-relaxed font-bold text-primary">{forecast.weekSummary}</p>
+                    </div>
+
+                    {/* Section 2: Daily Instruction */}
+                    <div className="mb-8 print:break-inside-avoid">
+                      <h3 className="font-black uppercase text-xs mb-2 underline">2. Daily Instruction Map</h3>
+                      <table className="w-full border-collapse border-2 border-black text-[11px]">
+                        <thead>
+                          <tr className="bg-muted/30">
+                            <th className="border-2 border-black p-1 font-black uppercase w-24 text-center">Day</th>
+                            <th className="border-2 border-black p-1 font-black uppercase text-left">Key Instructional Focus & Activities</th>
+                            <th className="border-2 border-black p-1 font-black uppercase w-48 text-left">Potential Conflicts</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {forecast.dailyInsights.map((day, i) => (
+                            <tr key={i}>
+                              <td className="border-2 border-black p-2 font-black text-center align-top">{day.day}</td>
+                              <td className="border-2 border-black p-2 align-top">{day.keyFocus}</td>
+                              <td className="border-2 border-black p-2 align-top italic text-destructive">{day.potentialConflict || 'None'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Section 3: Preparation Checklist */}
+                    <div className="mb-8 text-[13px]">
+                      <h3 className="font-black uppercase text-xs mb-1 underline">3. Preparation Checklist</h3>
+                      <ul className="list-none space-y-1">
                         {forecast.preparationChecklist.map((item, i) => (
-                          <TableRow key={i} className="border-white/20 hover:bg-white/5 transition-colors">
-                            <TableCell className="border-white/20 text-xs py-4">
-                              <div className="flex items-start gap-2">
-                                <Checkbox className="mt-0.5 border-white bg-transparent data-[state=checked]:bg-white data-[state=checked]:text-accent" />
-                                <span>{item.task}</span>
-                              </div>
-                            </TableCell>
-                            <TableCell className="border-white/20">
-                              <Badge variant="outline" className={`text-[9px] uppercase font-black border-none px-2 ${
-                                item.priority === 'High' ? 'bg-red-500/30 text-white' :
-                                item.priority === 'Medium' ? 'bg-amber-500/30 text-white' :
-                                'bg-green-500/30 text-white'
-                              }`}>
-                                {item.priority}
-                              </Badge>
-                            </TableCell>
-                          </TableRow>
+                          <li key={i} className="flex items-start gap-2">
+                            <span className="h-3 w-3 border border-black mt-1 flex-shrink-0" />
+                            <span className="font-medium">[{item.priority}] {item.category}: {item.task}</span>
+                          </li>
                         ))}
-                      </TableBody>
-                    </Table>
-                  </CardContent>
-                </Card>
-              </div>
+                      </ul>
+                    </div>
+
+                    {/* Section 4: System Alerts */}
+                    <div className="mb-8 print:break-inside-avoid">
+                      <h3 className="font-black uppercase text-xs mb-1 underline">4. Professional Alerts</h3>
+                      <div className="p-3 border-2 border-black bg-muted/5 min-h-[60px] text-[13px]">
+                        {forecast.generalAlerts.length > 0 ? (
+                          <ul className="list-disc pl-5">
+                            {forecast.generalAlerts.map((alert, i) => <li key={i}>{alert}</li>)}
+                          </ul>
+                        ) : "No critical system alerts for this period."}
+                      </div>
+                    </div>
+
+                    {/* Signatures */}
+                    <div className="mt-12 grid grid-cols-2 gap-12 print:mt-10">
+                      <div className="space-y-1 text-center">
+                        <div className="h-8 border-b-2 border-black w-full" />
+                        <p className="text-[9px] font-black uppercase">Teacher's Signature</p>
+                      </div>
+                      <div className="space-y-1 text-center">
+                        <div className="h-8 border-b-2 border-black w-full" />
+                        <p className="text-[9px] font-black uppercase">Head of Department Signature</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </TabsContent>
 
-        <TabsContent value="library" className="animate-in fade-in slide-in-from-right-4 duration-300">
+        <TabsContent value="library" className="animate-in fade-in slide-in-from-right-4 duration-300 print:hidden">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {forecastsLoading ? (
               <div className="col-span-full py-20 text-center">
                 <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary opacity-20" />
-                <p className="mt-4 text-muted-foreground font-medium">Accessing Forecast Archives...</p>
+                <p className="mt-4 text-muted-foreground font-medium">Accessing Archives...</p>
               </div>
             ) : savedForecasts && savedForecasts.length > 0 ? (
               savedForecasts.map((f) => (
@@ -554,7 +416,7 @@ export default function WeeklyForecastPage() {
                       <span className="font-bold">{f.gradeLevel}</span>
                     </div>
                     <Button className="w-full bg-accent hover:bg-accent/90 gap-2" onClick={() => handleOpenSaved(f)}>
-                      <BookOpen className="h-4 w-4" /> View Full Strategy
+                      <BookOpen className="h-4 w-4" /> View Full Forecast
                     </Button>
                   </CardContent>
                 </Card>
@@ -565,7 +427,7 @@ export default function WeeklyForecastPage() {
                   <CalendarDays className="h-12 w-12 text-muted-foreground opacity-30" />
                 </div>
                 <h3 className="text-xl font-headline font-bold text-muted-foreground">Archive Empty</h3>
-                <p className="text-sm text-muted-foreground/60 max-w-xs">Your generated weekly forecasts will appear here once saved.</p>
+                <p className="text-sm text-muted-foreground/60 max-w-xs">Your generated weekly forecasts will appear here.</p>
                 <Button variant="outline" onClick={() => setActiveTab("generator")}>Create First Forecast</Button>
               </div>
             )}
