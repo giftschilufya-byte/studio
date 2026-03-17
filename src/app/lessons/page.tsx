@@ -418,8 +418,8 @@ export default function LessonPlannerPage() {
                       </h1>
                     </div>
 
-                    {/* Metadata Section - Clean Plain Text Structure */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mb-10 text-sm">
+                    {/* Metadata Section - Structured Plain Text */}
+                    <div className="grid grid-cols-2 gap-x-12 gap-y-3 mb-10 text-sm print:grid-cols-2">
                       <div className="space-y-3">
                         <div className="flex gap-2">
                           <span className="font-black uppercase w-32 shrink-0">Teacher's Name:</span>
@@ -483,32 +483,32 @@ export default function LessonPlannerPage() {
                         </div>
                       </div>
 
-                      <div className="space-y-6">
-                        <div className="space-y-2">
+                      <div className="space-y-4">
+                        <div className="space-y-1">
                           <p className="font-black uppercase text-[10px] opacity-60">Enrolment</p>
-                          <div className="flex gap-6 font-medium">
+                          <div className="flex gap-4 font-medium">
                             <span className="flex items-center gap-1">Boys: {isEditing ? (
-                              <input type="number" className="w-10 border-none bg-muted/10 text-center outline-none" value={lessonPlan.sampleEnrolment?.boys} onChange={(e) => setLessonPlan({...lessonPlan, sampleEnrolment: {...lessonPlan.sampleEnrolment, boys: parseInt(e.target.value) || 0}})} />
+                              <input type="number" className="w-8 border-none bg-muted/10 text-center outline-none" value={lessonPlan.sampleEnrolment?.boys} onChange={(e) => setLessonPlan({...lessonPlan, sampleEnrolment: {...lessonPlan.sampleEnrolment, boys: parseInt(e.target.value) || 0}})} />
                             ) : lessonPlan.sampleEnrolment?.boys}</span>
                             <span className="flex items-center gap-1">Girls: {isEditing ? (
-                              <input type="number" className="w-10 border-none bg-muted/10 text-center outline-none" value={lessonPlan.sampleEnrolment?.girls} onChange={(e) => setLessonPlan({...lessonPlan, sampleEnrolment: {...lessonPlan.sampleEnrolment, girls: parseInt(e.target.value) || 0}})} />
+                              <input type="number" className="w-8 border-none bg-muted/10 text-center outline-none" value={lessonPlan.sampleEnrolment?.girls} onChange={(e) => setLessonPlan({...lessonPlan, sampleEnrolment: {...lessonPlan.sampleEnrolment, girls: parseInt(e.target.value) || 0}})} />
                             ) : lessonPlan.sampleEnrolment?.girls}</span>
                             <span className="font-black">Total: {(lessonPlan.sampleEnrolment?.boys || 0) + (lessonPlan.sampleEnrolment?.girls || 0)}</span>
                           </div>
                         </div>
-                        <div className="space-y-2">
+                        <div className="space-y-1">
                           <p className="font-black uppercase text-[10px] opacity-60">Attendance</p>
-                          <div className="flex gap-6 font-medium">
+                          <div className="flex gap-4 font-medium">
                             <span className="flex items-center gap-1">Boys: {isEditing ? (
-                              <input type="number" className="w-10 border-none bg-muted/10 text-center outline-none" value={lessonPlan.samplePresent?.boys} onChange={(e) => setLessonPlan({...lessonPlan, samplePresent: {...lessonPlan.samplePresent, boys: parseInt(e.target.value) || 0}})} />
+                              <input type="number" className="w-8 border-none bg-muted/10 text-center outline-none" value={lessonPlan.samplePresent?.boys} onChange={(e) => setLessonPlan({...lessonPlan, samplePresent: {...lessonPlan.samplePresent, boys: parseInt(e.target.value) || 0}})} />
                             ) : lessonPlan.samplePresent?.boys}</span>
                             <span className="flex items-center gap-1">Girls: {isEditing ? (
-                              <input type="number" className="w-10 border-none bg-muted/10 text-center outline-none" value={lessonPlan.samplePresent?.girls} onChange={(e) => setLessonPlan({...lessonPlan, samplePresent: {...lessonPlan.samplePresent, girls: parseInt(e.target.value) || 0}})} />
+                              <input type="number" className="w-8 border-none bg-muted/10 text-center outline-none" value={lessonPlan.samplePresent?.girls} onChange={(e) => setLessonPlan({...lessonPlan, samplePresent: {...lessonPlan.samplePresent, girls: parseInt(e.target.value) || 0}})} />
                             ) : lessonPlan.samplePresent?.girls}</span>
                             <span className="font-black">Total: {(lessonPlan.samplePresent?.boys || 0) + (lessonPlan.samplePresent?.girls || 0)}</span>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2 font-black uppercase text-xs">
+                        <div className="flex items-center gap-2 font-black uppercase text-xs pt-1">
                           <span className="opacity-60">Absent:</span>
                           <span className="text-destructive">
                             {isEditing ? (

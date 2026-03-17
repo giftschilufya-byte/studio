@@ -148,14 +148,14 @@ export function OfficialHeader() {
         </div>
 
         <div className="hidden lg:flex flex-col items-end gap-2 pl-12 border-l border-muted print:flex">
-          <div className="flex items-center gap-2 bg-primary/5 px-4 py-2 rounded-full border border-primary/10 print:bg-transparent print:border-none">
+          <div className="flex items-center gap-2 bg-primary/5 px-4 py-2 rounded-full border border-primary/10 print:hidden">
             <ShieldCheck className="h-5 w-5 text-primary" />
             <span className="text-xs font-black uppercase tracking-widest text-primary">Certified Portal</span>
           </div>
-          <div className="text-[10px] font-black text-muted-foreground uppercase tracking-tighter">
+          <div className="text-[10px] font-black text-muted-foreground uppercase tracking-tighter print:hidden">
             System Identity Verified
           </div>
-          <div className="mt-2 text-[9px] font-bold text-accent uppercase tracking-widest bg-accent/10 px-3 py-1 rounded-md print:bg-transparent">
+          <div className="mt-2 text-[9px] font-bold text-accent uppercase tracking-widest bg-accent/10 px-3 py-1 rounded-md print:bg-transparent print:p-0 print:m-0 print:text-black print:text-[10px]">
             Academic Year {academicYear || '...'}
           </div>
         </div>
