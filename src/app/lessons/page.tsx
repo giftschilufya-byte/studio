@@ -150,11 +150,21 @@ export default function LessonPlannerPage() {
       setLessonPlan(extendedPlan as any)
     } catch (error: any) {
       console.error(error)
-      toast({
-        variant: "destructive",
-        title: "Generation Error",
-        description: "Could not craft formal lesson plan. Please check your inputs.",
-      })
+      const message = error.message || String(error)
+      
+      if (message.includes("RESOURCE_EXHAUSTED") || message.includes("429")) {
+        toast({
+          variant: "destructive",
+          title: "Service Busy",
+          description: "The AI service is currently at capacity. Please wait about 30 seconds and try again.",
+        })
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Generation Error",
+          description: "Could not craft formal lesson plan. Please check your inputs.",
+        })
+      }
     } finally {
       setIsGenerating(false)
     }
@@ -380,10 +390,11 @@ export default function LessonPlannerPage() {
                   <div className="bg-white p-8 md:p-12 border shadow-lg print:shadow-none print:border-black print:rounded-none print:w-full min-h-[1000px]">
                     {/* Header */}
                     <div className="text-center space-y-2 mb-10 border-b-2 border-black pb-6">
+                      <h2 className="text-xl font-black uppercase tracking-widest">Ministry of Education</h2>
                       <h1 className="text-2xl font-black uppercase">SAMPLE {form.getValues().subject?.toUpperCase() || 'LESSON'} PLAN</h1>
                     </div>
 
-                    {/* Metadata Section (Plane text, side-by-side) */}
+                    {/* Metadata Section */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mb-10 text-sm">
                       <div className="space-y-2">
                         <div className="flex gap-2">
@@ -431,7 +442,7 @@ export default function LessonPlannerPage() {
                               className="h-7 text-xs py-0"
                             />
                           ) : (
-                            <span className="flex-1 italic">{(lessonPlan as any).timeRange} ({lessonPlan.steps.reduce((acc, s) => acc + parseInt(s.timeAllocated) || 0, 0) || form.getValues().durationMinutes} mins)</span>
+                            <span className="flex-1 italic">{(lessonPlan as any).timeRange} ({form.getValues().durationMinutes} mins)</span>
                           )}
                         </div>
                         <div className="flex gap-2">
@@ -453,10 +464,10 @@ export default function LessonPlannerPage() {
                           <p className="font-black uppercase text-[10px] mb-2 border-b border-black pb-1">Enrolment</p>
                           <div className="flex justify-between font-medium">
                             <span>Boys: {isEditing ? (
-                              <input type="number" className="w-10 border-b border-black" value={lessonPlan.sampleEnrolment.boys} onChange={(e) => setLessonPlan({...lessonPlan, sampleEnrolment: {...lessonPlan.sampleEnrolment, boys: parseInt(e.target.value)}})} />
+                              <input type="number" className="w-10 border-b border-black outline-none" value={lessonPlan.sampleEnrolment.boys} onChange={(e) => setLessonPlan({...lessonPlan, sampleEnrolment: {...lessonPlan.sampleEnrolment, boys: parseInt(e.target.value)}})} />
                             ) : lessonPlan.sampleEnrolment.boys}</span>
                             <span>Girls: {isEditing ? (
-                              <input type="number" className="w-10 border-b border-black" value={lessonPlan.sampleEnrolment.girls} onChange={(e) => setLessonPlan({...lessonPlan, sampleEnrolment: {...lessonPlan.sampleEnrolment, girls: parseInt(e.target.value)}})} />
+                              <input type="number" className="w-10 border-b border-black outline-none" value={lessonPlan.sampleEnrolment.girls} onChange={(e) => setLessonPlan({...lessonPlan, sampleEnrolment: {...lessonPlan.sampleEnrolment, girls: parseInt(e.target.value)}})} />
                             ) : lessonPlan.sampleEnrolment.girls}</span>
                             <span>Total: {lessonPlan.sampleEnrolment.boys + lessonPlan.sampleEnrolment.girls}</span>
                           </div>
@@ -465,10 +476,10 @@ export default function LessonPlannerPage() {
                           <p className="font-black uppercase text-[10px] mb-2 border-b border-black pb-1">Attendance</p>
                           <div className="flex justify-between font-medium">
                             <span>Boys: {isEditing ? (
-                              <input type="number" className="w-10 border-b border-black" value={lessonPlan.samplePresent.boys} onChange={(e) => setLessonPlan({...lessonPlan, samplePresent: {...lessonPlan.samplePresent, boys: parseInt(e.target.value)}})} />
+                              <input type="number" className="w-10 border-b border-black outline-none" value={lessonPlan.samplePresent.boys} onChange={(e) => setLessonPlan({...lessonPlan, samplePresent: {...lessonPlan.samplePresent, boys: parseInt(e.target.value)}})} />
                             ) : lessonPlan.samplePresent.boys}</span>
                             <span>Girls: {isEditing ? (
-                              <input type="number" className="w-10 border-b border-black" value={lessonPlan.samplePresent.girls} onChange={(e) => setLessonPlan({...lessonPlan, samplePresent: {...lessonPlan.samplePresent, girls: parseInt(e.target.value)}})} />
+                              <input type="number" className="w-10 border-b border-black outline-none" value={lessonPlan.samplePresent.girls} onChange={(e) => setLessonPlan({...lessonPlan, samplePresent: {...lessonPlan.samplePresent, girls: parseInt(e.target.value)}})} />
                             ) : lessonPlan.samplePresent.girls}</span>
                             <span>Total: {lessonPlan.samplePresent.boys + lessonPlan.samplePresent.girls}</span>
                           </div>
@@ -477,7 +488,7 @@ export default function LessonPlannerPage() {
                           <span>Absent:</span>
                           <span className="text-destructive">
                             {isEditing ? (
-                              <input type="number" className="w-10 border-b border-black" value={lessonPlan.sampleAbsent} onChange={(e) => setLessonPlan({...lessonPlan, sampleAbsent: parseInt(e.target.value)})} />
+                              <input type="number" className="w-10 border-b border-black outline-none text-right" value={lessonPlan.sampleAbsent} onChange={(e) => setLessonPlan({...lessonPlan, sampleAbsent: parseInt(e.target.value)})} />
                             ) : lessonPlan.sampleAbsent}
                           </span>
                         </div>
@@ -621,7 +632,7 @@ export default function LessonPlannerPage() {
                       </table>
                     </div>
 
-                    {/* Teacher's Evaluation Section (Added and editable) */}
+                    {/* Teacher's Evaluation */}
                     <div className="space-y-4 mb-10 print:break-inside-avoid">
                       <h3 className="font-black uppercase text-xs mb-1 underline">6. Teacher's Evaluation</h3>
                       {isEditing ? (
