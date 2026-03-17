@@ -61,7 +61,8 @@ import {
   History,
   Plus,
   X,
-  FileText
+  FileText,
+  FilePlus
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { OfficialHeader } from "@/components/official-header"
@@ -244,25 +245,33 @@ export default function LessonPlannerPage() {
           <h1 className="text-3xl font-headline font-bold text-primary">Lesson Planner</h1>
           <p className="text-muted-foreground">Formal template generation for official classroom instructional records.</p>
         </div>
-        {lessonPlan && activeTab === 'generator' && (
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => setIsEditing(!isEditing)} className={isEditing ? "bg-accent text-white border-none" : ""}>
-              {isEditing ? <><X className="h-4 w-4 mr-2" /> Finish Editing</> : <><Edit2 className="h-4 w-4 mr-2" /> Edit Plan</>}
+        <div className="flex gap-2">
+          {lessonPlan && activeTab === 'generator' ? (
+            <>
+              <Button variant="outline" size="sm" onClick={() => setIsEditing(!isEditing)} className={isEditing ? "bg-accent text-white border-none" : ""}>
+                {isEditing ? <><X className="h-4 w-4 mr-2" /> Finish Editing</> : <><Edit2 className="h-4 w-4 mr-2" /> Edit Plan</>}
+              </Button>
+              {!isEditing && (
+                <>
+                  <Button variant="outline" size="sm" onClick={handleSaveToLibrary} disabled={isSaving}>
+                    {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+                    Save Library
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => window.print()} className="bg-primary text-white border-none hover:bg-primary/90">
+                    <Printer className="h-4 w-4 mr-2" /> Export to PDF
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => setLessonPlan(null)} className="bg-accent text-white border-none">
+                    <Plus className="h-4 w-4 mr-2" /> New Plan
+                  </Button>
+                </>
+              )}
+            </>
+          ) : (
+            <Button variant="outline" size="sm" onClick={() => { setLessonPlan(null); setActiveTab("generator"); }} className="bg-primary text-white border-none">
+              <Plus className="h-4 w-4 mr-2" /> Start New Lesson Plan
             </Button>
-            {!isEditing && (
-              <>
-                <Button variant="outline" size="sm" onClick={handleSaveToLibrary} disabled={isSaving}>
-                  {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-                  Save Library
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => window.print()} className="bg-primary text-white border-none hover:bg-primary/90">
-                  <Printer className="h-4 w-4 mr-2" /> Export to PDF
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => setLessonPlan(null)}>New Plan</Button>
-              </>
-            )}
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8 print:block">
