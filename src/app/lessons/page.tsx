@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -116,7 +117,7 @@ export default function LessonPlannerPage() {
     return () => clearInterval(timer);
   }, []);
 
-  const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "Loading...";
+  const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "";
 
   const form = useForm<z.infer<typeof lessonSchema>>({
     resolver: zodResolver(lessonSchema),
@@ -136,11 +137,17 @@ export default function LessonPlannerPage() {
     setIsEditing(false)
     try {
       const data = await generateLessonPlan(values)
-      // Add a default evaluation field if missing
-      setLessonPlan({
+      // Extend the data with extra fields for full editability
+      const extendedPlan = {
         ...data,
-        evaluation: (data as any).evaluation || "Learners will be evaluated based on their participation in the activities and their ability to solve the practice problems independently."
-      } as any)
+        teachersName: `${userData?.firstName} ${userData?.lastName}`,
+        schoolName: teacherData?.schoolName || 'Not Specified',
+        instructionalDate: formattedDate,
+        timeRange: "08:30 to 09:10",
+        grade: values.gradeLevel,
+        evaluation: "Learners will be evaluated based on their participation in the activities and their ability to solve the practice problems independently."
+      }
+      setLessonPlan(extendedPlan as any)
     } catch (error: any) {
       console.error(error)
       toast({
@@ -212,7 +219,7 @@ export default function LessonPlannerPage() {
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
         <div>
-          <h1 className="text-3xl font-headline font-bold text-primary">Ministry Lesson Planner</h1>
+          <h1 className="text-3xl font-headline font-bold text-primary">Lesson Planner</h1>
           <p className="text-muted-foreground">Formal template generation for official classroom instructional records.</p>
         </div>
         {lessonPlan && activeTab === 'generator' && (
@@ -366,39 +373,78 @@ export default function LessonPlannerPage() {
                 <div className="h-full border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-12 text-center bg-white/50 min-h-[400px]">
                   <StickyNote className="h-16 w-16 mb-4 text-primary/10" />
                   <h3 className="text-xl font-headline font-semibold text-muted-foreground">Ready to Plan</h3>
-                  <p className="max-w-xs mt-2 text-muted-foreground/60">Fill out the form to generate a formal Ministry-style lesson plan document.</p>
+                  <p className="max-w-xs mt-2 text-muted-foreground/60">Fill out the form to generate a formal lesson plan document.</p>
                 </div>
               ) : (
                 <div className="space-y-12 animate-in fade-in zoom-in-95 duration-500 print:space-y-8 print:w-full">
                   <div className="bg-white p-8 md:p-12 border shadow-lg print:shadow-none print:border-black print:rounded-none print:w-full min-h-[1000px]">
-                    {/* Official Header */}
+                    {/* Header */}
                     <div className="text-center space-y-2 mb-10 border-b-2 border-black pb-6">
-                      <h2 className="text-xl font-black uppercase tracking-widest">Ministry of Education</h2>
                       <h1 className="text-2xl font-black uppercase">SAMPLE {form.getValues().subject?.toUpperCase() || 'LESSON'} PLAN</h1>
                     </div>
 
-                    {/* Metadata Section */}
+                    {/* Metadata Section (Plane text, side-by-side) */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mb-10 text-sm">
                       <div className="space-y-2">
                         <div className="flex gap-2">
                           <span className="font-black uppercase w-32 shrink-0">Teacher's Name:</span>
-                          <span className="border-b border-black flex-1 italic">{userData?.firstName} {userData?.lastName}</span>
+                          {isEditing ? (
+                            <Input 
+                              value={(lessonPlan as any).teachersName} 
+                              onChange={(e) => setLessonPlan({ ...lessonPlan, teachersName: e.target.value } as any)} 
+                              className="h-7 text-xs py-0"
+                            />
+                          ) : (
+                            <span className="flex-1 italic">{(lessonPlan as any).teachersName}</span>
+                          )}
                         </div>
                         <div className="flex gap-2">
                           <span className="font-black uppercase w-32 shrink-0">School:</span>
-                          <span className="border-b border-black flex-1 italic">{teacherData?.schoolName || 'Not Specified'}</span>
+                          {isEditing ? (
+                            <Input 
+                              value={(lessonPlan as any).schoolName} 
+                              onChange={(e) => setLessonPlan({ ...lessonPlan, schoolName: e.target.value } as any)} 
+                              className="h-7 text-xs py-0"
+                            />
+                          ) : (
+                            <span className="flex-1 italic">{(lessonPlan as any).schoolName}</span>
+                          )}
                         </div>
                         <div className="flex gap-2">
                           <span className="font-black uppercase w-32 shrink-0">Date:</span>
-                          <span className="border-b border-black flex-1 italic">{formattedDate}</span>
+                          {isEditing ? (
+                            <Input 
+                              value={(lessonPlan as any).instructionalDate} 
+                              onChange={(e) => setLessonPlan({ ...lessonPlan, instructionalDate: e.target.value } as any)} 
+                              className="h-7 text-xs py-0"
+                            />
+                          ) : (
+                            <span className="flex-1 italic">{(lessonPlan as any).instructionalDate}</span>
+                          )}
                         </div>
                         <div className="flex gap-2">
                           <span className="font-black uppercase w-32 shrink-0">Time/Duration:</span>
-                          <span className="border-b border-black flex-1 italic">08:30 to 09:50 ({lessonPlan.steps.reduce((acc, s) => acc + parseInt(s.timeAllocated) || 0, 0) || form.getValues().durationMinutes} mins)</span>
+                          {isEditing ? (
+                            <Input 
+                              value={(lessonPlan as any).timeRange} 
+                              onChange={(e) => setLessonPlan({ ...lessonPlan, timeRange: e.target.value } as any)} 
+                              className="h-7 text-xs py-0"
+                            />
+                          ) : (
+                            <span className="flex-1 italic">{(lessonPlan as any).timeRange} ({lessonPlan.steps.reduce((acc, s) => acc + parseInt(s.timeAllocated) || 0, 0) || form.getValues().durationMinutes} mins)</span>
+                          )}
                         </div>
                         <div className="flex gap-2">
                           <span className="font-black uppercase w-32 shrink-0">Grade:</span>
-                          <span className="border-b border-black flex-1 italic">{form.getValues().gradeLevel}</span>
+                          {isEditing ? (
+                            <Input 
+                              value={(lessonPlan as any).grade} 
+                              onChange={(e) => setLessonPlan({ ...lessonPlan, grade: e.target.value } as any)} 
+                              className="h-7 text-xs py-0"
+                            />
+                          ) : (
+                            <span className="flex-1 italic">{(lessonPlan as any).grade}</span>
+                          )}
                         </div>
                       </div>
 
@@ -406,22 +452,34 @@ export default function LessonPlannerPage() {
                         <div className="p-3 border border-black bg-muted/5">
                           <p className="font-black uppercase text-[10px] mb-2 border-b border-black pb-1">Enrolment</p>
                           <div className="flex justify-between font-medium">
-                            <span>Boys: {lessonPlan.sampleEnrolment.boys}</span>
-                            <span>Girls: {lessonPlan.sampleEnrolment.girls}</span>
-                            <span>Total: {lessonPlan.sampleEnrolment.total}</span>
+                            <span>Boys: {isEditing ? (
+                              <input type="number" className="w-10 border-b border-black" value={lessonPlan.sampleEnrolment.boys} onChange={(e) => setLessonPlan({...lessonPlan, sampleEnrolment: {...lessonPlan.sampleEnrolment, boys: parseInt(e.target.value)}})} />
+                            ) : lessonPlan.sampleEnrolment.boys}</span>
+                            <span>Girls: {isEditing ? (
+                              <input type="number" className="w-10 border-b border-black" value={lessonPlan.sampleEnrolment.girls} onChange={(e) => setLessonPlan({...lessonPlan, sampleEnrolment: {...lessonPlan.sampleEnrolment, girls: parseInt(e.target.value)}})} />
+                            ) : lessonPlan.sampleEnrolment.girls}</span>
+                            <span>Total: {lessonPlan.sampleEnrolment.boys + lessonPlan.sampleEnrolment.girls}</span>
                           </div>
                         </div>
                         <div className="p-3 border border-black bg-muted/5">
                           <p className="font-black uppercase text-[10px] mb-2 border-b border-black pb-1">Attendance</p>
                           <div className="flex justify-between font-medium">
-                            <span>Boys: {lessonPlan.samplePresent.boys}</span>
-                            <span>Girls: {lessonPlan.samplePresent.girls}</span>
-                            <span>Total: {lessonPlan.samplePresent.total}</span>
+                            <span>Boys: {isEditing ? (
+                              <input type="number" className="w-10 border-b border-black" value={lessonPlan.samplePresent.boys} onChange={(e) => setLessonPlan({...lessonPlan, samplePresent: {...lessonPlan.samplePresent, boys: parseInt(e.target.value)}})} />
+                            ) : lessonPlan.samplePresent.boys}</span>
+                            <span>Girls: {isEditing ? (
+                              <input type="number" className="w-10 border-b border-black" value={lessonPlan.samplePresent.girls} onChange={(e) => setLessonPlan({...lessonPlan, samplePresent: {...lessonPlan.samplePresent, girls: parseInt(e.target.value)}})} />
+                            ) : lessonPlan.samplePresent.girls}</span>
+                            <span>Total: {lessonPlan.samplePresent.boys + lessonPlan.samplePresent.girls}</span>
                           </div>
                         </div>
                         <div className="flex justify-between items-center px-3 font-black uppercase text-xs">
                           <span>Absent:</span>
-                          <span className="text-destructive">{lessonPlan.sampleAbsent}</span>
+                          <span className="text-destructive">
+                            {isEditing ? (
+                              <input type="number" className="w-10 border-b border-black" value={lessonPlan.sampleAbsent} onChange={(e) => setLessonPlan({...lessonPlan, sampleAbsent: parseInt(e.target.value)})} />
+                            ) : lessonPlan.sampleAbsent}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -563,7 +621,7 @@ export default function LessonPlannerPage() {
                       </table>
                     </div>
 
-                    {/* Teacher's Evaluation Section */}
+                    {/* Teacher's Evaluation Section (Added and editable) */}
                     <div className="space-y-4 mb-10 print:break-inside-avoid">
                       <h3 className="font-black uppercase text-xs mb-1 underline">6. Teacher's Evaluation</h3>
                       {isEditing ? (
