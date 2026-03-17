@@ -15,7 +15,6 @@ export function OfficialHeader() {
   const { auth, user, firestore } = useFirebase()
   const router = useRouter()
 
-  // 1. First fetch the core user document to determine role and status
   const userDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return doc(firestore, 'users', user.uid);
@@ -23,7 +22,6 @@ export function OfficialHeader() {
   
   const { data: userData } = useDoc(userDocRef);
 
-  // 2. Only fetch the teacher profile if we know the user is a teacher
   const teacherProfileRef = useMemoFirebase(() => {
     if (!firestore || !user || userData?.role !== 'teacher') return null;
     return doc(firestore, 'teacherProfiles', user.uid);
@@ -80,7 +78,7 @@ export function OfficialHeader() {
   };
 
   return (
-    <div className="relative flex flex-col items-center justify-center text-center space-y-6 mb-12 border-b-4 border-double border-primary/20 pb-12 w-full animate-in fade-in slide-in-from-top-4 duration-700">
+    <div className="relative flex flex-col items-center justify-center text-center space-y-6 mb-8 border-b-4 border-double border-primary/20 pb-8 w-full animate-in fade-in slide-in-from-top-4 duration-700 print:mb-4 print:pb-4 print:border-none">
       {/* Top Utility Bar - Hidden on print */}
       <div className="w-full flex justify-between items-center px-2 py-1 mb-4 border-b border-muted print:hidden">
         <div className="flex items-center gap-2">
@@ -116,24 +114,24 @@ export function OfficialHeader() {
       </div>
 
       {/* Main Official Content */}
-      <div className="flex flex-col md:flex-row items-center gap-8 md:gap-12 w-full justify-center">
-        <div className="flex flex-col items-center md:items-start space-y-6">
-          <div className="flex flex-col md:flex-row items-center gap-6">
-              <div className="space-y-1 md:text-left">
-                <h2 className="text-sm font-black text-primary uppercase tracking-[0.5em] opacity-90">Republic of Zambia</h2>
-                <h1 className="text-4xl md:text-5xl font-headline font-black uppercase tracking-tighter text-foreground">
+      <div className="flex flex-col md:flex-row items-center gap-8 md:gap-12 w-full justify-center print:flex-row print:justify-between print:gap-4">
+        <div className="flex flex-col items-center md:items-start space-y-4 print:items-start">
+          <div className="flex flex-col md:flex-row items-center gap-4 print:flex-col print:items-start">
+              <div className="space-y-1 md:text-left print:text-left">
+                <h2 className="text-sm font-black text-primary uppercase tracking-[0.5em] opacity-90 print:text-[10px]">Republic of Zambia</h2>
+                <h1 className="text-3xl md:text-4xl font-headline font-black uppercase tracking-tighter text-foreground print:text-2xl">
                   Ministry of Education
                 </h1>
               </div>
           </div>
           
-          <div className="space-y-1 w-full flex flex-col items-center md:items-start">
+          <div className="space-y-1 w-full flex flex-col items-center md:items-start print:items-start">
             <input
               type="text"
               value={schoolName}
               onChange={(e) => setSchoolName(e.target.value)}
               disabled={!!teacherData?.schoolName || userData?.role === 'admin'}
-              className="w-full md:text-left text-center text-3xl font-headline font-black text-primary bg-transparent border-none focus:outline-none focus:ring-0 uppercase placeholder:opacity-10 transition-all hover:bg-primary/5 rounded-lg py-1 disabled:cursor-default"
+              className="w-full md:text-left text-center text-2xl font-headline font-black text-primary bg-transparent border-none focus:outline-none focus:ring-0 uppercase placeholder:opacity-10 transition-all hover:bg-primary/5 rounded-lg py-1 disabled:cursor-default print:text-lg print:p-0 print:text-black"
               placeholder="SCHOOL NAME"
             />
             <input
@@ -141,13 +139,13 @@ export function OfficialHeader() {
               value={schoolAddress}
               onChange={(e) => setSchoolAddress(e.target.value)}
               disabled={userData?.role === 'admin'}
-              className="w-full md:text-left text-center text-sm font-bold text-muted-foreground bg-transparent border-none focus:outline-none focus:ring-0 placeholder:opacity-10 transition-all hover:bg-muted/50 rounded-lg py-1 disabled:cursor-default"
+              className="w-full md:text-left text-center text-xs font-bold text-muted-foreground bg-transparent border-none focus:outline-none focus:ring-0 placeholder:opacity-10 transition-all hover:bg-muted/50 rounded-lg py-1 disabled:cursor-default print:text-[10px] print:p-0 print:text-black"
               placeholder="STATION ADDRESS"
             />
           </div>
         </div>
 
-        <div className="hidden lg:flex flex-col items-end gap-2 pl-12 border-l border-muted print:flex">
+        <div className="hidden lg:flex flex-col items-end gap-2 pl-12 border-l border-muted print:flex print:border-none print:pl-0">
           <div className="flex items-center gap-2 bg-primary/5 px-4 py-2 rounded-full border border-primary/10 print:hidden">
             <ShieldCheck className="h-5 w-5 text-primary" />
             <span className="text-xs font-black uppercase tracking-widest text-primary">Certified Portal</span>
