@@ -352,7 +352,7 @@ export default function LessonPlannerPage() {
               ) : (
                 <div className="space-y-8 animate-in fade-in zoom-in-95 duration-500 print:w-full print:max-w-none">
                   <div className="bg-white p-6 md:p-10 border shadow-lg print:shadow-none print:border-none print:p-0 print:w-full">
-                    {/* Official Document Header - Printed First */}
+                    {/* Official Document Header */}
                     <div className="text-center space-y-1 mb-8 border-b-2 border-black pb-4">
                       <h3 className="text-sm font-black uppercase tracking-[0.2em]">Republic of Zambia</h3>
                       <h2 className="text-lg font-black uppercase tracking-widest">Ministry of Education</h2>
@@ -371,19 +371,17 @@ export default function LessonPlannerPage() {
                       </div>
                     </div>
 
-                    {/* Metadata Section - Two Column A4 Grid */}
+                    {/* Metadata Section */}
                     <div className="grid grid-cols-2 gap-x-12 gap-y-3 mb-8 text-[13px] leading-tight print:grid-cols-2 print:gap-x-16">
-                      {/* Left Column: Empty or Spacer to maintain grid alignment if professional details are removed */}
                       <div className="space-y-2"></div>
 
-                      {/* Right Column: Enrolment & Attendance */}
                       <div className="space-y-4">
                         <div className="space-y-1 border-l-2 border-muted/20 pl-4 print:border-none print:pl-0">
                           <p className="font-black uppercase text-[10px] opacity-60">Enrolment</p>
                           <div className="flex gap-4 font-medium">
                             <span className="flex items-center gap-1">Boys: {isEditing ? <input type="number" className="w-8 border-none bg-muted/10 text-center outline-none" value={lessonPlan.sampleEnrolment?.boys} onChange={(e) => setLessonPlan({...lessonPlan, sampleEnrolment: {...lessonPlan.sampleEnrolment, boys: parseInt(e.target.value) || 0}})} /> : lessonPlan.sampleEnrolment?.boys}</span>
                             <span className="flex items-center gap-1">Girls: {isEditing ? <input type="number" className="w-8 border-none bg-muted/10 text-center outline-none" value={lessonPlan.sampleEnrolment?.girls} onChange={(e) => setLessonPlan({...lessonPlan, sampleEnrolment: {...lessonPlan.sampleEnrolment, girls: parseInt(e.target.value) || 0}})} /> : lessonPlan.sampleEnrolment?.girls}</span>
-                            <span className="font-black bg-muted/10 px-1 rounded">Total: {(lessonPlan.sampleEnrolment?.boys || 0) + (lessonPlan.sampleEnrolment?.girls || 0)}</span>
+                            <span className="font-black">Total: {(lessonPlan.sampleEnrolment?.boys || 0) + (lessonPlan.sampleEnrolment?.girls || 0)}</span>
                           </div>
                         </div>
                         <div className="space-y-1 border-l-2 border-muted/20 pl-4 print:border-none print:pl-0">
@@ -391,7 +389,7 @@ export default function LessonPlannerPage() {
                           <div className="flex gap-4 font-medium">
                             <span className="flex items-center gap-1">Boys: {isEditing ? <input type="number" className="w-8 border-none bg-muted/10 text-center outline-none" value={lessonPlan.samplePresent?.boys} onChange={(e) => setLessonPlan({...lessonPlan, samplePresent: {...lessonPlan.samplePresent, boys: parseInt(e.target.value) || 0}})} /> : lessonPlan.samplePresent?.boys}</span>
                             <span className="flex items-center gap-1">Girls: {isEditing ? <input type="number" className="w-8 border-none bg-muted/10 text-center outline-none" value={lessonPlan.samplePresent?.girls} onChange={(e) => setLessonPlan({...lessonPlan, samplePresent: {...lessonPlan.samplePresent, girls: parseInt(e.target.value) || 0}})} /> : lessonPlan.samplePresent?.girls}</span>
-                            <span className="font-black bg-muted/10 px-1 rounded">Total: {(lessonPlan.samplePresent?.boys || 0) + (lessonPlan.samplePresent?.girls || 0)}</span>
+                            <span className="font-black">Total: {(lessonPlan.samplePresent?.boys || 0) + (lessonPlan.samplePresent?.girls || 0)}</span>
                           </div>
                         </div>
                         <div className="flex gap-2 border-l-2 border-muted/20 pl-4 print:border-none print:pl-0">
@@ -425,7 +423,7 @@ export default function LessonPlannerPage() {
                       </div>
                     </div>
 
-                    {/* Instructional Table - Optimized for Portrait View */}
+                    {/* Instructional Table */}
                     <div className="mb-8 print:break-inside-avoid">
                       <table className="w-full border-collapse border-2 border-black text-[11px]">
                         <thead>
@@ -475,7 +473,7 @@ export default function LessonPlannerPage() {
                       </table>
                     </div>
 
-                    {/* Evaluation Section - Always Editable */}
+                    {/* Evaluation Section */}
                     <div className="mb-8 print:break-inside-avoid">
                       <h3 className="font-black uppercase text-xs mb-1 underline">6. Teacher's Evaluation</h3>
                       {isEditing ? (

@@ -88,7 +88,7 @@ export default function SchemePage() {
   const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
   const [fileName, setFileName] = React.useState<string | null>(null);
 
-  // User & Profile Context for Header
+  // User & Profile Context
   const userDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return doc(firestore, 'users', user.uid);
@@ -127,28 +127,6 @@ export default function SchemePage() {
       referenceContent: "",
     },
   })
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.type !== 'text/plain') {
-        alert('Please upload a .txt file.');
-        return;
-      }
-      setFileName(file.name);
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const text = event.target?.result as string;
-        form.setValue('referenceContent', text);
-      };
-      reader.readAsText(file);
-    }
-  };
-
-  const removeFile = () => {
-    setFileName(null);
-    form.setValue('referenceContent', "");
-  };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsGenerating(true)
@@ -340,7 +318,7 @@ export default function SchemePage() {
                       </h1>
                     </div>
 
-                    {/* Section 2: Weekly Breakdown Table */}
+                    {/* Weekly Breakdown Table */}
                     <div className="mb-8 print:break-inside-avoid">
                       <table className="w-full border-collapse border-2 border-black text-[11px]">
                         <thead>
@@ -363,11 +341,11 @@ export default function SchemePage() {
                                 </ul>
                               </td>
                               <td className="border-2 border-black p-2 align-top">
-                                <div className="flex flex-wrap gap-1">
+                                <ul className="list-disc pl-3 space-y-1">
                                   {week.keyActivities.map((act, j) => (
-                                    <span key={j} className="border border-black px-1 rounded-sm text-[9px]">{act}</span>
+                                    <li key={j}>{act}</li>
                                   ))}
-                                </div>
+                                </ul>
                               </td>
                               <td className="border-2 border-black p-2 text-center text-[10px] italic align-top">{week.pacingNotes}</td>
                             </tr>
