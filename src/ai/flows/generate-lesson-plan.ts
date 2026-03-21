@@ -1,10 +1,6 @@
 'use server';
 /**
- * @fileOverview A Genkit flow for generating detailed lesson plans aligned with the formal Ministry of Education template.
- *
- * - generateLessonPlan - A function that generates a formal lesson plan.
- * - GenerateLessonPlanInput - The input type for the generateLessonPlan function.
- * - GenerateLessonPlanOutput - The return type for the generateLessonPlan function.
+ * @fileOverview A Genkit flow for generating detailed lesson plans aligned with the formal Ministry of Education (Lukulu Day style) template.
  */
 
 import { ai } from '@/ai/genkit';
@@ -12,42 +8,41 @@ import { z } from 'genkit';
 
 const GenerateLessonPlanInputSchema = z.object({
   topic: z.string().describe('The specific topic for the lesson.'),
-  gradeLevel: z.string().describe('The level of the students (e.g., "Grade 5B").'),
-  subject: z.string().describe('The subject of the lesson (e.g., "Mathematics").'),
-  durationMinutes: z.number().int().min(40).max(80).describe('The desired duration of the lesson in minutes.'),
-  templateType: z.enum(['direct instruction', 'inquiry', 'lab', 'discussion']).describe('The type of lesson plan template to use.'),
-  previousKnowledge: z.string().optional().describe('Optional: What students should already know.'),
+  gradeLevel: z.string().describe('The level of the students (e.g., "Form 3").'),
+  subject: z.string().describe('The subject of the lesson.'),
+  durationMinutes: z.number().int().min(40).max(80).describe('Duration in minutes.'),
+  templateType: z.enum(['direct instruction', 'inquiry', 'lab', 'discussion']).describe('The teaching approach.'),
+  previousKnowledge: z.string().optional().describe('What students already know.'),
 });
 export type GenerateLessonPlanInput = z.infer<typeof GenerateLessonPlanInputSchema>;
 
 const LessonStepSchema = z.object({
-  stepName: z.string().describe('Introduction, Step 1, etc.'),
-  teacherActivities: z.array(z.string()).describe("Detailed actions by the teacher."),
-  learnerActivities: z.array(z.string()).describe("Expected actions/responses from learners."),
-  method: z.string().describe("Teaching method used (e.g., Demonstration, Discussion)."),
-  timeAllocated: z.string().describe("Duration for this specific step (e.g., '5 mins')."),
+  stageTime: z.string().describe("e.g., 'Introduction (5 mins)'"),
+  teacherRole: z.string().describe("What the teacher does."),
+  pupilRole: z.string().describe("What the pupils do."),
+  assessmentCriteria: z.string().describe("How learning is assessed in this stage."),
 });
 
 const GenerateLessonPlanOutputSchema = z.object({
-  subject: z.string().describe('The subject of the lesson.'),
-  lessonTitle: z.string().describe('A formal title for the lesson.'),
-  rationale: z.string().describe('The educational reason for teaching this topic.'),
-  specificCompetence: z.string().describe('What the learner will be able to do.'),
-  expectedStandard: z.string().describe('The target level of achievement.'),
-  prerequisiteKnowledge: z.string().describe('Previous knowledge required.'),
-  references: z.array(z.string()).describe('Books or documents used.'),
-  steps: z.array(LessonStepSchema).describe('The structured table of activities.'),
-  sampleEnrolment: z.object({
-    boys: z.number(),
-    girls: z.number(),
-    total: z.number(),
+  subject: z.string(),
+  topic: z.string(),
+  subTopic: z.string().describe('Specific sub-focus.'),
+  generalCompetences: z.string(),
+  specificCompetences: z.string(),
+  lessonGoal: z.string(),
+  rationale: z.string(),
+  priorKnowledge: z.string(),
+  references: z.string(),
+  learningEnvironment: z.object({
+    natural: z.string(),
+    artificial: z.string(),
+    technological: z.string(),
   }),
-  samplePresent: z.object({
-    boys: z.number(),
-    girls: z.number(),
-    total: z.number(),
-  }),
-  sampleAbsent: z.number(),
+  resources: z.string().describe('Teaching and learning materials.'),
+  expectedStandards: z.string(),
+  steps: z.array(LessonStepSchema),
+  sampleEnrolment: z.object({ boys: z.number(), girls: z.number() }),
+  samplePresent: z.object({ boys: z.number(), girls: z.number() }),
 });
 export type GenerateLessonPlanOutput = z.infer<typeof GenerateLessonPlanOutputSchema>;
 
@@ -57,28 +52,29 @@ export async function generateLessonPlan(input: GenerateLessonPlanInput): Promis
 
 const generateLessonPlanPrompt = ai.definePrompt({
   name: 'generateLessonPlanPrompt',
-  input: { schema: GenerateLessonPlanInputSchema },
-  output: { schema: GenerateLessonPlanOutputSchema },
-  prompt: `You are an expert instructional designer for the Ministry of Education.
+  input: { schema: LessonStepSchema }, // Schema placeholder
+  prompt: `You are an expert instructional designer for the Ministry of Education in Zambia.
 
-Create a detailed and formal lesson plan for {{{subject}}} for Grade {{{gradeLevel}}} on the topic '{{{topic}}}'.
+Create a lesson plan following the Lukulu Day Secondary School format.
 
-CRITICAL INSTRUCTIONS:
-- Use formal educational language.
-- Follow the Ministry of Education template structure exactly.
-- Provide a clear Rationale, Specific Competence, Expected Standard, and Prerequisite Knowledge.
-- The 'steps' should include Introduction and logical progression steps (Step 1, Step 2, Conclusion).
-- Provide sample enrolment and attendance numbers that are realistic for a Zambian classroom context (Total around 40-60).
-- Ensure the 'subject' field in the output matches the input subject.
-
-Input:
+Subject: {{{subject}}}
 Topic: {{{topic}}}
 Grade: {{{gradeLevel}}}
-Subject: {{{subject}}}
 Duration: {{{durationMinutes}}} minutes
-{{#if previousKnowledge}}Previous Knowledge Context: {{{previousKnowledge}}}{{/if}}
 
-Please provide the output in the requested JSON format.`,
+Requirements:
+1. Provide a detailed Sub-Topic.
+2. Define General and Specific Competences aligned with the 3-6-6-3 syllabus.
+3. Define a clear Lesson Goal and Rationale.
+4. Detail the Learning Environment in 3 parts: Natural, Artificial, and Technological.
+5. Create a table of activities with: Stage/Time, Teacher's Role, Pupil's Role, and Assessment Criteria.
+6. Use formal, professional educational language.
+
+Input Topic Context: {{{topic}}}
+Grade Level: {{{gradeLevel}}}
+{{#if previousKnowledge}}Prior Knowledge: {{{previousKnowledge}}}{{/if}}
+
+Output the result in the requested JSON format.`,
 });
 
 const generateLessonPlanFlow = ai.defineFlow(
@@ -88,7 +84,12 @@ const generateLessonPlanFlow = ai.defineFlow(
     outputSchema: GenerateLessonPlanOutputSchema,
   },
   async (input) => {
-    const { output } = await generateLessonPlanPrompt(input);
-    return output!;
+    try {
+      const { output } = await generateLessonPlanPrompt(input);
+      return output!;
+    } catch (error: any) {
+      console.error("AI Flow Error:", error);
+      throw error;
+    }
   }
 );
