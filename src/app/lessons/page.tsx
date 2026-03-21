@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -31,14 +30,6 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select"
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
-} from "@/components/ui/table"
 import { 
   Tabs, 
   TabsContent, 
@@ -129,20 +120,25 @@ export default function LessonPlannerPage() {
       const data = await generateLessonPlan(values)
       const extendedPlan = {
         ...data,
-        teachersName: userData ? `${userData.firstName} ${userData.lastName}` : 'System User',
+        teachersName: userData ? `${userData.firstName} ${userData.lastName}` : '…………',
         schoolName: 'LUKULU DAY SECONDARY SCHOOL',
         date: formattedDate,
         form: values.gradeLevel,
         time: "08:30 - 09:10",
-        position: teacherData?.position || "Class Teacher",
-        term: "1",
+        position: teacherData?.position || "…………",
+        term: "…………",
         duration: `${values.durationMinutes} Minutes`,
         evaluation: ""
       }
       setLessonPlan(extendedPlan)
     } catch (error: any) {
       console.error(error)
-      toast({ variant: "destructive", title: "Error", description: "AI service busy. Please try again in 10 seconds." })
+      const message = error.message || String(error)
+      if (message.includes("RESOURCE_EXHAUSTED") || message.includes("429") || message.includes("503")) {
+        toast({ variant: "destructive", title: "Service Busy", description: "AI limits reached. Please wait 15 seconds and try again." })
+      } else {
+        toast({ variant: "destructive", title: "Error", description: "Could not generate plan. Please check inputs." })
+      }
     } finally {
       setIsGenerating(false)
     }
@@ -177,12 +173,12 @@ export default function LessonPlannerPage() {
     setIsEditing(false);
   };
 
-  const PlaceholderInput = ({ value, label, onChange, className = "" }: any) => {
+  const PlaceholderField = ({ value, label, onChange, className = "", inline = false }: any) => {
     if (!isEditing) {
       return (
         <div className={`flex items-baseline gap-1 text-[13px] ${className}`}>
           <span className="font-bold whitespace-nowrap">{label}:</span>
-          <span className="border-b border-black/10 flex-1 min-w-[20px]">{value || "…………"}</span>
+          <span className="flex-1 min-w-[20px] font-medium">{value || "…………"}</span>
         </div>
       );
     }
@@ -193,6 +189,27 @@ export default function LessonPlannerPage() {
           value={value} 
           onChange={(e) => onChange(e.target.value)} 
           className="flex-1 border-none bg-primary/5 px-1 outline-none font-medium h-6 rounded"
+        />
+      </div>
+    );
+  };
+
+  const TextareaField = ({ value, label, onChange }: any) => {
+    if (!isEditing) {
+      return (
+        <div className="space-y-1 text-[13px]">
+          <span className="font-bold">{label}:</span>
+          <p className="pl-4 font-medium leading-relaxed">{value || "…………"}</p>
+        </div>
+      );
+    }
+    return (
+      <div className="space-y-1 text-[13px]">
+        <span className="font-bold">{label}:</span>
+        <Textarea 
+          value={value} 
+          onChange={(e) => onChange(e.target.value)} 
+          className="bg-primary/5 border-none resize-none min-h-[60px]"
         />
       </div>
     );
@@ -213,13 +230,13 @@ export default function LessonPlannerPage() {
               </Button>
               <Button variant="outline" size="sm" onClick={handleSaveToLibrary} disabled={isSaving}>
                 {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-                Save
+                Save Library
               </Button>
               <Button variant="outline" size="sm" onClick={() => window.print()} className="bg-primary text-white border-none">
                 <Printer className="h-4 w-4 mr-2" /> Print PDF
               </Button>
               <Button variant="outline" size="sm" onClick={() => setLessonPlan(null)} className="bg-accent text-white border-none">
-                <Plus className="h-4 w-4 mr-2" /> New Plan
+                <Plus className="h-4 w-4 mr-2" /> Start New Plan
               </Button>
             </>
           ) : (
@@ -267,75 +284,74 @@ export default function LessonPlannerPage() {
               </Card>
             </div>
           ) : (
-            <div className="bg-white p-10 border shadow-2xl print:shadow-none print:border-none print:p-0 w-full animate-in zoom-in-95 duration-500">
+            <div className="bg-white p-10 border shadow-2xl print:shadow-none print:border-none print:p-0 w-full animate-in zoom-in-95 duration-500 print:w-full">
               {/* Header */}
               <div className="text-center space-y-0.5 mb-8">
                 <h3 className="text-lg font-black uppercase">MINISTRY OF EDUCATION</h3>
                 <h3 className="text-lg font-black uppercase">LUKULU DAY SECONDARY SCHOOL</h3>
-                <h2 className="text-xl font-black uppercase underline mt-2 tracking-[0.2em]">LESSON PLAN</h2>
+                <h2 className="text-xl font-black uppercase underline mt-2 tracking-[0.2em]">{lessonPlan.subject.toUpperCase()} LESSON PLAN</h2>
               </div>
 
-              {/* Top Block */}
-              <div className="space-y-3 mb-8">
-                <div className="grid grid-cols-2 gap-x-12 gap-y-3">
-                  <PlaceholderInput label="Teacher's Name" value={lessonPlan.teachersName} onChange={(v: string) => setLessonPlan({ ...lessonPlan, teachersName: v })} />
-                  <PlaceholderInput label="Date" value={lessonPlan.date} onChange={(v: string) => setLessonPlan({ ...lessonPlan, date: v })} />
-                  
-                  <PlaceholderInput label="Form" value={lessonPlan.form} onChange={(v: string) => setLessonPlan({ ...lessonPlan, form: v })} />
-                  <PlaceholderInput label="Time" value={lessonPlan.time} onChange={(v: string) => setLessonPlan({ ...lessonPlan, time: v })} />
+              {/* Metadata Information Block */}
+              <div className="space-y-2 mb-8">
+                <div className="grid grid-cols-2 gap-x-12">
+                  <PlaceholderField label="Teacher's Name" value={lessonPlan.teachersName} onChange={(v: string) => setLessonPlan({ ...lessonPlan, teachersName: v })} />
+                  <PlaceholderField label="Date" value={lessonPlan.date} onChange={(v: string) => setLessonPlan({ ...lessonPlan, date: v })} />
                 </div>
-
+                <div className="grid grid-cols-2 gap-x-12">
+                  <PlaceholderField label="Form" value={lessonPlan.form} onChange={(v: string) => setLessonPlan({ ...lessonPlan, form: v })} />
+                  <PlaceholderField label="Time" value={lessonPlan.time} onChange={(v: string) => setLessonPlan({ ...lessonPlan, time: v })} />
+                </div>
                 <div className="grid grid-cols-3 gap-4">
-                  <PlaceholderInput label="Position" value={lessonPlan.position} onChange={(v: string) => setLessonPlan({ ...lessonPlan, position: v })} />
-                  <PlaceholderInput label="Term" value={lessonPlan.term} onChange={(v: string) => setLessonPlan({ ...lessonPlan, term: v })} />
-                  <PlaceholderInput label="Duration" value={lessonPlan.duration} onChange={(v: string) => setLessonPlan({ ...lessonPlan, duration: v })} />
+                  <PlaceholderField label="Position" value={lessonPlan.position} onChange={(v: string) => setLessonPlan({ ...lessonPlan, position: v })} />
+                  <PlaceholderField label="Term" value={lessonPlan.term} onChange={(v: string) => setLessonPlan({ ...lessonPlan, term: v })} />
+                  <PlaceholderField label="Duration" value={lessonPlan.duration} onChange={(v: string) => setLessonPlan({ ...lessonPlan, duration: v })} />
                 </div>
-
-                <div className="flex flex-col gap-3">
-                  <div className="flex gap-8 items-baseline">
-                    <PlaceholderInput label="Subject" className="flex-1" value={lessonPlan.subject} onChange={(v: string) => setLessonPlan({ ...lessonPlan, subject: v })} />
-                    <div className="flex gap-4 text-[13px] font-bold">
-                      <span>Enrolment: {isEditing ? <input className="w-8 bg-primary/5 text-center" value={lessonPlan.sampleEnrolment?.boys} onChange={(e) => setLessonPlan({...lessonPlan, sampleEnrolment: {...lessonPlan.sampleEnrolment, boys: e.target.value}})} /> : lessonPlan.sampleEnrolment?.boys} Boys</span>
-                      <span>{isEditing ? <input className="w-8 bg-primary/5 text-center" value={lessonPlan.sampleEnrolment?.girls} onChange={(e) => setLessonPlan({...lessonPlan, sampleEnrolment: {...lessonPlan.sampleEnrolment, girls: e.target.value}})} /> : lessonPlan.sampleEnrolment?.girls} Girls</span>
-                    </div>
-                  </div>
-                  <div className="flex gap-4 text-[13px] font-bold justify-end">
-                    <span>Learners Present: {isEditing ? <input className="w-8 bg-primary/5 text-center" value={lessonPlan.samplePresent?.boys} onChange={(e) => setLessonPlan({...lessonPlan, samplePresent: {...lessonPlan.samplePresent, boys: e.target.value}})} /> : lessonPlan.samplePresent?.boys} Boys</span>
-                    <span>{isEditing ? <input className="w-8 bg-primary/5 text-center" value={lessonPlan.samplePresent?.girls} onChange={(e) => setLessonPlan({...lessonPlan, samplePresent: {...lessonPlan.samplePresent, girls: e.target.value}})} /> : lessonPlan.samplePresent?.girls} Girls</span>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <PlaceholderField label="Subject" value={lessonPlan.subject} onChange={(v: string) => setLessonPlan({ ...lessonPlan, subject: v })} />
+                  <div className="flex gap-4 text-[13px]">
+                    <span className="font-bold">Enrolment:</span>
+                    <span className="font-medium">{lessonPlan.sampleEnrolment?.boys} Boys {lessonPlan.sampleEnrolment?.girls} Girls</span>
                   </div>
                 </div>
+                <div className="flex justify-end text-[13px] gap-4">
+                  <span className="font-bold">Learners Present:</span>
+                  <span className="font-medium">{lessonPlan.samplePresent?.boys} Boys {lessonPlan.samplePresent?.girls} Girls</span>
+                </div>
 
-                <PlaceholderInput label="Topic" value={lessonPlan.topic} onChange={(v: string) => setLessonPlan({ ...lessonPlan, topic: v })} />
-                <PlaceholderInput label="Sub-Topic" value={lessonPlan.subTopic} onChange={(v: string) => setLessonPlan({ ...lessonPlan, subTopic: v })} />
-                <PlaceholderInput label="General Competences" value={lessonPlan.generalCompetences} onChange={(v: string) => setLessonPlan({ ...lessonPlan, generalCompetences: v })} />
-                <PlaceholderInput label="Specific Competences" value={lessonPlan.specificCompetences} onChange={(v: string) => setLessonPlan({ ...lessonPlan, specificCompetences: v })} />
-                <PlaceholderInput label="Lesson Goal" value={lessonPlan.lessonGoal} onChange={(v: string) => setLessonPlan({ ...lessonPlan, lessonGoal: v })} />
-                <PlaceholderInput label="Rationale" value={lessonPlan.rationale} onChange={(v: string) => setLessonPlan({ ...lessonPlan, rationale: v })} />
-                <PlaceholderInput label="Prior Knowledge" value={lessonPlan.priorKnowledge} onChange={(v: string) => setLessonPlan({ ...lessonPlan, priorKnowledge: v })} />
-                <PlaceholderInput label="REFERENCES" value={lessonPlan.references} onChange={(v: string) => setLessonPlan({ ...lessonPlan, references: v })} />
+                <div className="pt-4 space-y-3">
+                  <PlaceholderField label="Topic" value={lessonPlan.topic} onChange={(v: string) => setLessonPlan({ ...lessonPlan, topic: v })} />
+                  <PlaceholderField label="Sub-Topic" value={lessonPlan.subTopic} onChange={(v: string) => setLessonPlan({ ...lessonPlan, subTopic: v })} />
+                  <TextareaField label="General Competences" value={lessonPlan.generalCompetences} onChange={(v: string) => setLessonPlan({ ...lessonPlan, generalCompetences: v })} />
+                  <TextareaField label="Specific Competences" value={lessonPlan.specificCompetences} onChange={(v: string) => setLessonPlan({ ...lessonPlan, specificCompetences: v })} />
+                  <TextareaField label="Lesson Goal" value={lessonPlan.lessonGoal} onChange={(v: string) => setLessonPlan({ ...lessonPlan, lessonGoal: v })} />
+                  <TextareaField label="Rationale" value={lessonPlan.rationale} onChange={(v: string) => setLessonPlan({ ...lessonPlan, rationale: v })} />
+                  <TextareaField label="Prior Knowledge" value={lessonPlan.priorKnowledge} onChange={(v: string) => setLessonPlan({ ...lessonPlan, priorKnowledge: v })} />
+                  <TextareaField label="REFERENCES" value={lessonPlan.references} onChange={(v: string) => setLessonPlan({ ...lessonPlan, references: v })} />
+                </div>
               </div>
 
-              {/* Learning Environment */}
-              <div className="space-y-2 mb-8 text-[13px]">
+              {/* Learning Environment section */}
+              <div className="space-y-3 mb-8 text-[13px]">
                 <h4 className="font-bold underline uppercase">Learning Environment:</h4>
-                <div className="pl-4 space-y-1">
-                  <PlaceholderInput label="(i) Natural" value={lessonPlan.learningEnvironment?.natural} onChange={(v: string) => setLessonPlan({ ...lessonPlan, learningEnvironment: { ...lessonPlan.learningEnvironment, natural: v } })} />
-                  <PlaceholderInput label="(ii) Artificial" value={lessonPlan.learningEnvironment?.artificial} onChange={(v: string) => setLessonPlan({ ...lessonPlan, learningEnvironment: { ...lessonPlan.learningEnvironment, artificial: v } })} />
-                  <PlaceholderInput label="(iii) Technological" value={lessonPlan.learningEnvironment?.technological} onChange={(v: string) => setLessonPlan({ ...lessonPlan, learningEnvironment: { ...lessonPlan.learningEnvironment, technological: v } })} />
+                <div className="pl-4 space-y-2">
+                  <PlaceholderField label="(i) Natural" value={lessonPlan.learningEnvironment?.natural} onChange={(v: string) => setLessonPlan({ ...lessonPlan, learningEnvironment: { ...lessonPlan.learningEnvironment, natural: v } })} />
+                  <PlaceholderField label="(ii) Artificial" value={lessonPlan.learningEnvironment?.artificial} onChange={(v: string) => setLessonPlan({ ...lessonPlan, learningEnvironment: { ...lessonPlan.learningEnvironment, artificial: v } })} />
+                  <PlaceholderField label="(iii) Technological" value={lessonPlan.learningEnvironment?.technological} onChange={(v: string) => setLessonPlan({ ...lessonPlan, learningEnvironment: { ...lessonPlan.learningEnvironment, technological: v } })} />
                 </div>
-                <PlaceholderInput label="Teaching and Learning Resources / Materials" value={lessonPlan.resources} onChange={(v: string) => setLessonPlan({ ...lessonPlan, resources: v })} />
-                <PlaceholderInput label="Expected Standards" value={lessonPlan.expectedStandards} onChange={(v: string) => setLessonPlan({ ...lessonPlan, expectedStandards: v })} />
+                <TextareaField label="Teaching and Learning Resources / Materials" value={lessonPlan.resources} onChange={(v: string) => setLessonPlan({ ...lessonPlan, resources: v })} />
+                <PlaceholderField label="Expected Standards" value={lessonPlan.expectedStandards} onChange={(v: string) => setLessonPlan({ ...lessonPlan, expectedStandards: v })} />
               </div>
 
               {/* Instructional Table */}
               <div className="mb-8 overflow-hidden border-2 border-black">
-                <table className="w-full border-collapse text-[11px]">
+                <table className="w-full border-collapse text-[11px] print:w-full">
                   <thead>
                     <tr className="bg-muted/30 border-b-2 border-black">
-                      <th className="border-r-2 border-black p-2 font-black uppercase w-24">STAGE/TIME</th>
-                      <th className="border-r-2 border-black p-2 font-black uppercase">TEACHER'S ROLE</th>
-                      <th className="border-r-2 border-black p-2 font-black uppercase">PUPIL'S ROLE</th>
-                      <th className="p-2 font-black uppercase w-48">ASSESSMENT CRITERIA</th>
+                      <th className="border-r-2 border-black p-2 font-black uppercase w-[15%]">STAGE/TIME</th>
+                      <th className="border-r-2 border-black p-2 font-black uppercase w-[30%]">TEACHER'S ROLE</th>
+                      <th className="border-r-2 border-black p-2 font-black uppercase w-[30%]">PUPIL'S ROLE</th>
+                      <th className="p-2 font-black uppercase w-[25%]">ASSESSMENT CRITERIA</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -348,21 +364,21 @@ export default function LessonPlannerPage() {
                             setLessonPlan({...lessonPlan, steps: newSteps});
                           }} className="h-6 text-[11px] p-1 border-none bg-primary/5" /> : step.stageTime}
                         </td>
-                        <td className="border-r-2 border-black p-2 align-top">
+                        <td className="border-r-2 border-black p-2 align-top whitespace-pre-wrap">
                           {isEditing ? <Textarea value={step.teacherRole} onChange={(e) => {
                             const newSteps = [...lessonPlan.steps];
                             newSteps[i].teacherRole = e.target.value;
                             setLessonPlan({...lessonPlan, steps: newSteps});
                           }} className="min-h-[60px] text-[11px] p-1 border-none bg-primary/5" /> : step.teacherRole}
                         </td>
-                        <td className="border-r-2 border-black p-2 align-top">
+                        <td className="border-r-2 border-black p-2 align-top whitespace-pre-wrap">
                           {isEditing ? <Textarea value={step.pupilRole} onChange={(e) => {
                             const newSteps = [...lessonPlan.steps];
                             newSteps[i].pupilRole = e.target.value;
                             setLessonPlan({...lessonPlan, steps: newSteps});
                           }} className="min-h-[60px] text-[11px] p-1 border-none bg-primary/5" /> : step.pupilRole}
                         </td>
-                        <td className="p-2 align-top italic">
+                        <td className="p-2 align-top italic whitespace-pre-wrap">
                           {isEditing ? <Textarea value={step.assessmentCriteria} onChange={(e) => {
                             const newSteps = [...lessonPlan.steps];
                             newSteps[i].assessmentCriteria = e.target.value;
@@ -377,17 +393,17 @@ export default function LessonPlannerPage() {
 
               {/* Evaluation */}
               <div className="space-y-2">
-                <h4 className="font-bold underline uppercase text-[13px]">Evaluation:</h4>
+                <h4 className="font-bold underline uppercase text-[13px]">Teacher's Evaluation:</h4>
                 {isEditing ? (
                   <Textarea 
                     value={lessonPlan.evaluation} 
                     onChange={(e) => setLessonPlan({ ...lessonPlan, evaluation: e.target.value })} 
-                    className="min-h-[100px] text-[13px] bg-primary/5 border-none"
-                    placeholder="Type lesson evaluation here..."
+                    className="min-h-[120px] text-[13px] bg-primary/5 border-none"
+                    placeholder="Reflect on the lesson effectiveness and pupil performance..."
                   />
                 ) : (
-                  <p className="text-[13px] italic min-h-[100px] p-2 border border-dashed rounded">
-                    {lessonPlan.evaluation || "…………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………"}
+                  <p className="text-[13px] italic min-h-[120px] p-2 border border-dashed rounded whitespace-pre-wrap">
+                    {lessonPlan.evaluation || "………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………………"}
                   </p>
                 )}
               </div>
@@ -404,7 +420,7 @@ export default function LessonPlannerPage() {
                 <Card key={p.id} className="border-none shadow-lg bg-white overflow-hidden edu-card-hover">
                   <CardHeader className="bg-primary/5 pb-4">
                     <div className="flex justify-between items-start">
-                      <Badge className="bg-primary text-white font-black text-[10px] uppercase">{p.gradeLevel}</Badge>
+                      <Badge className="bg-primary text-white border-none font-black text-[10px] uppercase">{p.gradeLevel}</Badge>
                       <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDeletePlan(p.id)}><Trash2 className="h-4 w-4" /></Button>
                     </div>
                     <CardTitle className="text-xl font-headline mt-2">{p.topic}</CardTitle>
