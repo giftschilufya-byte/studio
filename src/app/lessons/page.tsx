@@ -177,15 +177,15 @@ export default function LessonPlannerPage() {
   const PlaceholderField = ({ value, label, onChange, className = "" }: any) => {
     if (!isEditing) {
       return (
-        <div className={`flex items-baseline gap-1 text-[13px] ${className}`}>
-          <span className="font-bold whitespace-nowrap min-w-[120px]">{label}:</span>
+        <div className={`flex items-baseline gap-2 text-[13px] ${className}`}>
+          <span className="font-bold whitespace-nowrap min-w-[140px]">{label}:</span>
           <span className="flex-1 font-medium">{value || "…………"}</span>
         </div>
       );
     }
     return (
-      <div className={`flex items-center gap-1 text-[13px] ${className}`}>
-        <span className="font-bold whitespace-nowrap min-w-[120px]">{label}:</span>
+      <div className={`flex items-center gap-2 text-[13px] ${className}`}>
+        <span className="font-bold whitespace-nowrap min-w-[140px]">{label}:</span>
         <input 
           value={value} 
           onChange={(e) => onChange(e.target.value)} 
@@ -287,52 +287,51 @@ export default function LessonPlannerPage() {
           ) : (
             <div className="bg-white p-10 border shadow-2xl print:shadow-none print:border-none print:p-0 w-full animate-in zoom-in-95 duration-500 print:w-full">
               {/* Header */}
-              <div className="text-center space-y-0.5 mb-8">
+              <div className="text-center space-y-0.5 mb-10">
                 <h3 className="text-lg font-black uppercase">MINISTRY OF EDUCATION</h3>
                 <h3 className="text-lg font-black uppercase">{teacherData?.schoolName || lessonPlan.schoolName}</h3>
-                <h2 className="text-xl font-black uppercase underline mt-2 tracking-[0.2em]">{lessonPlan.subject.toUpperCase()} LESSON PLAN</h2>
+                <h2 className="text-xl font-black uppercase underline mt-4 tracking-[0.2em]">{lessonPlan.subject.toUpperCase()} LESSON PLAN</h2>
               </div>
 
-              {/* Metadata Information Block - Grouped into requested 4 rows */}
+              {/* Grouped Metadata Layout */}
               <div className="space-y-1 mb-8">
                 {/* Row 1: Teacher's Name and Form */}
-                <div className="flex flex-wrap gap-x-12">
-                  <PlaceholderField label="Teacher's Name" value={lessonPlan.teachersName} className="w-[45%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, teachersName: v })} />
-                  <PlaceholderField label="Form" value={lessonPlan.form} className="w-[45%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, form: v })} />
+                <div className="flex flex-wrap gap-x-4">
+                  <PlaceholderField label="Teacher's Name" value={lessonPlan.teachersName} className="w-[55%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, teachersName: v })} />
+                  <PlaceholderField label="Form" value={lessonPlan.form} className="w-[40%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, form: v })} />
                 </div>
                 
                 {/* Row 2: Date and Time */}
-                <div className="flex flex-wrap gap-x-12">
-                  <PlaceholderField label="Date" value={lessonPlan.date} className="w-[45%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, date: v })} />
-                  <PlaceholderField label="Time" value={lessonPlan.time} className="w-[45%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, time: v })} />
+                <div className="flex flex-wrap gap-x-4">
+                  <PlaceholderField label="Date" value={lessonPlan.date} className="w-[55%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, date: v })} />
+                  <PlaceholderField label="Time" value={lessonPlan.time} className="w-[40%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, time: v })} />
                 </div>
 
-                {/* Row 3: Term and Duration (includes Position) */}
-                <div className="flex flex-wrap gap-x-12">
-                  <PlaceholderField label="Position" value={lessonPlan.position} className="w-[30%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, position: v })} />
-                  <PlaceholderField label="Term" value={lessonPlan.term} className="w-[30%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, term: v })} />
-                  <PlaceholderField label="Duration" value={lessonPlan.duration} className="w-[30%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, duration: v })} />
+                {/* Row 3: Term and Duration */}
+                <div className="flex flex-wrap gap-x-4">
+                  <PlaceholderField label="Term" value={lessonPlan.term} className="w-[55%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, term: v })} />
+                  <PlaceholderField label="Duration" value={lessonPlan.duration} className="w-[40%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, duration: v })} />
                 </div>
 
                 {/* Row 4: Enrolment and Learners Present */}
-                <div className="flex flex-wrap gap-x-12">
-                  <div className="flex items-baseline gap-1 text-[13px] w-[45%]">
-                    <span className="font-bold whitespace-nowrap min-w-[120px]">Enrolment:</span>
+                <div className="flex flex-wrap gap-x-4">
+                  <div className="flex items-baseline gap-2 text-[13px] w-[55%]">
+                    <span className="font-bold whitespace-nowrap min-w-[140px]">Enrolment:</span>
                     {isEditing ? (
-                      <div className="flex gap-2">
-                        <input className="w-12 bg-primary/5 rounded px-1" type="number" value={lessonPlan.sampleEnrolment?.boys} onChange={e => setLessonPlan({...lessonPlan, sampleEnrolment: {...lessonPlan.sampleEnrolment, boys: parseInt(e.target.value)}})} /> Boys
-                        <input className="w-12 bg-primary/5 rounded px-1" type="number" value={lessonPlan.sampleEnrolment?.girls} onChange={e => setLessonPlan({...lessonPlan, sampleEnrolment: {...lessonPlan.sampleEnrolment, girls: parseInt(e.target.value)}})} /> Girls
+                      <div className="flex gap-2 items-center">
+                        <input className="w-12 bg-primary/5 rounded px-1" type="number" value={lessonPlan.sampleEnrolment?.boys} onChange={e => setLessonPlan({...lessonPlan, sampleEnrolment: {...lessonPlan.sampleEnrolment, boys: parseInt(e.target.value)}})} /> <span className="opacity-60">Boys</span>
+                        <input className="w-12 bg-primary/5 rounded px-1" type="number" value={lessonPlan.sampleEnrolment?.girls} onChange={e => setLessonPlan({...lessonPlan, sampleEnrolment: {...lessonPlan.sampleEnrolment, girls: parseInt(e.target.value)}})} /> <span className="opacity-60">Girls</span>
                       </div>
                     ) : (
                       <span className="font-medium">{lessonPlan.sampleEnrolment?.boys} Boys {lessonPlan.sampleEnrolment?.girls} Girls</span>
                     )}
                   </div>
-                  <div className="flex items-baseline gap-1 text-[13px] w-[45%]">
-                    <span className="font-bold whitespace-nowrap min-w-[120px]">Learners Present:</span>
+                  <div className="flex items-baseline gap-2 text-[13px] w-[40%]">
+                    <span className="font-bold whitespace-nowrap min-w-[140px]">Learners Present:</span>
                     {isEditing ? (
-                      <div className="flex gap-2">
-                        <input className="w-12 bg-primary/5 rounded px-1" type="number" value={lessonPlan.samplePresent?.boys} onChange={e => setLessonPlan({...lessonPlan, samplePresent: {...lessonPlan.samplePresent, boys: parseInt(e.target.value)}})} /> Boys
-                        <input className="w-12 bg-primary/5 rounded px-1" type="number" value={lessonPlan.samplePresent?.girls} onChange={e => setLessonPlan({...lessonPlan, samplePresent: {...lessonPlan.samplePresent, girls: parseInt(e.target.value)}})} /> Girls
+                      <div className="flex gap-2 items-center">
+                        <input className="w-12 bg-primary/5 rounded px-1" type="number" value={lessonPlan.samplePresent?.boys} onChange={e => setLessonPlan({...lessonPlan, samplePresent: {...lessonPlan.samplePresent, boys: parseInt(e.target.value)}})} /> <span className="opacity-60">Boys</span>
+                        <input className="w-12 bg-primary/5 rounded px-1" type="number" value={lessonPlan.samplePresent?.girls} onChange={e => setLessonPlan({...lessonPlan, samplePresent: {...lessonPlan.samplePresent, girls: parseInt(e.target.value)}})} /> <span className="opacity-60">Girls</span>
                       </div>
                     ) : (
                       <span className="font-medium">{lessonPlan.samplePresent?.boys} Boys {lessonPlan.samplePresent?.girls} Girls</span>
@@ -340,7 +339,9 @@ export default function LessonPlannerPage() {
                   </div>
                 </div>
 
-                <div className="pt-4 space-y-3">
+                {/* Additional Standard Fields */}
+                <div className="pt-6 space-y-3">
+                  <PlaceholderField label="Position" value={lessonPlan.position} onChange={(v: string) => setLessonPlan({ ...lessonPlan, position: v })} />
                   <PlaceholderField label="Subject" value={lessonPlan.subject} onChange={(v: string) => setLessonPlan({ ...lessonPlan, subject: v })} />
                   <PlaceholderField label="Topic" value={lessonPlan.topic} onChange={(v: string) => setLessonPlan({ ...lessonPlan, topic: v })} />
                   <PlaceholderField label="Sub-Topic" value={lessonPlan.subTopic} onChange={(v: string) => setLessonPlan({ ...lessonPlan, subTopic: v })} />
