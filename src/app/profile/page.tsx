@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -34,6 +35,12 @@ import {
   SelectValue 
 } from "@/components/ui/select"
 import { 
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { 
   User, 
   ShieldCheck, 
   BookOpen, 
@@ -60,7 +67,9 @@ import {
   ChevronRight,
   CalendarDays,
   GraduationCap,
-  Users
+  Users,
+  Search,
+  Check
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import {
@@ -70,13 +79,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { ZAMBIAN_UNIVERSITIES } from '@/app/lib/zambian-curriculum';
+import { ZAMBIAN_UNIVERSITIES, ALL_ACADEMIC_OPTIONS } from '@/app/lib/zambian-curriculum';
+import { cn } from '@/lib/utils';
 
 const editProfileSchema = z.object({
   firstName: z.string().min(2, 'First name is required'),
   lastName: z.string().min(2, 'Last name is required'),
   institutionType: z.enum(['school', 'university']),
   schoolName: z.string().optional(),
+  academicLevel: z.string().optional(), // Unified field for learner grade or course
   gradeLevels: z.string().optional(),
   subjects: z.string().optional(),
   qualificationImage: z.string().optional(),
@@ -87,6 +98,8 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = React.useState(false);
   const [isSaving, setIsSaving] = React.useState(false);
   const [newImageBase64, setNewImageBase64] = React.useState<string | null>(null);
+  const [academicSearch, setAcademicSearch] = React.useState('');
+  const [isAcademicOpen, setIsAcademicOpen] = React.useState(false);
 
   // 1. Memoize References
   const userDocRef = useMemoFirebase(() => {
@@ -136,6 +149,7 @@ export default function ProfilePage() {
       lastName: '',
       institutionType: 'school',
       schoolName: '',
+      academicLevel: '',
       gradeLevels: '',
       subjects: '',
       qualificationImage: '',
@@ -151,6 +165,7 @@ export default function ProfilePage() {
         lastName: userData.lastName || '',
         institutionType: userData.institutionType || 'school',
         schoolName: teacherData?.schoolName || learnerData?.schoolName || '',
+        academicLevel: learnerData?.gradeLevel || '',
         gradeLevels: teacherData?.gradeLevelsTaught?.join(', ') || '',
         subjects: teacherData?.subjectsTaught?.join(', ') || '',
         qualificationImage: teacherData?.qualificationImageDataUri || '',
@@ -212,6 +227,7 @@ export default function ProfilePage() {
         setDocumentNonBlocking(doc(firestore, 'learnerProfiles', user.uid), {
           schoolName: values.schoolName || '',
           institutionType: values.institutionType,
+          gradeLevel: values.academicLevel || '',
           updatedAt: serverTimestamp(),
         }, { merge: true });
       }
@@ -242,6 +258,10 @@ export default function ProfilePage() {
     { title: "Test Module", icon: FileText, url: "/tests", color: "text-primary", bg: "bg-primary/5" },
     { title: "Records of Work", icon: ClipboardList, url: "/records", color: "text-orange-600", bg: "bg-orange-50" },
   ];
+
+  const filteredAcademicOptions = ALL_ACADEMIC_OPTIONS.filter(opt => 
+    opt.toLowerCase().includes(academicSearch.toLowerCase())
+  );
 
   return (
     <div className="p-6 md:p-10 max-w-5xl mx-auto space-y-8">
@@ -445,10 +465,83 @@ export default function ProfilePage() {
 
                     {isLearner && (
                       <div className="space-y-3">
-                        <p className="text-xs font-bold text-muted-foreground uppercase">Current Grade / Form</p>
-                        <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-none px-4 py-1 text-lg font-black">
-                          {learnerData?.gradeLevel || 'Form 1'}
-                        </Badge>
+                        <p className="text-xs font-bold text-muted-foreground uppercase">Current Grade / Course</p>
+                        {isEditing ? (
+                          <FormField
+                            control={form.control}
+                            name="academicLevel"
+                            render={({ field }) => (
+                              <FormItem className="flex flex-col">
+                                <Popover open={isAcademicOpen} onOpenChange={setIsAcademicOpen}>
+                                  <PopoverTrigger asChild>
+                                    <FormControl>
+                                      <Button
+                                        variant="outline"
+                                        role="combobox"
+                                        className={cn(
+                                          "w-full justify-between font-bold",
+                                          !field.value && "text-muted-foreground"
+                                        )}
+                                      >
+                                        {field.value
+                                          ? ALL_ACADEMIC_OPTIONS.find(
+                                              (opt) => opt === field.value
+                                            )
+                                          : "Select academic level or course..."}
+                                        <ChevronRight className="ml-2 h-4 w-4 shrink-0 rotate-90 opacity-50" />
+                                      </Button>
+                                    </FormControl>
+                                  </PopoverTrigger>
+                                  <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                                    <div className="flex items-center border-b px-3">
+                                      <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+                                      <input
+                                        className="flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                                        placeholder="Search grades or courses..."
+                                        value={academicSearch}
+                                        onChange={(e) => setAcademicSearch(e.target.value)}
+                                      />
+                                    </div>
+                                    <ScrollArea className="h-[300px]">
+                                      <div className="p-1">
+                                        {filteredAcademicOptions.length === 0 ? (
+                                          <p className="py-6 text-center text-sm text-muted-foreground">No matches found.</p>
+                                        ) : (
+                                          filteredAcademicOptions.map((opt) => (
+                                            <div
+                                              key={opt}
+                                              className={cn(
+                                                "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent hover:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 font-medium",
+                                                field.value === opt && "bg-accent text-accent-foreground"
+                                              )}
+                                              onClick={() => {
+                                                form.setValue("academicLevel", opt);
+                                                setIsAcademicOpen(false);
+                                              }}
+                                            >
+                                              <Check
+                                                className={cn(
+                                                  "mr-2 h-4 w-4",
+                                                  field.value === opt ? "opacity-100" : "opacity-0"
+                                                )}
+                                              />
+                                              {opt}
+                                            </div>
+                                          ))
+                                        )}
+                                      </div>
+                                    </ScrollArea>
+                                  </PopoverContent>
+                                </Popover>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        ) : (
+                          <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-none px-4 py-1 text-lg font-black">
+                            {learnerData?.gradeLevel || 'Form 1'}
+                          </Badge>
+                        )}
                       </div>
                     )}
 

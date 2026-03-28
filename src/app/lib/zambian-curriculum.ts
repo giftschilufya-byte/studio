@@ -88,3 +88,31 @@ export const UNIVERSITY_FIELDS = [
   "Natural Sciences",
   "Information Technology"
 ] as const;
+
+export const ALL_ACADEMIC_OPTIONS = [
+  ...ZAMBIAN_GRADES,
+  ...UNIVERSITY_FIELDS,
+  "Nursing",
+  "Midwifery",
+  "Pharmacy",
+  "Public Health",
+  "Clinical Medicine",
+  "Environmental Health",
+  "Social Work",
+  "Development Studies",
+  "Project Management",
+  "Purchasing and Supply",
+  "Human Resource Management",
+  "Monitoring and Evaluation",
+  "Accounting & Finance",
+  "Banking and Finance",
+  "Criminology and Security Studies",
+  "Psychology",
+  "International Relations",
+  "Mass Communication",
+  "Journalism",
+  "Early Childhood Education",
+  "Primary Education",
+  "Secondary Education",
+  "Special Education"
+] as const;
