@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -27,6 +26,13 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select"
 import { 
   User, 
   ShieldCheck, 
@@ -64,10 +70,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { ZAMBIAN_UNIVERSITIES } from '@/app/lib/zambian-curriculum';
 
 const editProfileSchema = z.object({
   firstName: z.string().min(2, 'First name is required'),
   lastName: z.string().min(2, 'Last name is required'),
+  institutionType: z.enum(['school', 'university']),
   schoolName: z.string().optional(),
   gradeLevels: z.string().optional(),
   subjects: z.string().optional(),
@@ -101,13 +109,13 @@ export default function ProfilePage() {
     return doc(firestore, 'adminProfiles', user.uid);
   }, [firestore, user]);
 
-  // 2. Fetch Core Data (Must be before hooks that depend on its result)
+  // 2. Fetch Core Data
   const { data: userData, isLoading: profileLoading } = useDoc(userDocRef);
   const { data: teacherData } = useDoc(teacherProfileRef);
   const { data: learnerData } = useDoc(learnerProfileRef);
   const { data: adminData } = useDoc(adminProfileRef);
 
-  // 3. Dependent Hooks (Accessing userData result safely)
+  // 3. Dependent Hooks
   const assignmentsQuery = useMemoFirebase(() => {
     if (!firestore || !user || !userData) return null;
     const role = userData.role;
@@ -126,6 +134,7 @@ export default function ProfilePage() {
     defaultValues: {
       firstName: '',
       lastName: '',
+      institutionType: 'school',
       schoolName: '',
       gradeLevels: '',
       subjects: '',
@@ -133,11 +142,14 @@ export default function ProfilePage() {
     },
   });
 
+  const institutionType = form.watch('institutionType');
+
   React.useEffect(() => {
     if (isEditing && userData) {
       form.reset({
         firstName: userData.firstName || '',
         lastName: userData.lastName || '',
+        institutionType: userData.institutionType || 'school',
         schoolName: teacherData?.schoolName || learnerData?.schoolName || '',
         gradeLevels: teacherData?.gradeLevelsTaught?.join(', ') || '',
         subjects: teacherData?.subjectsTaught?.join(', ') || '',
@@ -181,6 +193,7 @@ export default function ProfilePage() {
       setDocumentNonBlocking(doc(firestore, 'users', user.uid), {
         firstName: values.firstName,
         lastName: values.lastName,
+        institutionType: values.institutionType,
         updatedAt: serverTimestamp(),
       }, { merge: true });
 
@@ -189,6 +202,7 @@ export default function ProfilePage() {
           id: user.uid,
           userId: user.uid,
           schoolName: values.schoolName || '',
+          institutionType: values.institutionType,
           gradeLevelsTaught: values.gradeLevels?.split(',').map(s => s.trim()).filter(Boolean) || [],
           subjectsTaught: values.subjects?.split(',').map(s => s.trim()).filter(Boolean) || [],
           qualificationImageDataUri: values.qualificationImage || teacherData?.qualificationImageDataUri || '',
@@ -197,6 +211,7 @@ export default function ProfilePage() {
       } else if (isLearner) {
         setDocumentNonBlocking(doc(firestore, 'learnerProfiles', user.uid), {
           schoolName: values.schoolName || '',
+          institutionType: values.institutionType,
           updatedAt: serverTimestamp(),
         }, { merge: true });
       }
@@ -259,7 +274,7 @@ export default function ProfilePage() {
 
               <div className="mt-4 flex flex-col gap-2">
                 <Badge variant={isTeacher ? 'secondary' : 'default'} className="capitalize px-4 py-1 mx-auto">
-                  {role === 'teacher' ? 'Certified Teacher' : role === 'learner' ? 'Learner / Student' : 'System Administrator'}
+                  {userData?.institutionType === 'university' ? 'Higher Ed ' : ''}{role === 'teacher' ? 'Certified Teacher' : role === 'learner' ? 'Learner / Student' : 'System Administrator'}
                 </Badge>
                 
                 {(isTeacher || isLearner) && !isEditing && (
@@ -271,7 +286,6 @@ export default function ProfilePage() {
             </div>
           </Card>
 
-          {/* Assigned Missions / Teachers List */}
           {(isTeacher || isLearner) && (
             <Card className="border-none shadow-md">
               <CardHeader className="pb-2">
@@ -336,16 +350,55 @@ export default function ProfilePage() {
                 <Form {...form}>
                   <form className="space-y-8">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-1">
-                        <p className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-2">
-                          <School className="h-3 w-3" /> {isTeacher ? 'Station' : 'School'}
-                        </p>
-                        {isEditing ? (
-                          <Input {...form.register('schoolName')} placeholder="School Name" />
-                        ) : (
-                          <p className="text-lg font-bold">{(isTeacher ? teacherData?.schoolName : learnerData?.schoolName) || 'Not Specified'}</p>
-                        )}
+                      <div className="space-y-4">
+                        <div className="space-y-1">
+                          <p className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-2">
+                            <Tag className="h-3 w-3" /> Education Level
+                          </p>
+                          {isEditing ? (
+                            <FormField control={form.control} name="institutionType" render={({ field }) => (
+                              <FormItem>
+                                <Select onValueChange={field.onChange} value={field.value}>
+                                  <FormControl><SelectTrigger className="h-9"><SelectValue /></SelectTrigger></FormControl>
+                                  <SelectContent>
+                                    <SelectItem value="school">Primary / Secondary (3-6-6-3)</SelectItem>
+                                    <SelectItem value="university">University / College</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </FormItem>
+                            )} />
+                          ) : (
+                            <p className="text-lg font-bold capitalize">
+                              {userData?.institutionType === 'university' ? 'University / College' : 'Primary / Secondary (3-6-6-3)'}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="space-y-1">
+                          <p className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-2">
+                            <School className="h-3 w-3" /> {institutionType === 'school' ? 'Station' : 'University'}
+                          </p>
+                          {isEditing ? (
+                            institutionType === 'university' ? (
+                              <FormField control={form.control} name="schoolName" render={({ field }) => (
+                                <FormItem>
+                                  <Select onValueChange={field.onChange} value={field.value}>
+                                    <FormControl><SelectTrigger className="h-9"><SelectValue placeholder="Select Institution" /></SelectTrigger></FormControl>
+                                    <SelectContent>
+                                      {ZAMBIAN_UNIVERSITIES.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
+                                    </SelectContent>
+                                  </Select>
+                                </FormItem>
+                              )} />
+                            ) : (
+                              <Input {...form.register('schoolName')} placeholder="School Name" className="h-9" />
+                            )
+                          ) : (
+                            <p className="text-lg font-bold">{(isTeacher ? teacherData?.schoolName : learnerData?.schoolName) || 'Not Specified'}</p>
+                          )}
+                        </div>
                       </div>
+
                       <div className="space-y-1">
                         <p className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-2">
                           <Calendar className="h-3 w-3" /> Joined Portal
