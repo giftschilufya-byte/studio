@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview A Genkit flow for generating high-quality academic study notes.
+ * @fileOverview A Genkit flow for generating high-quality academic study notes with diagram-focused visual prompts.
  *
  * - generateStudyNotes - A function that handles the notes generation process.
  * - GenerateStudyNotesInput - The input type for the function.
@@ -22,7 +22,7 @@ export type GenerateStudyNotesInput = z.infer<typeof GenerateStudyNotesInputSche
 const NoteSectionSchema = z.object({
   title: z.string().describe('Heading for the section.'),
   content: z.string().describe('The body text of the section, often using bullet points or paragraphs.'),
-  visualAidPrompt: z.string().optional().describe('A descriptive prompt for an AI image generator to create a visual aid for this specific section.'),
+  visualAidPrompt: z.string().optional().describe('A descriptive prompt for an AI image generator to create a professional DIAGRAM or LABELED DRAWING for this specific section.'),
 });
 
 const GenerateStudyNotesOutputSchema = z.object({
@@ -65,7 +65,7 @@ Requirements:
 3. If focus is "Simplified", use clear, accessible language for students with lower literacy levels.
 4. Ensure logical flow from introduction to summary.
 5. Provide a clear glossary of terms.
-6. For each section, provide a "visualAidPrompt" describing a clear, professional diagram or illustration that would clarify the text for a student.`,
+6. For each section, provide a "visualAidPrompt". This prompt MUST describe a clear, professional DIAGRAM, LABELED DRAWING, or FLOWCHART that would clarify the technical aspects of the text.`,
 });
 
 const generateStudyNotesFlow = ai.defineFlow(
