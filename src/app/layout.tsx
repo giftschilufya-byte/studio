@@ -1,3 +1,4 @@
+
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
@@ -64,7 +65,7 @@ export default function RootLayout({
               window.addEventListener('load', function() {
                 navigator.serviceWorker.register('/sw.js').then(function(registration) {
                   console.log('ServiceWorker registration successful with scope: ', registration.scope);
-                }, function(err) {
+                }).catch(function(err) {
                   console.log('ServiceWorker registration failed: ', err);
                 });
               });

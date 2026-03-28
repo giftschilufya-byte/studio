@@ -1,15 +1,37 @@
 
-const CACHE_NAME = 'zam-learn-v1';
-const OFFLINE_URL = '/';
+// ZAM-LEARN Service Worker
+// Required for PWA installation support in Chrome/Android
 
-// Essential for PWA "Install" criteria
+const CACHE_NAME = 'zam-learn-cache-v1';
+const OFFLINE_URLS = [
+  '/',
+  '/login',
+  '/guide'
+];
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll([OFFLINE_URL]);
+      return cache.addAll(OFFLINE_URLS);
     })
   );
-  self.skipWaiting();
+});
+
+self.addEventListener('fetch', (event) => {
+  // Only handle GET requests for caching
+  if (event.request.method !== 'GET') return;
+
+  event.respondWith(
+    caches.match(event.request).then((cachedResponse) => {
+      if (cachedResponse) {
+        return cachedResponse;
+      }
+      return fetch(event.request).catch(() => {
+        // Fallback for failed network requests
+        return null;
+      });
+    })
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -24,24 +46,4 @@ self.addEventListener('activate', (event) => {
       );
     })
   );
-  self.clients.claim();
-});
-
-// A minimal fetch handler is required for Chrome's installation criteria
-self.addEventListener('fetch', (event) => {
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request).catch(() => {
-        return caches.open(CACHE_NAME).then((cache) => {
-          return cache.match(OFFLINE_URL);
-        });
-      })
-    );
-  } else {
-    event.respondWith(
-      caches.match(event.request).then((response) => {
-        return response || fetch(event.request);
-      })
-    );
-  }
 });
