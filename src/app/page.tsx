@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -21,7 +20,8 @@ import {
   StickyNote,
   Users,
   CreditCard,
-  Search
+  Search,
+  School
 } from "lucide-react";
 import Link from "next/link";
 import { OfficialHeader } from "@/components/official-header";
