@@ -48,7 +48,8 @@ import {
   Plus,
   X,
   History,
-  StickyNote
+  StickyNote,
+  BookOpen
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { ZAMBIAN_GRADES, ZAMBIAN_SUBJECTS } from "@/app/lib/zambian-curriculum"
@@ -76,6 +77,7 @@ export default function LessonPlannerPage() {
   const [isEditing, setIsEditing] = React.useState(false)
   const [lessonPlan, setLessonPlan] = React.useState<any>(null)
   const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
+  const [selectedSchemeId, setSelectedSchemeId] = React.useState<string | null>(null);
 
   const userDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -89,11 +91,22 @@ export default function LessonPlannerPage() {
   }, [firestore, user]);
   const { data: teacherData } = useDoc(teacherProfileRef);
 
+  // Fetch saved schemes for integration
+  const schemesQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'schemes'), where('userId', '==', user.uid));
+  }, [firestore, user]);
+  const { data: savedSchemes, isLoading: schemesLoading } = useCollection(schemesQuery);
+
   const savedPlansQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(collection(firestore, 'lessonPlans'), where('userId', '==', user.uid));
   }, [firestore, user]);
   const { data: savedPlans, isLoading: plansLoading } = useCollection(savedPlansQuery);
+
+  const activeScheme = React.useMemo(() => {
+    return savedSchemes?.find(s => s.id === selectedSchemeId);
+  }, [savedSchemes, selectedSchemeId]);
 
   React.useEffect(() => {
     setCurrentDateTime(new Date());
@@ -112,6 +125,24 @@ export default function LessonPlannerPage() {
       previousKnowledge: "",
     },
   })
+
+  // Handle incoming parameters from Schemes or Forecasts
+  React.useEffect(() => {
+    const topic = searchParams.get('topic');
+    const subject = searchParams.get('subject');
+    const gradeLevel = searchParams.get('gradeLevel');
+
+    if (topic || subject || gradeLevel) {
+      form.reset({
+        topic: topic || "",
+        subject: subject || "Mathematics",
+        gradeLevel: gradeLevel || "Form 1",
+        durationMinutes: 40,
+        templateType: "direct instruction",
+        previousKnowledge: "",
+      });
+    }
+  }, [searchParams, form]);
 
   async function onSubmit(values: z.infer<typeof lessonSchema>) {
     setIsGenerating(true)
@@ -134,12 +165,7 @@ export default function LessonPlannerPage() {
       setLessonPlan(extendedPlan)
     } catch (error: any) {
       console.error(error)
-      const message = error.message || String(error)
-      if (message.includes("RESOURCE_EXHAUSTED") || message.includes("429") || message.includes("503")) {
-        toast({ variant: "destructive", title: "Service Busy", description: "AI limits reached. Please wait 15 seconds and try again." })
-      } else {
-        toast({ variant: "destructive", title: "Error", description: "Could not generate plan. Please check inputs." })
-      }
+      toast({ variant: "destructive", title: "Error", description: "Could not generate plan. Please wait a few seconds and try again." })
     } finally {
       setIsGenerating(false)
     }
@@ -172,6 +198,19 @@ export default function LessonPlannerPage() {
     setLessonPlan(saved.content);
     setActiveTab("generator");
     setIsEditing(false);
+  };
+
+  const handleSchemeSelect = (id: string) => {
+    setSelectedSchemeId(id);
+    const scheme = savedSchemes?.find(s => s.id === id);
+    if (scheme) {
+      form.setValue('subject', scheme.subject);
+      form.setValue('gradeLevel', scheme.gradeLevel);
+    }
+  };
+
+  const handleWeekSelect = (weekData: any) => {
+    form.setValue('topic', weekData.topic);
   };
 
   const PlaceholderField = ({ value, label, onChange, className = "" }: any) => {
@@ -260,29 +299,96 @@ export default function LessonPlannerPage() {
 
         <TabsContent value="generator" className="print:block">
           {!lessonPlan ? (
-            <div className="max-w-2xl mx-auto">
-              <Card className="border-none shadow-md">
-                <CardHeader>
-                  <CardTitle>Planner Parameters</CardTitle>
-                  <CardDescription>Fill details to generate the official MOE formatted plan.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                      <FormField control={form.control} name="subject" render={({ field }) => (
-                        <FormItem><FormLabel>Subject</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent>{ZAMBIAN_SUBJECTS.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
-                      )} />
-                      <FormField control={form.control} name="topic" render={({ field }) => (
-                        <FormItem><FormLabel>Topic</FormLabel><FormControl><Input placeholder="e.g. Fractions" {...field} /></FormControl><FormMessage /></FormItem>
-                      )} />
-                      <FormField control={form.control} name="gradeLevel" render={({ field }) => (
-                        <FormItem><FormLabel>Grade/Form</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent>{ZAMBIAN_GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
-                      )} />
-                      <Button type="submit" className="w-full bg-primary" disabled={isGenerating}>{isGenerating ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating...</> : "Generate Template"}</Button>
-                    </form>
-                  </Form>
-                </CardContent>
-              </Card>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              {/* Source Curriculum Selector */}
+              <div className="lg:col-span-4 space-y-6">
+                <Card className="border-none shadow-lg bg-white">
+                  <CardHeader className="bg-primary/5">
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <BookOpen className="h-5 w-5 text-primary" />
+                      Source Curriculum
+                    </CardTitle>
+                    <CardDescription>Pull topics from your saved schemes.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="pt-6 space-y-4">
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Professional Scheme</label>
+                      <Select onValueChange={handleSchemeSelect} value={selectedSchemeId || undefined}>
+                        <SelectTrigger>
+                          <SelectValue placeholder={schemesLoading ? "Loading schemes..." : "Choose Scheme"} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {savedSchemes && savedSchemes.length > 0 ? (
+                            savedSchemes.map((s) => (
+                              <SelectItem key={s.id} value={s.id}>
+                                {s.subject} - {s.gradeLevel}
+                              </SelectItem>
+                            ))
+                          ) : (
+                            <div className="p-2 text-center text-xs text-muted-foreground italic">No schemes found in library.</div>
+                          )}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {activeScheme && (
+                      <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Weekly Topic</label>
+                        <Select onValueChange={(val) => handleWeekSelect(JSON.parse(val))}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select Topic from Scheme" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {activeScheme.schemeOfWork?.map((week: any, idx: number) => (
+                              <SelectItem key={idx} value={JSON.stringify(week)}>
+                                Week {week.week}: {week.topic}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Form Area */}
+              <div className="lg:col-span-8">
+                <Card className="border-none shadow-md h-full">
+                  <CardHeader>
+                    <CardTitle>Planner Parameters</CardTitle>
+                    <CardDescription>Fill details to generate the official MOE formatted plan.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <Form {...form}>
+                      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
+                          <FormField control={form.control} name="subject" render={({ field }) => (
+                            <FormItem><FormLabel>Subject</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={!!selectedSchemeId}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent>{ZAMBIAN_SUBJECTS.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
+                          )} />
+                          <FormField control={form.control} name="gradeLevel" render={({ field }) => (
+                            <FormItem><FormLabel>Grade/Form</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={!!selectedSchemeId}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent>{ZAMBIAN_GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
+                          )} />
+                        </div>
+                        <FormField control={form.control} name="topic" render={({ field }) => (
+                          <FormItem><FormLabel>Topic Focus</FormLabel><FormControl><Input placeholder="e.g. Fractions" {...field} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                        
+                        <div className="grid grid-cols-2 gap-4">
+                          <FormField control={form.control} name="durationMinutes" render={({ field }) => (
+                            <FormItem><FormLabel>Duration (Mins)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                          )} />
+                          <FormField control={form.control} name="templateType" render={({ field }) => (
+                            <FormItem><FormLabel>Approach</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="direct instruction">Direct Instruction</SelectItem><SelectItem value="inquiry">Inquiry-Based</SelectItem><SelectItem value="lab">Lab / Practical</SelectItem><SelectItem value="discussion">Discussion</SelectItem></SelectContent></Select><FormMessage /></FormItem>
+                          )} />
+                        </div>
+
+                        <Button type="submit" className="w-full bg-primary h-12" disabled={isGenerating}>{isGenerating ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating Plan...</> : "Synthesize Official Template"}</Button>
+                      </form>
+                    </Form>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           ) : (
             <div className="bg-white p-10 border shadow-2xl print:shadow-none print:border-none print:p-0 w-full animate-in zoom-in-95 duration-500 print:w-full">
@@ -295,25 +401,18 @@ export default function LessonPlannerPage() {
 
               {/* Grouped Metadata Layout */}
               <div className="space-y-1 mb-8">
-                {/* Row 1: Teacher's Name and Form */}
                 <div className="flex flex-wrap gap-x-4">
                   <PlaceholderField label="Teacher's Name" value={lessonPlan.teachersName} className="w-[55%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, teachersName: v })} />
                   <PlaceholderField label="Form" value={lessonPlan.form} className="w-[40%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, form: v })} />
                 </div>
-                
-                {/* Row 2: Date and Time */}
                 <div className="flex flex-wrap gap-x-4">
                   <PlaceholderField label="Date" value={lessonPlan.date} className="w-[55%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, date: v })} />
                   <PlaceholderField label="Time" value={lessonPlan.time} className="w-[40%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, time: v })} />
                 </div>
-
-                {/* Row 3: Term and Duration */}
                 <div className="flex flex-wrap gap-x-4">
                   <PlaceholderField label="Term" value={lessonPlan.term} className="w-[55%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, term: v })} />
                   <PlaceholderField label="Duration" value={lessonPlan.duration} className="w-[40%]" onChange={(v: string) => setLessonPlan({ ...lessonPlan, duration: v })} />
                 </div>
-
-                {/* Row 4: Enrolment and Learners Present */}
                 <div className="flex flex-wrap gap-x-4">
                   <div className="flex items-baseline gap-2 text-[13px] w-[55%]">
                     <span className="font-bold whitespace-nowrap min-w-[140px]">Enrolment:</span>
@@ -339,7 +438,6 @@ export default function LessonPlannerPage() {
                   </div>
                 </div>
 
-                {/* Additional Standard Fields */}
                 <div className="pt-6 space-y-3">
                   <PlaceholderField label="Position" value={lessonPlan.position} onChange={(v: string) => setLessonPlan({ ...lessonPlan, position: v })} />
                   <PlaceholderField label="Subject" value={lessonPlan.subject} onChange={(v: string) => setLessonPlan({ ...lessonPlan, subject: v })} />
@@ -354,7 +452,6 @@ export default function LessonPlannerPage() {
                 </div>
               </div>
 
-              {/* Learning Environment section */}
               <div className="space-y-3 mb-8 text-[13px]">
                 <h4 className="font-bold underline uppercase">Learning Environment:</h4>
                 <div className="pl-4 space-y-2">
@@ -366,7 +463,6 @@ export default function LessonPlannerPage() {
                 <PlaceholderField label="Expected Standards" value={lessonPlan.expectedStandards} onChange={(v: string) => setLessonPlan({ ...lessonPlan, expectedStandards: v })} />
               </div>
 
-              {/* Instructional Table */}
               <div className="mb-8 overflow-hidden border-2 border-black">
                 <table className="w-full border-collapse text-[11px] print:w-full">
                   <thead>
@@ -414,7 +510,6 @@ export default function LessonPlannerPage() {
                 </table>
               </div>
 
-              {/* Evaluation */}
               <div className="space-y-2">
                 <h4 className="font-bold underline uppercase text-[13px]">Teacher's Evaluation:</h4>
                 {isEditing ? (
@@ -437,7 +532,7 @@ export default function LessonPlannerPage() {
         <TabsContent value="library">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {plansLoading ? (
-              <div className="col-span-full py-20 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto opacity-20" /></div>
+              <div className="col-span-full py-20 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary opacity-20" /></div>
             ) : savedPlans && savedPlans.length > 0 ? (
               savedPlans.map((p) => (
                 <Card key={p.id} className="border-none shadow-lg bg-white overflow-hidden edu-card-hover">
