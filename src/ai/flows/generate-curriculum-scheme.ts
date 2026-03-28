@@ -18,6 +18,7 @@ export type GenerateCurriculumSchemeInput = z.infer<typeof GenerateCurriculumSch
 const WeeklyPlanSchema = z.object({
   week: z.number().int().positive().describe('Week number.'),
   topic: z.string().describe('Main theme for this week.'),
+  subTopic: z.string().describe('Specific sub-focus for the week.'),
   learningObjectives: z.array(z.string()).describe('Competence-based learning objectives.'),
   pacingNotes: z.string().describe('Notes on suggested pacing or differentiation.'),
   keyActivities: z.array(z.string()).describe('Key activities or content to cover.'),
@@ -56,7 +57,11 @@ Subject: {{{subject}}}
 Level: {{{gradeLevel}}}
 Term Duration (weeks): {{{termDuration}}}
 
-Generate a comprehensive week-by-week scheme of work that prioritizes competence-based objectives and logical sequencing according to the 3-6-6-3 structure. If reference material is provided, ensure the generated scheme aligns with the topics and sequence mentioned there while adapting them to the MOE digital standards.`,
+Generate a comprehensive week-by-week scheme of work that prioritizes competence-based objectives and logical sequencing according to the 3-6-6-3 structure. 
+For each week, define a clear Topic and a detailed Sub-Topic.
+If reference material is provided, ensure the generated scheme aligns with the topics and sequence mentioned there while adapting them to the MOE digital standards.
+
+IMPORTANT: DO NOT use Markdown symbols like #, **, or - in your response fields. Use clean plain text formatting.`,
 });
 
 const generateCurriculumSchemeFlow = ai.defineFlow(

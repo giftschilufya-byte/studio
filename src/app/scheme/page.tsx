@@ -125,8 +125,6 @@ export default function SchemePage() {
     const file = e.target.files?.[0];
     if (file) {
       setUploadStatus('loading');
-      // In a real app, you'd use a PDF parsing library here.
-      // For this prototype, we'll simulate extraction or prompt the user to paste.
       setTimeout(() => {
         setUploadStatus('success');
         toast({ title: "PDF Ready", description: "You can now paste the relevant text below or let AI analyze the context." });
@@ -238,7 +236,6 @@ export default function SchemePage() {
         <TabsContent value="builder" className="animate-in fade-in duration-300 print:block">
           {!result ? (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              {/* Reference Upload Section */}
               <div className="lg:col-span-4 space-y-6">
                 <Card className="border-none shadow-lg bg-white">
                   <CardHeader className="bg-primary/5">
@@ -283,7 +280,6 @@ export default function SchemePage() {
                 </Card>
               </div>
 
-              {/* Main Builder Form */}
               <div className="lg:col-span-8">
                 <Card className="border-none shadow-md">
                   <CardHeader>
@@ -333,7 +329,8 @@ export default function SchemePage() {
                   <thead>
                     <tr className="bg-muted/30">
                       <th className="border-2 border-black p-1 font-black uppercase w-12 text-center">Week</th>
-                      <th className="border-2 border-black p-1 font-black uppercase w-48 text-left">Theme / Topic</th>
+                      <th className="border-2 border-black p-1 font-black uppercase w-40 text-left">Theme / Topic</th>
+                      <th className="border-2 border-black p-1 font-black uppercase w-40 text-left">Sub-Topic</th>
                       <th className="border-2 border-black p-1 font-black uppercase text-left">Learning Objectives</th>
                       <th className="border-2 border-black p-1 font-black uppercase w-40 text-left">Activities</th>
                       <th className="border-2 border-black p-1 font-black uppercase w-24 text-center print:hidden">Pacing</th>
@@ -355,6 +352,9 @@ export default function SchemePage() {
                               </Button>
                             </div>
                           </div>
+                        </td>
+                        <td className="border-2 border-black p-2 align-top font-medium">
+                          {week.subTopic}
                         </td>
                         <td className="border-2 border-black p-2 align-top">
                           <ul className="list-disc pl-3">
