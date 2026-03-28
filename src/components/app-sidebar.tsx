@@ -54,6 +54,9 @@ export function AppSidebar() {
   const [isIOS, setIsIOS] = React.useState(false);
   const [isStandalone, setIsStandalone] = React.useState(false);
 
+  // CRITICAL: Do not show the sidebar (Dashboard module etc) on Login, Onboarding or Guide screens
+  const isExemptPath = pathname === '/login' || pathname === '/onboarding' || pathname === '/guide';
+
   const userDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return doc(firestore, 'users', user.uid);
@@ -67,11 +70,11 @@ export function AppSidebar() {
   // PWA Installation Logic
   React.useEffect(() => {
     // Detect if already installed/standalone
-    const checkStandalone = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone === true;
+    const checkStandalone = typeof window !== 'undefined' && (window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone === true);
     setIsStandalone(checkStandalone);
 
     // Detect iOS
-    const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+    const isIOSDevice = typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
     setIsIOS(isIOSDevice);
 
     const handler = (e: any) => {
@@ -107,6 +110,8 @@ export function AppSidebar() {
       });
     }
   };
+
+  if (isExemptPath) return null;
 
   const schoolTeacherItems = [
     { title: "Dashboard", icon: LayoutDashboard, url: "/" },

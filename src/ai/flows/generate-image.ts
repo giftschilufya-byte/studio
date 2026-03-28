@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A Genkit flow for generating professional educational diagrams and labeled illustrations.
@@ -29,6 +30,7 @@ export async function generateImage(input: { prompt: string }): Promise<string> 
   }
 
   // Fallback: Generate a deterministic placeholder from picsum.photos based on the prompt keywords
+  // This ensures that even if AI fails, users get a subject-consistent visual placeholder
   const seedVal = input.prompt.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
   const deterministicSeed = seedVal % 1000;
   
