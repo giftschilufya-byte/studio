@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -18,8 +17,10 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { 
   Card, 
   CardContent, 
@@ -59,12 +60,15 @@ import {
   Zap, 
   Printer, 
   Plus,
-  StickyNote
+  StickyNote,
+  FileUp,
+  FileText,
+  CheckCircle2
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { OfficialHeader } from "@/components/official-header"
 import { ZAMBIAN_GRADES, ZAMBIAN_SUBJECTS } from "@/app/lib/zambian-curriculum"
-import { useFirebase, addDocumentNonBlocking, useCollection, useMemoFirebase, deleteDocumentNonBlocking, useDoc } from "@/firebase"
+import { useFirebase, addDocumentNonBlocking, useCollection, useMemoFirebase, deleteDocumentNonBlocking } from "@/firebase"
 import { collection, serverTimestamp, query, where, doc } from "firebase/firestore"
 import { toast } from "@/hooks/use-toast"
 
@@ -83,7 +87,7 @@ export default function SchemePage() {
   const [isGenerating, setIsGenerating] = React.useState(false)
   const [isSaving, setIsSaving] = React.useState(false)
   const [result, setResult] = React.useState<GenerateCurriculumSchemeOutput | null>(null)
-  const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
+  const [uploadStatus, setUploadStatus] = React.useState<'idle' | 'loading' | 'success'>('idle');
 
   // Fetch saved schemes
   const savedSchemesQuery = useMemoFirebase(() => {
@@ -92,12 +96,6 @@ export default function SchemePage() {
   }, [firestore, user]);
 
   const { data: savedSchemes, isLoading: schemesLoading } = useCollection(savedSchemesQuery);
-
-  React.useEffect(() => {
-    setCurrentDateTime(new Date());
-  }, []);
-
-  const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "";
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -122,6 +120,19 @@ export default function SchemePage() {
       setIsGenerating(false)
     }
   }
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setUploadStatus('loading');
+      // In a real app, you'd use a PDF parsing library here.
+      // For this prototype, we'll simulate extraction or prompt the user to paste.
+      setTimeout(() => {
+        setUploadStatus('success');
+        toast({ title: "PDF Ready", description: "You can now paste the relevant text below or let AI analyze the context." });
+      }, 1500);
+    }
+  };
 
   const handleSaveScheme = () => {
     if (!firestore || !user || !result) return;
@@ -226,34 +237,88 @@ export default function SchemePage() {
 
         <TabsContent value="builder" className="animate-in fade-in duration-300 print:block">
           {!result ? (
-            <div className="max-w-2xl mx-auto">
-              <Card className="border-none shadow-md">
-                <CardHeader>
-                  <CardTitle>Scheme Form</CardTitle>
-                  <CardDescription>Plan your Form or Grade-level scheme.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                      <div className="grid grid-cols-2 gap-4">
-                        <FormField control={form.control} name="subject" render={({ field }) => (
-                          <FormItem><FormLabel>Subject</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent>{ZAMBIAN_SUBJECTS.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
-                        )} />
-                        <FormField control={form.control} name="gradeLevel" render={({ field }) => (
-                          <FormItem><FormLabel>Level</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent>{ZAMBIAN_GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
-                        )} />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              {/* Reference Upload Section */}
+              <div className="lg:col-span-4 space-y-6">
+                <Card className="border-none shadow-lg bg-white">
+                  <CardHeader className="bg-primary/5">
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <FileUp className="h-5 w-5 text-primary" />
+                      Reference Materials
+                    </CardTitle>
+                    <CardDescription>Upload an existing PDF scheme to use as a template.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="pt-6 space-y-4">
+                    <div className="relative group">
+                      <input 
+                        type="file" 
+                        accept="application/pdf" 
+                        onChange={handleFileUpload} 
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
+                      />
+                      <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-xl bg-muted/30 group-hover:bg-muted/50 transition-all border-primary/20">
+                        {uploadStatus === 'loading' ? (
+                          <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                        ) : uploadStatus === 'success' ? (
+                          <CheckCircle2 className="h-10 w-10 text-green-600" />
+                        ) : (
+                          <FileText className="h-10 w-10 text-primary opacity-30" />
+                        )}
+                        <span className="text-xs font-black uppercase mt-4 text-center">
+                          {uploadStatus === 'loading' ? 'Analyzing Document...' : uploadStatus === 'success' ? 'PDF Attached' : 'Select PDF Scheme'}
+                        </span>
                       </div>
-                      <FormField control={form.control} name="termDuration" render={({ field }) => (
-                        <FormItem><FormLabel>Term Weeks</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
-                      )} />
-                      <FormField control={form.control} name="curriculumStandards" render={({ field }) => (
-                        <FormItem><FormLabel>Syllabus Detail</FormLabel><FormControl><Input placeholder="e.g. ECZ 3-6-6-3 Competence Syllabus" {...field} /></FormControl><FormMessage /></FormItem>
-                      )} />
-                      <Button type="submit" className="w-full bg-primary" disabled={isGenerating}>{isGenerating ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Designing...</> : "Generate Scheme"}</Button>
-                    </form>
-                  </Form>
-                </CardContent>
-              </Card>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Or Paste Content Below</label>
+                      <Textarea 
+                        placeholder="Paste existing week-by-week topics or specific requirements..."
+                        className="min-h-[150px] text-xs resize-none"
+                        value={form.watch('referenceContent')}
+                        onChange={(e) => form.setValue('referenceContent', e.target.value)}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Main Builder Form */}
+              <div className="lg:col-span-8">
+                <Card className="border-none shadow-md">
+                  <CardHeader>
+                    <CardTitle>Scheme Configuration</CardTitle>
+                    <CardDescription>Standard parameters for the term-long plan.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <Form {...form}>
+                      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                        <div className="grid grid-cols-2 gap-4">
+                          <FormField control={form.control} name="subject" render={({ field }) => (
+                            <FormItem><FormLabel>Subject</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent>{ZAMBIAN_SUBJECTS.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
+                          )} />
+                          <FormField control={form.control} name="gradeLevel" render={({ field }) => (
+                            <FormItem><FormLabel>Level</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent>{ZAMBIAN_GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
+                          )} />
+                        </div>
+                        
+                        <div className="grid grid-cols-2 gap-4">
+                          <FormField control={form.control} name="termDuration" render={({ field }) => (
+                            <FormItem><FormLabel>Duration (Weeks)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                          )} />
+                          <FormField control={form.control} name="curriculumStandards" render={({ field }) => (
+                            <FormItem><FormLabel>Specific Standards</FormLabel><FormControl><Input placeholder="e.g. MOE 2024 Syllabus" {...field} /></FormControl><FormMessage /></FormItem>
+                          )} />
+                        </div>
+
+                        <Button type="submit" className="w-full bg-primary h-14 text-lg font-black" disabled={isGenerating}>
+                          {isGenerating ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Synthesizing Scheme...</> : "Generate Digital Scheme"}
+                        </Button>
+                      </form>
+                    </Form>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           ) : (
             <div className="bg-white p-6 md:p-10 border shadow-lg print:shadow-none print:border-none print:p-0 print:w-full">

@@ -11,7 +11,7 @@ const GenerateCurriculumSchemeInputSchema = z.object({
   gradeLevel: z.string().describe('The level (e.g., "Grade 5", "Form 1", "Form 4").'),
   termDuration: z.number().int().positive().describe('Duration in weeks.'),
   curriculumStandards: z.string().describe('Specific standards or syllabus name.'),
-  referenceContent: z.string().optional().describe('Extracted text from an uploaded document.'),
+  referenceContent: z.string().optional().describe('Extracted text from an uploaded document or existing scheme.'),
 });
 export type GenerateCurriculumSchemeInput = z.infer<typeof GenerateCurriculumSchemeInputSchema>;
 
@@ -43,10 +43,9 @@ SYSTEM CONTEXT:
 - LEVELS: Grade 1-6 (Primary), Form 1-6 (Secondary).
 - PEDAGOGY: Shift to Competence-Based Learning.
 - LANGUAGE: English for all levels.
-- SUBJECTS: Social Studies is split into History, Geography, and Civics. Science 5124 is abolished in favor of specialized sciences.
 
 {{#if referenceContent}}
-REFERENCE DOCUMENT:
+REFERENCE MATERIAL (Use this as the primary guide for structure and topics):
 {{{referenceContent}}}
 {{/if}}
 
@@ -57,7 +56,7 @@ Subject: {{{subject}}}
 Level: {{{gradeLevel}}}
 Term Duration (weeks): {{{termDuration}}}
 
-Generate a comprehensive week-by-week scheme of work that prioritizes competence-based objectives and logical sequencing according to the 3-6-6-3 structure.`,
+Generate a comprehensive week-by-week scheme of work that prioritizes competence-based objectives and logical sequencing according to the 3-6-6-3 structure. If reference material is provided, ensure the generated scheme aligns with the topics and sequence mentioned there while adapting them to the MOE digital standards.`,
 });
 
 const generateCurriculumSchemeFlow = ai.defineFlow(
