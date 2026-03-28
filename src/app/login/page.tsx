@@ -57,8 +57,10 @@ import {
   Sparkles,
   MessageSquare,
   ShieldCheck,
-  CheckCircle2
+  CheckCircle2,
+  FileText
 } from 'lucide-react';
+import Link from 'next/link';
 
 const authSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -218,18 +220,30 @@ export default function LoginPage() {
             ))}
           </div>
 
-          <div className="p-6 bg-primary/5 rounded-3xl border border-primary/10 flex items-center gap-6">
-            <div className="flex -space-x-3">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-10 w-10 rounded-full border-2 border-white bg-muted overflow-hidden">
-                  <img src={`https://picsum.photos/seed/${i+50}/100/100`} alt="User" />
+          <div className="flex flex-col sm:flex-row items-center gap-6">
+            <div className="flex-1 p-6 bg-primary/5 rounded-3xl border border-primary/10 flex items-center gap-6">
+              <div className="flex -space-x-3">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="h-10 w-10 rounded-full border-2 border-white bg-muted overflow-hidden">
+                    <img src={`https://picsum.photos/seed/${i+50}/100/100`} alt="User" />
+                  </div>
+                ))}
+              </div>
+              <div className="text-sm font-bold text-primary flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4" /> 
+                Join 500+ educators today.
+              </div>
+            </div>
+            
+            <Link href="/guide" className="w-full sm:w-auto">
+              <Button variant="outline" className="w-full h-auto py-6 px-8 border-2 border-primary/20 hover:bg-primary/5 gap-3">
+                <FileText className="h-6 w-6 text-primary" />
+                <div className="text-left">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">New User?</p>
+                  <p className="text-sm font-black uppercase text-primary">Portal User Manual (PDF)</p>
                 </div>
-              ))}
-            </div>
-            <div className="text-sm font-bold text-primary flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4" /> 
-              Join 500+ educators streamlining their workflow.
-            </div>
+              </Button>
+            </Link>
           </div>
         </div>
 
