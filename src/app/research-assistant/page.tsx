@@ -254,8 +254,10 @@ export default function ResearchAssistantPage() {
                     </h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {result.nextSteps.map((step: string, i: number) => (
-                        <div key={i} className="p-4 rounded-xl border bg-muted/5 flex items-center justify-center font-black text-accent text-[10px]">{i + 1}</div>
-                        <p className="text-xs font-medium">{step}</p>
+                        <div key={i} className="flex items-start gap-4 p-4 rounded-xl border bg-muted/5">
+                          <div className="h-8 w-8 rounded-full bg-accent/10 flex items-center justify-center font-black text-accent text-xs shrink-0">{i + 1}</div>
+                          <p className="text-xs font-medium mt-1.5">{step}</p>
+                        </div>
                       ))}
                     </div>
                   </div>
