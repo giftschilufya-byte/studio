@@ -20,7 +20,8 @@ import {
   ClipboardList,
   StickyNote,
   Users,
-  CreditCard
+  CreditCard,
+  Search
 } from "lucide-react";
 import Link from "next/link";
 import { OfficialHeader } from "@/components/official-header";
@@ -73,7 +74,6 @@ export default function DashboardPage() {
     const notesCount = notes?.length || 0;
     const logsCount = logs?.length || 0;
 
-    // Target metrics for a healthy term (Arbitrary for MVP)
     const targets = { plans: 12, schemes: 1, notes: 12, logs: 20 };
     
     const readiness = Math.min(100, Math.round(
@@ -98,6 +98,7 @@ export default function DashboardPage() {
   const isAdmin = role === 'admin';
   const isLearner = role === 'learner';
   const isTeacher = role === 'teacher';
+  const isUniversity = userData?.institutionType === 'university';
   const displayName = userData?.firstName || "User";
 
   const coins = isLearner ? (userData?.learningCoins || 0) : (userData?.teachingCoins || 0);
@@ -111,17 +112,17 @@ export default function DashboardPage() {
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <Badge className="bg-primary/10 text-primary border-primary/20 uppercase text-[10px] font-black">
-              {role} Account
+              {isUniversity ? 'Higher Ed ' : ''}{role} Account
             </Badge>
             <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest flex items-center gap-1">
               <Sparkles className="h-3 w-3 text-accent" /> Professional Workspace
             </span>
           </div>
           <h1 className="text-5xl font-headline font-black text-foreground tracking-tighter">
-            Hello Sir/Madam, {displayName}
+            Hello {isUniversity ? 'Colleague' : 'Sir/Madam'}, {displayName}
           </h1>
           <p className="text-muted-foreground text-lg italic">
-            {isAdmin ? "Overseeing the digital integrity of the 3-6-6-3 education portal." : isLearner ? "Ready to expand your academic horizons?" : "Empowering the next generation through digital innovation."}
+            {isAdmin ? "Overseeing digital academic integrity." : isLearner ? "Ready to expand your academic horizons?" : "Empowering the next generation through digital innovation."}
           </p>
         </div>
         <div className="flex items-center gap-4">
@@ -137,23 +138,20 @@ export default function DashboardPage() {
               </div>
             </div>
           )}
-          <Button className="h-14 px-8 bg-primary shadow-xl shadow-primary/20 font-black uppercase tracking-widest text-xs gap-3">
-            <Activity className="h-5 w-5" /> Audit Activity
-          </Button>
         </div>
       </header>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {[
-          { label: "Account Role", value: role, icon: isTeacher ? GraduationCap : isLearner ? Award : ShieldCheck, color: "text-primary", bg: "bg-primary/5" },
+          { label: "Account Scope", value: isUniversity ? "Higher Education" : "School System", icon: isUniversity ? GraduationCap : School, color: "text-primary", bg: "bg-primary/5" },
           { label: "System Health", value: "Optimal", icon: Activity, color: "text-accent", bg: "bg-accent/5" },
-          { label: "Efficiency", value: isAdmin ? '100%' : `${progressStats.readiness}%`, icon: Award, color: "text-green-600", bg: "bg-green-50" }
+          { label: "Activity Level", value: isAdmin ? '100%' : `${progressStats.readiness}%`, icon: Award, color: "text-green-600", bg: "bg-green-50" }
         ].map((metric, i) => (
           <Card key={i} className="border-none shadow-xl bg-white edu-card-hover overflow-hidden">
             <CardContent className="p-8 flex items-center justify-between">
               <div className="space-y-1">
                 <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{metric.label}</p>
-                <div className="text-2xl font-headline font-black text-foreground capitalize">{metric.value}</div>
+                <div className="text-xl font-headline font-black text-foreground capitalize">{metric.value}</div>
               </div>
               <div className={`p-4 rounded-2xl ${metric.bg}`}><metric.icon className={`h-8 w-8 ${metric.color}`} /></div>
             </CardContent>
@@ -180,7 +178,8 @@ export default function DashboardPage() {
                 </Card>
               </Link>
             ))}
-            {isTeacher && [
+            
+            {isTeacher && !isUniversity && [
               { title: "Live Classroom", desc: "Broadcast live lessons with video and audio.", icon: Video, href: "/classroom", color: "bg-primary/5 text-primary" },
               { title: "Lesson Requests", desc: "Respond to student learning needs.", icon: MessageSquare, href: "/requests", color: "bg-emerald-50 text-emerald-600" },
               { title: "Scheme Builder", desc: "Plan your term-long curriculum.", icon: BookOpen, href: "/scheme", color: "bg-accent/5 text-accent" }
@@ -195,7 +194,40 @@ export default function DashboardPage() {
                 </Card>
               </Link>
             ))}
-            {isLearner && [
+
+            {isTeacher && isUniversity && [
+              { title: "Live Lectures", desc: "Host real-time synchronous sessions.", icon: Video, href: "/classroom", color: "bg-primary/5 text-primary" },
+              { title: "Course Materials", desc: "Manage your academic resource library.", icon: BookOpen, href: "/notes", color: "bg-accent/5 text-accent" },
+              { title: "Assessment Hub", desc: "Create and grade university examinations.", icon: FileText, href: "/tests", color: "bg-emerald-50 text-emerald-600" }
+            ].map((mod) => (
+              <Link key={mod.title} href={mod.href}>
+                <Card className="edu-card-hover border-none shadow-lg group">
+                  <CardContent className="p-8 flex items-center gap-6">
+                    <div className={`p-4 rounded-2xl ${mod.color}`}><mod.icon className="h-8 w-8" /></div>
+                    <div className="flex-1"><h3 className="font-black text-2xl tracking-tight">{mod.title}</h3><p className="text-sm font-medium text-muted-foreground">{mod.desc}</p></div>
+                    <div className="p-3 bg-muted rounded-full group-hover:bg-primary group-hover:text-white transition-all"><ArrowRight className="h-6 w-6" /></div>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+
+            {isLearner && isUniversity && [
+              { title: "Assignment AI", desc: "Get outlines and research guidance.", icon: GraduationCap, href: "/assignment-assistant", color: "bg-accent/10 text-accent" },
+              { title: "Research Work", desc: "Literature review and citation tools.", icon: Search, href: "/research-assistant", color: "bg-primary/5 text-primary" },
+              { title: "Lecture Hall", desc: "Join active sessions with lecturers.", icon: Video, href: "/classroom", color: "bg-emerald-50 text-emerald-600" }
+            ].map((mod) => (
+              <Link key={mod.title} href={mod.href}>
+                <Card className="edu-card-hover border-none shadow-lg group">
+                  <CardContent className="p-8 flex items-center gap-6">
+                    <div className={`p-4 rounded-2xl ${mod.color}`}><mod.icon className="h-8 w-8" /></div>
+                    <div className="flex-1"><h3 className="font-black text-2xl tracking-tight">{mod.title}</h3><p className="text-sm font-medium text-muted-foreground">{mod.desc}</p></div>
+                    <div className="p-3 bg-muted rounded-full group-hover:bg-primary group-hover:text-white transition-all"><ArrowRight className="h-6 w-6" /></div>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+
+            {isLearner && !isUniversity && [
               { title: "AI Assistant", desc: "Your 24/7 personal academic tutor.", icon: Sparkles, href: "/assistant", color: "bg-accent/10 text-accent" },
               { title: "Request Lesson", desc: "Ask for help on a specific topic.", icon: MessageSquare, href: "/requests", color: "bg-primary/5 text-primary" },
               { title: "Virtual Class", desc: "Join your teacher's live session.", icon: Video, href: "/classroom", color: "bg-emerald-50 text-emerald-600" }
@@ -214,12 +246,12 @@ export default function DashboardPage() {
         </section>
 
         <section className="space-y-6">
-          <h2 className="text-3xl font-headline font-black flex items-center gap-3"><Activity className="h-8 w-8 text-primary" /> {isAdmin ? "System Velocity" : "Term Progress"}</h2>
+          <h2 className="text-3xl font-headline font-black flex items-center gap-3"><Activity className="h-8 w-8 text-primary" /> {isAdmin ? "System Velocity" : "Academic Readiness"}</h2>
           <Card className="border-none shadow-2xl bg-white overflow-hidden p-8 space-y-8">
             <div className="space-y-6">
               <div className="space-y-2">
                 <div className="flex justify-between text-xs font-black uppercase tracking-widest">
-                  <span>{isAdmin ? "System Uptime" : "Academic Readiness"}</span>
+                  <span>{isAdmin ? "System Uptime" : "Current Progress"}</span>
                   <span>{isAdmin ? "100" : progressStats.readiness}%</span>
                 </div>
                 <Progress value={isAdmin ? 100 : progressStats.readiness} className="h-2" />
@@ -227,31 +259,17 @@ export default function DashboardPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="p-4 rounded-xl bg-muted/30 border space-y-1">
-                  <p className="text-[10px] font-black text-muted-foreground uppercase">Lesson Plans</p>
+                  <p className="text-[10px] font-black text-muted-foreground uppercase">{isUniversity ? 'Assessments' : 'Lesson Plans'}</p>
                   <div className="flex items-center justify-between">
-                    <span className="text-xl font-black">{progressStats.plansCount}</span>
+                    <span className="text-xl font-black">{isUniversity ? 0 : progressStats.plansCount}</span>
                     <Zap className="h-4 w-4 text-primary" />
                   </div>
                 </div>
                 <div className="p-4 rounded-xl bg-muted/30 border space-y-1">
-                  <p className="text-[10px] font-black text-muted-foreground uppercase">Study Notes</p>
+                  <p className="text-[10px] font-black text-muted-foreground uppercase">{isUniversity ? 'Course Notes' : 'Study Notes'}</p>
                   <div className="flex items-center justify-between">
                     <span className="text-xl font-black">{progressStats.notesCount}</span>
                     <StickyNote className="h-4 w-4 text-accent" />
-                  </div>
-                </div>
-                <div className="p-4 rounded-xl bg-muted/30 border space-y-1">
-                  <p className="text-[10px] font-black text-muted-foreground uppercase">Curriculum</p>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xl font-black">{progressStats.schemesCount}</span>
-                    <BookOpen className="h-4 w-4 text-emerald-600" />
-                  </div>
-                </div>
-                <div className="p-4 rounded-xl bg-muted/30 border space-y-1">
-                  <p className="text-[10px] font-black text-muted-foreground uppercase">Records</p>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xl font-black">{progressStats.logsCount}</span>
-                    <ClipboardList className="h-4 w-4 text-orange-600" />
                   </div>
                 </div>
               </div>

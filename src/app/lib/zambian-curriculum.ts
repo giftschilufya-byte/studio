@@ -1,7 +1,7 @@
 
 /**
  * Standardized Zambian Curriculum Constants
- * Aligned with the 3-6-6-3 education structure.
+ * Aligned with both the 3-6-6-3 education structure and Higher Education institutions.
  */
 
 export const ZAMBIAN_GRADES = [
@@ -48,4 +48,43 @@ export const ZAMBIAN_SUBJECTS = [
   "Kaonde",
   "Luvale",
   "Lunda"
+] as const;
+
+export const ZAMBIAN_UNIVERSITIES = [
+  "University of Zambia (UNZA)",
+  "Copperbelt University (CBU)",
+  "Mulungushi University",
+  "Unicaf University",
+  "Evelyn Hone College",
+  "Natural Resources Development College (NRDC)",
+  "Zambia Open University",
+  "Lusaka University",
+  "Cavendish University Zambia",
+  "Kwame Nkrumah University",
+  "Chalimbana University",
+  "Mukuba University"
+] as const;
+
+export const UNIVERSITY_LEVELS = [
+  "First Year",
+  "Second Year",
+  "Third Year",
+  "Fourth Year",
+  "Fifth Year",
+  "Postgraduate Diploma",
+  "Masters Candidate",
+  "PhD Candidate"
+] as const;
+
+export const UNIVERSITY_FIELDS = [
+  "Medicine and Health Sciences",
+  "Business and Management",
+  "Engineering and Technology",
+  "Agriculture and Natural Resources",
+  "Social Sciences and Humanities",
+  "Education",
+  "Hospitality and Tourism",
+  "Law",
+  "Natural Sciences",
+  "Information Technology"
 ] as const;

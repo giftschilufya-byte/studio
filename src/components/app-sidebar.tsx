@@ -19,7 +19,9 @@ import {
   MessageSquare,
   CalendarDays,
   Download,
-  Smartphone
+  Smartphone,
+  GraduationCap,
+  Search
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
@@ -56,6 +58,7 @@ export function AppSidebar() {
   const { data: userData } = useDoc(userDocRef);
   const role = userData?.role || 'user';
   const isAdmin = role === 'admin';
+  const isUniversity = userData?.institutionType === 'university';
 
   // PWA Installation Logic
   React.useEffect(() => {
@@ -83,7 +86,7 @@ export function AppSidebar() {
     }
   };
 
-  const teacherItems = [
+  const schoolTeacherItems = [
     { title: "Dashboard", icon: LayoutDashboard, url: "/" },
     { title: "Live Classroom", icon: Video, url: "/classroom" },
     { title: "Lesson Requests", icon: MessageSquare, url: "/requests" },
@@ -95,12 +98,29 @@ export function AppSidebar() {
     { title: "Records of Work", icon: ClipboardList, url: "/records" },
   ];
 
-  const learnerItems = [
+  const universityLecturerItems = [
+    { title: "Dashboard", icon: LayoutDashboard, url: "/" },
+    { title: "Live Sessions", icon: Video, url: "/classroom" },
+    { title: "Course Requests", icon: MessageSquare, url: "/requests" },
+    { title: "Assessment Hub", icon: FileText, url: "/tests" },
+    { title: "Academic Notes", icon: StickyNote, url: "/notes" },
+  ];
+
+  const schoolLearnerItems = [
     { title: "Dashboard", icon: LayoutDashboard, url: "/" },
     { title: "Learning Assistant", icon: Sparkles, url: "/assistant" },
     { title: "Request Lesson", icon: MessageSquare, url: "/requests" },
     { title: "Virtual Class", icon: Video, url: "/classroom" },
     { title: "Study Archive", icon: BookOpen, url: "/notes" },
+  ];
+
+  const universityLearnerItems = [
+    { title: "Dashboard", icon: LayoutDashboard, url: "/" },
+    { title: "Assignment Assistant", icon: GraduationCap, url: "/assignment-assistant" },
+    { title: "Research Assistant", icon: Search, url: "/research-assistant" },
+    { title: "Request Class", icon: MessageSquare, url: "/requests" },
+    { title: "Virtual Hall", icon: Video, url: "/classroom" },
+    { title: "Course Materials", icon: BookOpen, url: "/notes" },
   ];
 
   const adminItems = [
@@ -109,7 +129,14 @@ export function AppSidebar() {
     { title: "User Management", icon: UserCog, url: "/admin" },
   ];
 
-  const menuItems = isAdmin ? adminItems : (role === 'learner' ? learnerItems : teacherItems);
+  let menuItems = schoolTeacherItems;
+  if (isAdmin) {
+    menuItems = adminItems;
+  } else if (role === 'learner') {
+    menuItems = isUniversity ? universityLearnerItems : schoolLearnerItems;
+  } else {
+    menuItems = isUniversity ? universityLecturerItems : schoolTeacherItems;
+  }
 
   const handleLogout = async () => {
     await signOut(auth)
@@ -157,7 +184,7 @@ export function AppSidebar() {
                 <span className="text-[10px] font-black uppercase tracking-widest">Mobile Portal</span>
               </div>
               <p className="text-[10px] text-muted-foreground leading-relaxed">
-                Install ZAM-LEARN on your Android home screen for a full native experience.
+                Install ZAM-LEARN on your device for a full native experience.
               </p>
               <Button 
                 size="sm" 
@@ -182,7 +209,9 @@ export function AppSidebar() {
                 </Avatar>
                 <div className="flex flex-col min-w-0">
                   <span className="text-xs font-bold truncate">{user.email}</span>
-                  <span className="text-[10px] text-muted-foreground capitalize font-medium">{role}</span>
+                  <span className="text-[10px] text-muted-foreground capitalize font-medium">
+                    {isUniversity ? 'Uni ' : ''}{role}
+                  </span>
                 </div>
               </div>
               <SidebarMenuItem>

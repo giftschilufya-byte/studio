@@ -34,18 +34,21 @@ import {
 } from '@/components/ui/card';
 import { OfficialHeader } from '@/components/official-header';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, CheckCircle, ShieldCheck, FileUp, CheckCircle2, User, GraduationCap } from 'lucide-react';
-import { ZAMBIAN_GRADES } from '@/app/lib/zambian-curriculum';
+import { Loader2, CheckCircle, ShieldCheck, FileUp, CheckCircle2, User, GraduationCap, School } from 'lucide-react';
+import { ZAMBIAN_GRADES, ZAMBIAN_UNIVERSITIES, UNIVERSITY_LEVELS } from '@/app/lib/zambian-curriculum';
 
 const onboardingSchema = z.object({
   firstName: z.string().min(2, 'First name is required'),
   lastName: z.string().min(2, 'Last name is required'),
+  institutionType: z.enum(['school', 'university']).default('school'),
   schoolName: z.string().optional(),
+  universityName: z.string().optional(),
   gradeLevels: z.string().optional(),
   subjects: z.string().optional(),
   qualificationImage: z.string().optional(),
   adminLevel: z.enum(['superAdmin', 'support', 'contentManager']).optional(),
   learnerGrade: z.string().optional(),
+  universityYear: z.string().optional(),
 });
 
 type OnboardingValues = z.infer<typeof onboardingSchema>;
@@ -74,16 +77,20 @@ export default function OnboardingPage() {
     defaultValues: {
       firstName: '',
       lastName: '',
+      institutionType: 'school',
       schoolName: '',
+      universityName: '',
       gradeLevels: '',
       subjects: '',
       qualificationImage: '',
       adminLevel: 'support',
       learnerGrade: 'Form 1',
+      universityYear: 'First Year'
     },
   });
 
   const role = userData?.role;
+  const institutionType = form.watch('institutionType');
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -107,6 +114,7 @@ export default function OnboardingPage() {
       setDocumentNonBlocking(doc(firestore, 'users', user.uid), {
         firstName: values.firstName,
         lastName: values.lastName,
+        institutionType: values.institutionType,
         updatedAt: serverTimestamp(),
       }, { merge: true });
 
@@ -121,7 +129,8 @@ export default function OnboardingPage() {
         setDocumentNonBlocking(doc(firestore, 'teacherProfiles', user.uid), {
           id: user.uid,
           userId: user.uid,
-          schoolName: values.schoolName || 'NOT SPECIFIED',
+          institutionType: values.institutionType,
+          schoolName: values.institutionType === 'school' ? values.schoolName : values.universityName,
           qualificationImageDataUri: values.qualificationImage || '',
           onboardedAt: serverTimestamp(),
         }, { merge: true });
@@ -129,8 +138,9 @@ export default function OnboardingPage() {
         setDocumentNonBlocking(doc(firestore, 'learnerProfiles', user.uid), {
           id: user.uid,
           userId: user.uid,
-          schoolName: values.schoolName || 'NOT SPECIFIED',
-          gradeLevel: values.learnerGrade || 'Form 1',
+          institutionType: values.institutionType,
+          schoolName: values.institutionType === 'school' ? values.schoolName : values.universityName,
+          gradeLevel: values.institutionType === 'school' ? values.learnerGrade : values.universityYear,
           onboardedAt: serverTimestamp(),
         }, { merge: true });
       }
@@ -181,11 +191,39 @@ export default function OnboardingPage() {
                 )} />
               </div>
 
+              <FormField control={form.control} name="institutionType" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Education Level</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                    <SelectContent>
+                      <SelectItem value="school">Primary / Secondary (3-6-6-3)</SelectItem>
+                      <SelectItem value="university">University / College</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
               {role === 'teacher' && (
                 <>
-                  <FormField control={form.control} name="schoolName" render={({ field }) => (
-                    <FormItem><FormLabel>Current Station (School)</FormLabel><FormControl><Input placeholder="Kabwata Secondary" {...field} /></FormControl><FormMessage /></FormItem>
-                  )} />
+                  {institutionType === 'school' ? (
+                    <FormField control={form.control} name="schoolName" render={({ field }) => (
+                      <FormItem><FormLabel>Current Station (School)</FormLabel><FormControl><Input placeholder="Kabwata Secondary" {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                  ) : (
+                    <FormField control={form.control} name="universityName" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>University / College</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl><SelectTrigger><SelectValue placeholder="Select Institution" /></SelectTrigger></FormControl>
+                          <SelectContent>{ZAMBIAN_UNIVERSITIES.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                  )}
+                  
                   <div className="space-y-3">
                     <FormLabel>Teaching Credentials (Certificate/Degree Image)</FormLabel>
                     <div className="relative group">
@@ -201,19 +239,46 @@ export default function OnboardingPage() {
 
               {role === 'learner' && (
                 <>
-                  <FormField control={form.control} name="learnerGrade" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Your Current Grade/Form</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl><SelectTrigger><SelectValue placeholder="Select Grade" /></SelectTrigger></FormControl>
-                        <SelectContent>{ZAMBIAN_GRADES.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="schoolName" render={({ field }) => (
-                    <FormItem><FormLabel>Your School (Optional)</FormLabel><FormControl><Input placeholder="e.g. Hillcrest National" {...field} /></FormControl><FormMessage /></FormItem>
-                  )} />
+                  {institutionType === 'school' ? (
+                    <>
+                      <FormField control={form.control} name="learnerGrade" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Your Current Grade/Form</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Select Grade" /></SelectTrigger></FormControl>
+                            <SelectContent>{ZAMBIAN_GRADES.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}</SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="schoolName" render={({ field }) => (
+                        <FormItem><FormLabel>Your School Name</FormLabel><FormControl><Input placeholder="e.g. Hillcrest National" {...field} /></FormControl><FormMessage /></FormItem>
+                      )} />
+                    </>
+                  ) : (
+                    <>
+                      <FormField control={form.control} name="universityName" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>University / College</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Select Institution" /></SelectTrigger></FormControl>
+                            <SelectContent>{ZAMBIAN_UNIVERSITIES.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}</SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="universityYear" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Year of Study</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Select Year" /></SelectTrigger></FormControl>
+                            <SelectContent>{UNIVERSITY_LEVELS.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                    </>
+                  )}
                 </>
               )}
 
