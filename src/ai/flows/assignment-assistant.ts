@@ -1,7 +1,6 @@
-
 'use server';
 /**
- * @fileOverview AI-powered Assignment Assistant for University/College students.
+ * @fileOverview AI-powered Full Assignment Generator for University/College students.
  */
 
 import { ai } from '@/ai/genkit';
@@ -10,18 +9,20 @@ import { z } from 'genkit';
 const AssignmentInputSchema = z.object({
   field: z.string().describe('The field of study (e.g., Business, Nursing).'),
   course: z.string().describe('The course name or code.'),
-  taskType: z.enum(['Topic Suggestions', 'Outline Generation', 'Writing Guide', 'Literature Search Strategy']),
+  taskType: z.enum(['Topic Suggestions', 'Outline Generation', 'Writing Guide', 'Literature Search Strategy', 'Full Assignment Draft']),
   details: z.string().describe('Specific assignment instructions or initial thoughts.'),
 });
 
 const AssignmentOutputSchema = z.object({
   title: z.string(),
-  content: z.string().describe('Detailed guidance, outline, or suggestions.'),
+  introduction: z.string().describe('The formal introduction of the assignment.'),
+  sections: z.array(z.object({
+    heading: z.string(),
+    content: z.string(),
+  })).describe('The core body of the assignment, divided into logical headings.'),
+  conclusion: z.string().describe('The concluding summary and final thoughts.'),
+  references: z.array(z.string()).describe('A list of formal academic references used in the text.'),
   keyTakeaways: z.array(z.string()).describe('List of critical points to remember for this assignment.'),
-  suggestedStructure: z.array(z.object({
-    section: z.string(),
-    description: z.string(),
-  })).optional(),
 });
 
 export async function getAssignmentHelp(input: z.infer<typeof AssignmentInputSchema>) {
@@ -32,22 +33,26 @@ const prompt = ai.definePrompt({
   name: 'assignmentAssistantPrompt',
   input: { schema: AssignmentInputSchema },
   output: { schema: AssignmentOutputSchema },
-  prompt: `You are an expert academic advisor for university students in Zambia.
+  prompt: `You are an expert academic writer for university students in Zambia.
   
-  Student Context:
+  STUDENT CONTEXT:
   Field: {{{field}}}
   Course: {{{course}}}
   Request Type: {{{taskType}}}
   
-  Instructions:
+  INSTRUCTIONS:
   {{{details}}}
   
-  Your goal is to provide high-quality, structured guidance for their assignment. 
-  - If "Topic Suggestions": Provide 3-5 unique, viable academic topics relevant to the course.
-  - If "Outline Generation": Provide a comprehensive academic outline with section descriptions.
-  - If "Writing Guide": Explain the best tone, style, and critical elements needed for this specific task.
-  - Always consider the Zambian context if applicable.
-  - Do NOT write the assignment for them; provide the framework and guidance to help THEM write it.`,
+  YOUR GOAL:
+  Generate a FULL, high-quality academic assignment draft. 
+  - Provide a formal introduction that sets the context.
+  - Create multiple body sections with clear, academic headings.
+  - Write a comprehensive conclusion that synthesizes the main arguments.
+  - Include accurate in-text citations throughout the text.
+  - Provide a formal reference list at the end (APA or Harvard style).
+  - Use high-level academic English and ensure relevance to the Zambian context where applicable.
+  
+  If the user requested "Topic Suggestions" or other types, still provide them within this structured format, using the body sections to elaborate.`,
 });
 
 const getAssignmentHelpFlow = ai.defineFlow(

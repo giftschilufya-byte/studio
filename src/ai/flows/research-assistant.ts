@@ -1,7 +1,6 @@
-
 'use server';
 /**
- * @fileOverview AI-powered Research Work Assistant for Higher Education.
+ * @fileOverview AI-powered Full Research Work Generator for Higher Education.
  */
 
 import { ai } from '@/ai/genkit';
@@ -10,15 +9,17 @@ import { z } from 'genkit';
 const ResearchInputSchema = z.object({
   researchTopic: z.string().describe('The main research question or topic.'),
   field: z.string().describe('Academic discipline.'),
-  stage: z.enum(['Literature Review Strategy', 'Methodology Design', 'Citation & Formatting Help', 'Data Analysis Planning']),
+  stage: z.enum(['Literature Review Draft', 'Methodology Draft', 'Full Research Proposal', 'Data Analysis Strategy']),
   context: z.string().optional().describe('Any specific constraints or goals.'),
 });
 
 const ResearchOutputSchema = z.object({
-  strategy: z.string().describe('Comprehensive research strategy or guidance.'),
-  recommendedMethodologies: z.array(z.string()).optional(),
-  formattingTips: z.string().optional(),
-  nextSteps: z.array(z.string()),
+  title: z.string(),
+  abstract: z.string().describe('A professional academic abstract.'),
+  fullDraft: z.string().describe('The comprehensive, long-form draft of the requested research work.'),
+  methodology: z.string().optional().describe('Specific details on research design, population, and instruments.'),
+  references: z.array(z.string()).describe('A full list of formal academic references/bibliography.'),
+  nextSteps: z.array(z.string()).describe('Actionable steps to take after this draft.'),
 });
 
 export async function getResearchHelp(input: z.infer<typeof ResearchInputSchema>) {
@@ -29,18 +30,23 @@ const prompt = ai.definePrompt({
   name: 'researchAssistantPrompt',
   input: { schema: ResearchInputSchema },
   output: { schema: ResearchOutputSchema },
-  prompt: `You are a professional research consultant for Zambian higher education.
+  prompt: `You are a professional research consultant and academic author for Zambian higher education.
   
-  Research Topic: {{{researchTopic}}}
+  RESEARCH CONTEXT:
+  Topic: {{{researchTopic}}}
   Field: {{{field}}}
   Requested Stage: {{{stage}}}
   {{#if context}}Additional Context: {{{context}}}{{/if}}
   
-  Provide high-level academic consulting:
-  - For Literature Review: Suggest keywords, search strategies, and how to synthesize existing work.
-  - For Methodology: Suggest appropriate qualitative or quantitative methods aligned with the topic.
-  - For Citation: Provide guidance on APA, MLA, or Harvard styles specifically for the provided topic.
-  - Always maintain a formal academic tone.`,
+  YOUR GOAL:
+  Generate a COMPLETE, full-length research work draft for the specified stage.
+  - Provide a formal academic title.
+  - Write a clear, concise abstract.
+  - Generate a comprehensive draft (Literature Review, Methodology, or Full Proposal) with deep analysis.
+  - Integrate formal in-text citations throughout the draft.
+  - Provide a full Bibliography/Reference list at the end.
+  - Use formal, professional academic tone suitable for journals or thesis submission.
+  - Ensure the content reflects current academic standards in Zambia.`,
 });
 
 const getResearchHelpFlow = ai.defineFlow(

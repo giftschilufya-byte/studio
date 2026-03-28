@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -9,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, GraduationCap, Sparkles, BookOpen, Send, ListChecks, FileText } from 'lucide-react';
+import { Loader2, GraduationCap, Sparkles, Send, FileText, Printer, Quote } from 'lucide-react';
 import { getAssignmentHelp } from '@/ai/flows/assignment-assistant';
 import { UNIVERSITY_FIELDS } from '@/app/lib/zambian-curriculum';
 import { toast } from '@/hooks/use-toast';
@@ -20,7 +19,7 @@ export default function AssignmentAssistantPage() {
   
   const [field, setField] = React.useState('');
   const [course, setCourse] = React.useState('');
-  const [taskType, setTaskType] = React.useState<any>('Topic Suggestions');
+  const [taskType, setTaskType] = React.useState<any>('Full Assignment Draft');
   const [details, setDetails] = React.useState('');
 
   const handleGenerate = async () => {
@@ -41,20 +40,27 @@ export default function AssignmentAssistantPage() {
   };
 
   return (
-    <div className="p-6 md:p-10 max-w-6xl mx-auto space-y-8">
-      <OfficialHeader />
+    <div className="p-6 md:p-10 max-w-6xl mx-auto space-y-8 print:p-0">
+      <div className="print:hidden">
+        <OfficialHeader />
+      </div>
 
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
         <div>
           <h1 className="text-3xl font-headline font-black text-primary flex items-center gap-3">
             <GraduationCap className="h-8 w-8 text-accent" /> Assignment Assistant
           </h1>
-          <p className="text-muted-foreground">Instant academic support for university-level assignments.</p>
+          <p className="text-muted-foreground">Full academic assignment drafting with citations and references.</p>
         </div>
         {result && (
-          <Button variant="outline" size="sm" onClick={() => setResult(null)}>
-            <Sparkles className="h-4 w-4 mr-2" /> New Task
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => window.print()}>
+              <Printer className="h-4 w-4 mr-2" /> Print PDF
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setResult(null)}>
+              <Sparkles className="h-4 w-4 mr-2" /> New Assignment
+            </Button>
+          </div>
         )}
       </div>
 
@@ -82,14 +88,14 @@ export default function AssignmentAssistantPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase text-primary tracking-widest">What do you need help with?</label>
+                <label className="text-[10px] font-black uppercase text-primary tracking-widest">Request Type</label>
                 <Select onValueChange={setTaskType} defaultValue={taskType}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="Full Assignment Draft">Full Assignment Draft</SelectItem>
                     <SelectItem value="Topic Suggestions">Topic Suggestions</SelectItem>
                     <SelectItem value="Outline Generation">Outline Generation</SelectItem>
                     <SelectItem value="Writing Guide">Writing Guide</SelectItem>
-                    <SelectItem value="Literature Search Strategy">Search Strategy</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -97,7 +103,7 @@ export default function AssignmentAssistantPage() {
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase text-primary tracking-widest">Assignment Brief / Details</label>
                 <Textarea 
-                  placeholder="Paste your assignment instructions or describes what you need help with..."
+                  placeholder="Paste your assignment instructions or describe what you need help with..."
                   className="h-32 resize-none"
                   value={details}
                   onChange={e => setDetails(e.target.value)}
@@ -110,62 +116,83 @@ export default function AssignmentAssistantPage() {
                 disabled={isGenerating}
               >
                 {isGenerating ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Send className="h-4 w-4 mr-2" />}
-                Get AI Guidance
+                Generate Full Assignment
               </Button>
             </CardContent>
           </Card>
 
-          <div className="lg:col-span-7 flex items-center justify-center border-4 border-dashed rounded-3xl bg-muted/10 p-12 text-center">
-            <div className="max-w-xs space-y-4">
-              <Sparkles className="h-12 w-12 text-accent mx-auto opacity-20" />
-              <h3 className="text-xl font-bold opacity-40 uppercase tracking-tighter">Ready to Assist</h3>
-              <p className="text-xs text-muted-foreground opacity-60">
-                Generate high-quality academic support tailored to Zambian university standards.
-              </p>
+          <div className="lg:col-span-7 flex flex-col gap-6">
+            <div className="flex-1 flex items-center justify-center border-4 border-dashed rounded-3xl bg-muted/10 p-12 text-center">
+              <div className="max-w-xs space-y-4">
+                <FileText className="h-12 w-12 text-accent mx-auto opacity-20" />
+                <h3 className="text-xl font-bold opacity-40 uppercase tracking-tighter">Academic Generator</h3>
+                <p className="text-xs text-muted-foreground opacity-60">
+                  Generate high-quality, long-form assignments with professional structure, citations, and references.
+                </p>
+              </div>
             </div>
           </div>
         </div>
       ) : (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <Card className="border-none shadow-2xl bg-white overflow-hidden">
-            <CardHeader className="bg-primary text-white p-8">
-              <div className="flex justify-between items-start mb-4">
+          <Card className="border-none shadow-2xl bg-white overflow-hidden print:shadow-none print:border">
+            <CardHeader className="bg-primary text-white p-10 print:bg-white print:text-black print:border-b-2">
+              <div className="flex justify-between items-start mb-4 print:hidden">
                 <Badge variant="outline" className="text-white border-white/40 uppercase font-black text-[10px] tracking-widest">
                   {taskType}
                 </Badge>
                 <span className="text-xs font-bold text-white/60">{field} | {course}</span>
               </div>
-              <CardTitle className="text-3xl font-headline font-black uppercase tracking-tight">{result.title}</CardTitle>
+              <CardTitle className="text-4xl font-headline font-black uppercase tracking-tight">{result.title}</CardTitle>
+              <CardDescription className="text-white/80 mt-2 print:text-black">
+                Formal Academic Assignment Draft
+              </CardDescription>
             </CardHeader>
-            <CardContent className="p-8 space-y-10">
-              <div className="prose prose-sm max-w-none text-muted-foreground leading-relaxed whitespace-pre-wrap">
-                {result.content}
+            <CardContent className="p-10 space-y-12">
+              <div className="space-y-4">
+                <h3 className="text-xl font-black uppercase tracking-widest text-primary print:text-black">Introduction</h3>
+                <div className="prose prose-sm max-w-none text-muted-foreground leading-relaxed whitespace-pre-wrap pl-4 border-l-2 border-primary/20 print:border-black print:text-black">
+                  {result.introduction}
+                </div>
               </div>
 
-              {result.suggestedStructure && (
-                <div className="space-y-4">
-                  <h4 className="font-black text-sm uppercase tracking-widest text-primary flex items-center gap-2">
-                    <ListChecks className="h-4 w-4" /> Recommended Assignment Structure
-                  </h4>
-                  <div className="grid gap-4">
-                    {result.suggestedStructure.map((sec: any, i: number) => (
-                      <div key={i} className="p-4 rounded-xl border-2 border-muted bg-muted/5">
-                        <p className="font-black text-xs text-primary underline mb-1">{sec.section}</p>
-                        <p className="text-xs text-muted-foreground">{sec.description}</p>
-                      </div>
-                    ))}
+              {result.sections.map((section: any, i: number) => (
+                <div key={i} className="space-y-4">
+                  <h3 className="text-xl font-black uppercase tracking-widest text-primary print:text-black">{section.heading}</h3>
+                  <div className="prose prose-sm max-w-none text-muted-foreground leading-relaxed whitespace-pre-wrap pl-4 border-l-2 border-primary/20 print:border-black print:text-black">
+                    {section.content}
                   </div>
                 </div>
-              )}
+              ))}
 
-              <div className="p-6 bg-accent/5 rounded-2xl border-2 border-accent/10">
-                <h4 className="font-black text-sm uppercase tracking-widest text-accent flex items-center gap-2 mb-4">
-                  <FileText className="h-4 w-4" /> Key Academic Takeaways
+              <div className="space-y-4">
+                <h3 className="text-xl font-black uppercase tracking-widest text-primary print:text-black">Conclusion</h3>
+                <div className="prose prose-sm max-w-none text-muted-foreground leading-relaxed whitespace-pre-wrap pl-4 border-l-2 border-primary/20 print:border-black print:text-black">
+                  {result.conclusion}
+                </div>
+              </div>
+
+              <div className="pt-10 border-t-2 border-dashed">
+                <h3 className="text-xl font-black uppercase tracking-widest text-accent flex items-center gap-2 mb-6 print:text-black">
+                  <Quote className="h-5 w-5" /> Reference List
+                </h3>
+                <div className="space-y-3 pl-4">
+                  {result.references.map((ref: string, i: number) => (
+                    <p key={i} className="text-sm text-muted-foreground leading-tight italic print:text-black">
+                      {ref}
+                    </p>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-6 bg-primary/5 rounded-2xl border-2 border-primary/10 print:hidden">
+                <h4 className="font-black text-sm uppercase tracking-widest text-primary flex items-center gap-2 mb-4">
+                  <FileText className="h-4 w-4" /> Strategic Takeaways
                 </h4>
                 <ul className="space-y-2">
                   {result.keyTakeaways.map((point: string, i: number) => (
                     <li key={i} className="text-xs flex items-start gap-2">
-                      <span className="h-1.5 w-1.5 rounded-full bg-accent mt-1.5 shrink-0" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
                       {point}
                     </li>
                   ))}
