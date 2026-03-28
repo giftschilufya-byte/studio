@@ -1,10 +1,6 @@
 'use server';
 /**
  * @fileOverview A Genkit flow for generating high-quality academic study notes with diagram-focused visual prompts.
- *
- * - generateStudyNotes - A function that handles the notes generation process.
- * - GenerateStudyNotesInput - The input type for the function.
- * - GenerateStudyNotesOutput - The return type for the function.
  */
 
 import {ai} from '@/ai/genkit';

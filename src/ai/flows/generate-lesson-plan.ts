@@ -1,7 +1,6 @@
 'use server';
 /**
  * @fileOverview A Genkit flow for generating detailed lesson plans aligned with the formal Ministry of Education (Lukulu Day style) template.
- * Supports splitting topics into multiple sequential lesson plans.
  */
 
 import { ai } from '@/ai/genkit';

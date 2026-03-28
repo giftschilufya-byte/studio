@@ -1,14 +1,17 @@
-
 'use client';
 
 import * as React from 'react';
 import { OfficialHeader } from '@/components/official-header';
 import { Button } from '@/components/ui/button';
-import { Printer, ArrowLeft, BookOpen, Zap, Video, MessageSquare, ShieldCheck, GraduationCap, Smartphone, Coins } from 'lucide-react';
+import { Printer, ArrowLeft, BookOpen, Zap, Video, MessageSquare, ShieldCheck, GraduationCap, Smartphone, Coins, Download } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export default function UserGuidePage() {
   const router = useRouter();
+
+  const handlePrint = () => {
+    window.print();
+  };
 
   return (
     <div className="p-6 md:p-10 max-w-5xl mx-auto space-y-8 print:p-0 print:m-0">
@@ -16,8 +19,8 @@ export default function UserGuidePage() {
         <Button variant="ghost" onClick={() => router.back()} className="gap-2">
           <ArrowLeft className="h-4 w-4" /> Back to Portal
         </Button>
-        <Button onClick={() => window.print()} className="bg-primary gap-2">
-          <Printer className="h-4 w-4" /> Print to PDF
+        <Button onClick={handlePrint} className="bg-primary gap-2 shadow-lg shadow-primary/20">
+          <Download className="h-4 w-4" /> Save as PDF / Print
         </Button>
       </div>
 

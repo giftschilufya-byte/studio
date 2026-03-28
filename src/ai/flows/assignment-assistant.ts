@@ -52,7 +52,7 @@ const prompt = ai.definePrompt({
   - Provide a formal reference list at the end (APA or Harvard style).
   - Use high-level academic English and ensure relevance to the Zambian context where applicable.
   
-  IMPORTANT: DO NOT use Markdown symbols like #, **, or - in your response fields. Use clean plain text formatting. For lists, use plain numbering.`,
+  IMPORTANT: DO NOT use Markdown symbols like #, **, or - in your response fields. Use clean plain text formatting. For lists, use plain numbering (1., 2., 3.).`,
 });
 
 const getAssignmentHelpFlow = ai.defineFlow(

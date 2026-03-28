@@ -48,7 +48,7 @@ const prompt = ai.definePrompt({
   - Use formal, professional academic tone suitable for journals or thesis submission.
   - Ensure the content reflects current academic standards in Zambia.
   
-  IMPORTANT: DO NOT use Markdown symbols like #, **, or - in your response fields. Use clean plain text formatting. For lists, use plain numbering.`,
+  IMPORTANT: DO NOT use Markdown symbols like #, **, or - in your response fields. Use clean plain text formatting. For lists, use plain numbering (1., 2., 3.).`,
 });
 
 const getResearchHelpFlow = ai.defineFlow(
