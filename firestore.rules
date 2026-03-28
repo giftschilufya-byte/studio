@@ -54,11 +54,14 @@ service cloud.firestore {
       allow update, delete: if isSignedIn() && (resource.data.teacherId == request.auth.uid || isAdmin());
     }
 
-    // Generic rules for academic content
+    // Academic content library
     match /schemes/{id} { allow read, write: if isSignedIn(); }
     match /lessonPlans/{id} { allow read, write: if isSignedIn(); }
     match /studyNotes/{id} { allow read, write: if isSignedIn(); }
     match /weeklyForecasts/{id} { allow read, write: if isSignedIn(); }
     match /activityLogs/{id} { allow read, write: if isSignedIn(); }
+    match /assignments/{id} { allow read, write: if isSignedIn(); }
+    match /researchWorks/{id} { allow read, write: if isSignedIn(); }
+    match /savedTests/{id} { allow read, write: if isSignedIn(); }
   }
 }
