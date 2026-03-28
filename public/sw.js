@@ -1,5 +1,5 @@
-// Minimal Service Worker for PWA Installation Support
-const CACHE_NAME = 'zam-learn-cache-v1';
+// ZAM-LEARN Service Worker
+// Essential for PWA installability on Chrome/Android
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -9,13 +9,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(clients.claim());
 });
 
-// The fetch event handler is a mandatory requirement for Chrome to show the Install prompt
 self.addEventListener('fetch', (event) => {
-  // Standard network-first strategy for a dynamic app
-  event.respondWith(
-    fetch(event.request).catch(() => {
-      // Offline fallback can be implemented here if needed
-      return caches.match(event.request);
-    })
-  );
+  // Chrome on Android requires a fetch event listener to trigger the "Install" prompt.
+  // We can pass the request through to the network directly.
+  event.respondWith(fetch(event.request));
 });

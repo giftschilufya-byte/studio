@@ -72,11 +72,7 @@ Requirements:
 6. Use formal, professional educational language.
 7. Provide sample enrolment and attendance numbers (e.g., 20 boys, 25 girls).
 
-Input Topic Context: {{{topic}}}
-Grade Level: {{{gradeLevel}}}
-{{#if previousKnowledge}}Prior Knowledge: {{{previousKnowledge}}}{{/if}}
-
-IMPORTANT: Do NOT wrap the response in a top-level "lesson_plan" key. Provide the fields exactly as defined in the schema.`,
+IMPORTANT: DO NOT use Markdown formatting symbols like #, **, or - in your response fields. Use clean, professional plain text formatting.`,
 });
 
 const generateLessonPlanFlow = ai.defineFlow(

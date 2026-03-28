@@ -60,12 +60,14 @@ Depth: {{{depth}}}
 Focus: {{{focus}}}
 
 Requirements:
-1. If depth is "Comprehensive", include sub-topics and detailed explanations.
-2. If focus is "Exam Prep", emphasize key facts often tested in ECZ examinations.
-3. If focus is "Simplified", use clear, accessible language for students with lower literacy levels.
-4. Ensure logical flow from introduction to summary.
-5. Provide a clear glossary of terms.
-6. For each section, provide a "visualAidPrompt". This prompt MUST describe a clear, professional DIAGRAM, LABELED DRAWING, or FLOWCHART that would clarify the technical aspects of the text.`,
+1. ABSOLUTELY NO MARKDOWN SYMBOLS. Do not use hashes (#), asterisks (*), or hyphens (-) for lists in your response fields. 
+2. Use clean, professional text formatting. For lists, use plain numbering (1., 2., 3.) or simple line breaks.
+3. If depth is "Comprehensive", include sub-topics and detailed explanations.
+4. If focus is "Exam Prep", emphasize key facts often tested in ECZ examinations.
+5. If focus is "Simplified", use clear, accessible language for students with lower literacy levels.
+6. Ensure logical flow from introduction to summary.
+7. Provide a clear glossary of terms.
+8. For each section, provide a "visualAidPrompt". This prompt MUST describe a clear, professional DIAGRAM, LABELED DRAWING, or technical illustration that clarifies the technical aspects of the text.`,
 });
 
 const generateStudyNotesFlow = ai.defineFlow(

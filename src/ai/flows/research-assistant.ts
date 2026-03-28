@@ -46,7 +46,9 @@ const prompt = ai.definePrompt({
   - Integrate formal in-text citations throughout the draft.
   - Provide a full Bibliography/Reference list at the end.
   - Use formal, professional academic tone suitable for journals or thesis submission.
-  - Ensure the content reflects current academic standards in Zambia.`,
+  - Ensure the content reflects current academic standards in Zambia.
+  
+  IMPORTANT: DO NOT use Markdown symbols like #, **, or - in your response fields. Use clean plain text formatting. For lists, use plain numbering.`,
 });
 
 const getResearchHelpFlow = ai.defineFlow(
