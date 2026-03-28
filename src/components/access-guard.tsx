@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -12,7 +11,7 @@ import { Loader2, AlertCircle, LogOut, Coins } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { BuyCoinsDialog } from '@/components/buy-coins-dialog';
 
-export function AccessGuard({ children }: { children: React.ReactNode }) {
+export function AccessGuard({ children }: { children: React.PreactNode | React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { auth, user, firestore, isUserLoading } = useFirebase();
@@ -24,7 +23,8 @@ export function AccessGuard({ children }: { children: React.ReactNode }) {
 
   const { data: userData, isLoading: profileLoading } = useDoc(userDocRef);
 
-  const isExemptPath = pathname === '/login' || pathname === '/onboarding';
+  // Allow access to login, onboarding, and the official guide without authentication
+  const isExemptPath = pathname === '/login' || pathname === '/onboarding' || pathname === '/guide';
 
   // Redirect to login if not authenticated and not on an exempt path
   React.useEffect(() => {
@@ -38,7 +38,7 @@ export function AccessGuard({ children }: { children: React.ReactNode }) {
     router.push('/login');
   };
 
-  if (isUserLoading || profileLoading) {
+  if (isUserLoading || (profileLoading && !isExemptPath)) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -60,7 +60,6 @@ export function AccessGuard({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
-  const isTeacher = userData?.role === 'teacher';
   const isLearner = userData?.role === 'learner';
   const coins = isLearner ? (userData?.learningCoins || 0) : (userData?.teachingCoins || 0);
   const coinLabel = isLearner ? "Learning Coins" : "Teaching Coins";
