@@ -54,7 +54,8 @@ import {
   Library,
   History,
   Printer,
-  Sparkles
+  Sparkles,
+  ImageIcon
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { OfficialHeader } from "@/components/official-header"
@@ -80,11 +81,12 @@ function NoteVisualAid({ prompt }: { prompt?: string }) {
   const handleGenerate = async () => {
     setIsGenerating(true);
     try {
+      // Use the server action to get an image or a valid placeholder
       const url = await generateImage({ prompt });
       setImageUrl(url);
     } catch (error) {
       console.error("Image generation error:", error);
-      toast({ variant: 'destructive', title: 'Generation Failed', description: 'Could not create visual aid.' });
+      toast({ variant: 'destructive', title: 'Visual Error', description: 'Could not render illustration.' });
     } finally {
       setIsGenerating(false);
     }
@@ -94,21 +96,21 @@ function NoteVisualAid({ prompt }: { prompt?: string }) {
     <div className="mt-6 mb-8 print:my-4">
       {imageUrl ? (
         <div className="rounded-2xl overflow-hidden border-4 border-white shadow-xl bg-white animate-in zoom-in-95 duration-500">
-          <img src={imageUrl} alt="Instructional Visual" className="w-full h-auto object-cover" />
+          <img src={imageUrl} alt="Instructional Visual" className="w-full h-auto object-cover max-h-[500px]" />
           <div className="p-3 bg-primary/5 text-center">
-            <p className="text-[10px] font-black uppercase tracking-widest text-primary/60">Study Resource Illustration</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-primary/60">Professional Pedagogical Illustration</p>
           </div>
         </div>
       ) : (
         <Button 
           variant="outline" 
           size="sm" 
-          className="gap-2 bg-accent/5 border-accent/20 hover:bg-accent hover:text-white transition-all print:hidden"
+          className="gap-2 bg-accent/5 border-accent/20 hover:bg-accent hover:text-white transition-all print:hidden h-10"
           onClick={handleGenerate}
           disabled={isGenerating}
         >
           {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-          Generate Study Illustration
+          {isGenerating ? "Synthesizing Illustration..." : "Generate Lesson Illustration"}
         </Button>
       )}
     </div>

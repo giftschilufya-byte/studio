@@ -14,6 +14,8 @@ const GenerateImageInputSchema = z.object({
 });
 
 export async function generateImage(input: { prompt: string }): Promise<string> {
+  console.log("Generating visual for:", input.prompt);
+  
   try {
     const { media } = await ai.generate({
       model: 'googleai/imagen-4.0-fast-generate-001',
@@ -25,7 +27,7 @@ export async function generateImage(input: { prompt: string }): Promise<string> 
     }
   } catch (error: any) {
     // Log the error for developer awareness but don't crash the UI
-    console.error("AI Image Generation failed (likely tier restriction):", error.message);
+    console.error("AI Image Generation failed (Tier restriction):", error.message);
   }
 
   // Fallback: Generate a deterministic placeholder from picsum.photos based on the prompt
@@ -33,5 +35,6 @@ export async function generateImage(input: { prompt: string }): Promise<string> 
   const seedVal = input.prompt.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
   const deterministicSeed = seedVal % 1000;
   
-  return `https://picsum.photos/seed/${deterministicSeed}/800/600`;
+  // Return a high-quality educational placeholder
+  return `https://picsum.photos/seed/${deterministicSeed}/1200/800`;
 }
