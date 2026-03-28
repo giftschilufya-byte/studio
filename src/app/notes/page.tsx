@@ -1,9 +1,11 @@
+
 "use client"
 
 import * as React from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
+import { useSearchParams } from "next/navigation"
 import { 
   generateStudyNotes, 
   GenerateStudyNotesOutput 
@@ -81,6 +83,7 @@ function NoteVisualAid({ prompt }: { prompt?: string }) {
       const url = await generateImage({ prompt });
       setImageUrl(url);
     } catch (error) {
+      console.error("Image generation error:", error);
       toast({ variant: 'destructive', title: 'Generation Failed', description: 'Could not create visual aid.' });
     } finally {
       setIsGenerating(false);
@@ -90,7 +93,7 @@ function NoteVisualAid({ prompt }: { prompt?: string }) {
   return (
     <div className="mt-6 mb-8 print:my-4">
       {imageUrl ? (
-        <div className="rounded-2xl overflow-hidden border-4 border-white shadow-xl bg-white">
+        <div className="rounded-2xl overflow-hidden border-4 border-white shadow-xl bg-white animate-in zoom-in-95 duration-500">
           <img src={imageUrl} alt="Instructional Visual" className="w-full h-auto object-cover" />
           <div className="p-3 bg-primary/5 text-center">
             <p className="text-[10px] font-black uppercase tracking-widest text-primary/60">Study Resource Illustration</p>
@@ -113,6 +116,7 @@ function NoteVisualAid({ prompt }: { prompt?: string }) {
 }
 
 export default function NotesPage() {
+  const searchParams = useSearchParams()
   const { firestore, user } = useFirebase()
   const [activeTab, setActiveTab] = React.useState("generator")
   const [isGenerating, setIsGenerating] = React.useState(false)
@@ -128,13 +132,6 @@ export default function NotesPage() {
 
   const { data: savedNotes, isLoading: notesLoading } = useCollection(savedNotesQuery);
 
-  React.useEffect(() => {
-    setCurrentDateTime(new Date());
-  }, []);
-
-  const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "Loading...";
-  const formattedTime = currentDateTime ? currentDateTime.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : "Loading...";
-
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -145,6 +142,30 @@ export default function NotesPage() {
       focus: "General",
     },
   })
+
+  // Handle incoming parameters from Schemes or Forecasts
+  React.useEffect(() => {
+    const topic = searchParams.get('topic');
+    const subject = searchParams.get('subject');
+    const gradeLevel = searchParams.get('gradeLevel');
+
+    if (topic || subject || gradeLevel) {
+      form.reset({
+        topic: topic || "",
+        subject: subject || "Mathematics",
+        gradeLevel: gradeLevel || "Grade 10",
+        depth: "Detailed",
+        focus: "General",
+      });
+    }
+  }, [searchParams, form]);
+
+  React.useEffect(() => {
+    setCurrentDateTime(new Date());
+  }, []);
+
+  const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "Loading...";
+  const formattedTime = currentDateTime ? currentDateTime.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : "Loading...";
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsGenerating(true)
@@ -281,7 +302,7 @@ export default function NotesPage() {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Subject</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                               <FormControl>
                                 <SelectTrigger>
                                   <SelectValue placeholder="Select Subject" />
@@ -303,7 +324,7 @@ export default function NotesPage() {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Grade/Form Level</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                               <FormControl>
                                 <SelectTrigger>
                                   <SelectValue placeholder="Select Level" />

@@ -5,6 +5,7 @@ import * as React from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
+import { useRouter } from "next/navigation"
 import { 
   CalendarDays, 
   Loader2, 
@@ -15,12 +16,12 @@ import {
   History, 
   BookOpen, 
   Printer,
-  Plus
+  Plus,
+  StickyNote
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
 import { OfficialHeader } from "@/components/official-header"
 import { 
   Form, 
@@ -38,14 +39,6 @@ import {
   SelectValue 
 } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { 
   Tabs, 
   TabsContent, 
@@ -66,25 +59,13 @@ const forecastSchema = z.object({
 })
 
 export default function WeeklyForecastPage() {
+  const router = useRouter()
   const { firestore, user } = useFirebase()
   const [activeTab, setActiveTab] = React.useState("generator")
   const [isGenerating, setIsGenerating] = React.useState(false)
   const [isSaving, setIsSaving] = React.useState(false)
   const [forecast, setForecast] = React.useState<GenerateWeeklyForecastOutput | null>(null)
   const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
-
-  // User & Profile Context for Header
-  const userDocRef = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return doc(firestore, 'users', user.uid);
-  }, [firestore, user]);
-  const { data: userData } = useDoc(userDocRef);
-
-  const teacherProfileRef = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return doc(firestore, 'teacherProfiles', user.uid);
-  }, [firestore, user]);
-  const { data: teacherData } = useDoc(teacherProfileRef);
 
   // Fetch saved forecasts
   const savedForecastsQuery = useMemoFirebase(() => {
@@ -97,8 +78,6 @@ export default function WeeklyForecastPage() {
   React.useEffect(() => {
     setCurrentDateTime(new Date());
   }, []);
-
-  const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "";
 
   const form = useForm<z.infer<typeof forecastSchema>>({
     resolver: zodResolver(forecastSchema),
@@ -157,6 +136,16 @@ export default function WeeklyForecastPage() {
       additionalContext: "",
     });
     setActiveTab("generator");
+  };
+
+  const handleCreateNotes = (topic: string) => {
+    const values = form.getValues();
+    const params = new URLSearchParams({
+      topic,
+      subject: values.subject,
+      gradeLevel: values.gradeLevel
+    });
+    router.push(`/notes?${params.toString()}`);
   };
 
   return (
@@ -296,15 +285,29 @@ export default function WeeklyForecastPage() {
                           <tr className="bg-muted/30">
                             <th className="border-2 border-black p-1 font-black uppercase w-24 text-center">Day</th>
                             <th className="border-2 border-black p-1 font-black uppercase text-left">Key Instructional Focus & Activities</th>
-                            <th className="border-2 border-black p-1 font-black uppercase w-48 text-left">Potential Conflicts</th>
+                            <th className="border-2 border-black p-1 font-black uppercase w-48 text-left print:hidden">Potential Conflicts</th>
                           </tr>
                         </thead>
                         <tbody>
                           {forecast.dailyInsights.map((day, i) => (
                             <tr key={i}>
                               <td className="border-2 border-black p-2 font-black text-center align-top">{day.day}</td>
-                              <td className="border-2 border-black p-2 align-top">{day.keyFocus}</td>
-                              <td className="border-2 border-black p-2 align-top italic text-destructive">{day.potentialConflict || 'None'}</td>
+                              <td className="border-2 border-black p-2 align-top">
+                                <div className="space-y-2">
+                                  <div className="font-medium">{day.keyFocus}</div>
+                                  <div className="print:hidden">
+                                    <Button 
+                                      variant="ghost" 
+                                      size="sm" 
+                                      className="h-7 text-[9px] font-black uppercase tracking-widest text-primary p-0 hover:bg-transparent"
+                                      onClick={() => handleCreateNotes(day.keyFocus)}
+                                    >
+                                      <StickyNote className="h-3 w-3 mr-1" /> Create Notes
+                                    </Button>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="border-2 border-black p-2 align-top italic text-destructive print:hidden">{day.potentialConflict || 'None'}</td>
                             </tr>
                           ))}
                         </tbody>

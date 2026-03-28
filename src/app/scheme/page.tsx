@@ -5,6 +5,7 @@ import * as React from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
+import { useRouter } from "next/navigation"
 import { 
   GenerateCurriculumSchemeOutput, 
   generateCurriculumScheme 
@@ -49,23 +50,19 @@ import {
 } from "@/components/ui/tabs"
 import { 
   Loader2, 
-  Download, 
-  FileUp,
-  X,
-  Save,
-  Trash2,
-  BookOpen,
-  PlusCircle,
-  Library,
-  History,
-  CalendarDays,
-  Zap,
-  Printer,
-  Plus
+  Save, 
+  Trash2, 
+  BookOpen, 
+  PlusCircle, 
+  Library, 
+  History, 
+  Zap, 
+  Printer, 
+  Plus,
+  StickyNote
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { OfficialHeader } from "@/components/official-header"
-import Link from "next/link"
 import { ZAMBIAN_GRADES, ZAMBIAN_SUBJECTS } from "@/app/lib/zambian-curriculum"
 import { useFirebase, addDocumentNonBlocking, useCollection, useMemoFirebase, deleteDocumentNonBlocking, useDoc } from "@/firebase"
 import { collection, serverTimestamp, query, where, doc } from "firebase/firestore"
@@ -80,26 +77,13 @@ const formSchema = z.object({
 })
 
 export default function SchemePage() {
+  const router = useRouter()
   const { firestore, user } = useFirebase()
   const [activeTab, setActiveTab] = React.useState("builder")
   const [isGenerating, setIsGenerating] = React.useState(false)
   const [isSaving, setIsSaving] = React.useState(false)
   const [result, setResult] = React.useState<GenerateCurriculumSchemeOutput | null>(null)
   const [currentDateTime, setCurrentDateTime] = React.useState<Date | null>(null);
-  const [fileName, setFileName] = React.useState<string | null>(null);
-
-  // User & Profile Context
-  const userDocRef = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return doc(firestore, 'users', user.uid);
-  }, [firestore, user]);
-  const { data: userData } = useDoc(userDocRef);
-
-  const teacherProfileRef = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return doc(firestore, 'teacherProfiles', user.uid);
-  }, [firestore, user]);
-  const { data: teacherData } = useDoc(teacherProfileRef);
 
   // Fetch saved schemes
   const savedSchemesQuery = useMemoFirebase(() => {
@@ -111,8 +95,6 @@ export default function SchemePage() {
 
   React.useEffect(() => {
     setCurrentDateTime(new Date());
-    const timer = setInterval(() => setCurrentDateTime(new Date()), 60000);
-    return () => clearInterval(timer);
   }, []);
 
   const formattedDate = currentDateTime ? currentDateTime.toLocaleDateString('en-GB') : "";
@@ -182,6 +164,16 @@ export default function SchemePage() {
       referenceContent: "",
     });
     setActiveTab("builder");
+  };
+
+  const handleCreateNotes = (topic: string) => {
+    const values = form.getValues();
+    const params = new URLSearchParams({
+      topic,
+      subject: values.subject,
+      gradeLevel: values.gradeLevel
+    });
+    router.push(`/notes?${params.toString()}`);
   };
 
   return (
@@ -327,14 +319,28 @@ export default function SchemePage() {
                             <th className="border-2 border-black p-1 font-black uppercase w-48 text-left">Competence Theme / Topic</th>
                             <th className="border-2 border-black p-1 font-black uppercase text-left">Learning Objectives</th>
                             <th className="border-2 border-black p-1 font-black uppercase w-40 text-left">Key Activities</th>
-                            <th className="border-2 border-black p-1 font-black uppercase w-24 text-center">Pacing</th>
+                            <th className="border-2 border-black p-1 font-black uppercase w-24 text-center print:hidden">Pacing</th>
                           </tr>
                         </thead>
                         <tbody>
                           {result.schemeOfWork?.map((week, i) => (
                             <tr key={i}>
                               <td className="border-2 border-black p-2 font-black text-center align-top">{week.week}</td>
-                              <td className="border-2 border-black p-2 align-top font-bold">{week.topic}</td>
+                              <td className="border-2 border-black p-2 align-top">
+                                <div className="space-y-2">
+                                  <span className="font-bold">{week.topic}</span>
+                                  <div className="print:hidden">
+                                    <Button 
+                                      variant="ghost" 
+                                      size="sm" 
+                                      className="h-7 text-[9px] font-black uppercase tracking-widest text-primary p-0 hover:bg-transparent"
+                                      onClick={() => handleCreateNotes(week.topic)}
+                                    >
+                                      <StickyNote className="h-3 w-3 mr-1" /> Generate Notes
+                                    </Button>
+                                  </div>
+                                </div>
+                              </td>
                               <td className="border-2 border-black p-2 align-top">
                                 <ul className="list-disc pl-3">
                                   {week.learningObjectives.map((obj, j) => <li key={j}>{obj}</li>)}
@@ -347,7 +353,7 @@ export default function SchemePage() {
                                   ))}
                                 </ul>
                               </td>
-                              <td className="border-2 border-black p-2 text-center text-[10px] italic align-top">{week.pacingNotes}</td>
+                              <td className="border-2 border-black p-2 text-center text-[10px] italic align-top print:hidden">{week.pacingNotes}</td>
                             </tr>
                           ))}
                         </tbody>
