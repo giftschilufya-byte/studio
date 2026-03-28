@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -21,7 +20,8 @@ import {
   Download,
   Smartphone,
   GraduationCap,
-  Search
+  Search,
+  Share
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
@@ -49,6 +49,7 @@ export function AppSidebar() {
   const router = useRouter()
   const { auth, user, firestore } = useFirebase()
   const [deferredPrompt, setDeferredPrompt] = React.useState<any>(null);
+  const [isIOS, setIsIOS] = React.useState(false);
 
   const userDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -62,6 +63,10 @@ export function AppSidebar() {
 
   // PWA Installation Logic
   React.useEffect(() => {
+    // Detect iOS
+    const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+    setIsIOS(isIOSDevice);
+
     const handler = (e: any) => {
       e.preventDefault();
       setDeferredPrompt(e);
@@ -78,10 +83,15 @@ export function AppSidebar() {
         setDeferredPrompt(null);
         toast({ title: "Installation Started", description: "ZAM-LEARN is being added to your device." });
       }
+    } else if (isIOS) {
+      toast({
+        title: "iOS Installation Guide",
+        description: "Tap the 'Share' icon below and select 'Add to Home Screen' to install ZAM-LEARN.",
+      });
     } else {
       toast({
-        title: "Installation Guide",
-        description: "Tap the three dots (⋮) in your Chrome menu and select 'Install App' or 'Add to Home Screen'.",
+        title: "Installation Status",
+        description: "The app may already be installed. Check your device's app menu.",
       });
     }
   };
@@ -192,7 +202,8 @@ export function AppSidebar() {
                 variant="default"
                 onClick={handleInstallApp}
               >
-                <Download className="h-3 w-3 mr-1" /> Download / Install
+                {isIOS ? <Share className="h-3 w-3 mr-1" /> : <Download className="h-3 w-3 mr-1" />}
+                {isIOS ? 'How to Install' : 'Download / Install'}
               </Button>
             </div>
           </div>
