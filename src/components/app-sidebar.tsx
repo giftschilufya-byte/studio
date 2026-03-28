@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -21,7 +22,8 @@ import {
   Smartphone,
   GraduationCap,
   Search,
-  Share
+  Share,
+  CheckCircle2
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
@@ -50,6 +52,7 @@ export function AppSidebar() {
   const { auth, user, firestore } = useFirebase()
   const [deferredPrompt, setDeferredPrompt] = React.useState<any>(null);
   const [isIOS, setIsIOS] = React.useState(false);
+  const [isStandalone, setIsStandalone] = React.useState(false);
 
   const userDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -63,6 +66,10 @@ export function AppSidebar() {
 
   // PWA Installation Logic
   React.useEffect(() => {
+    // Detect if already installed/standalone
+    const checkStandalone = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone === true;
+    setIsStandalone(checkStandalone);
+
     // Detect iOS
     const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
     setIsIOS(isIOSDevice);
@@ -76,6 +83,11 @@ export function AppSidebar() {
   }, []);
 
   const handleInstallApp = async () => {
+    if (isStandalone) {
+      toast({ title: "App Active", description: "ZAM-LEARN is already running as a standalone application." });
+      return;
+    }
+
     if (deferredPrompt) {
       deferredPrompt.prompt();
       const { outcome } = await deferredPrompt.userChoice;
@@ -86,12 +98,12 @@ export function AppSidebar() {
     } else if (isIOS) {
       toast({
         title: "iOS Installation Guide",
-        description: "Tap the 'Share' icon below and select 'Add to Home Screen' to install ZAM-LEARN.",
+        description: "Tap the 'Share' icon in Safari and select 'Add to Home Screen' to install ZAM-LEARN.",
       });
     } else {
       toast({
         title: "Installation Status",
-        description: "The app may already be installed. Check your device's app menu.",
+        description: "To install, use the browser menu or check if ZAM-LEARN is already in your app list.",
       });
     }
   };
@@ -190,21 +202,27 @@ export function AppSidebar() {
           <div className="px-2 py-4">
             <div className="p-4 rounded-2xl bg-primary/5 border border-primary/10 space-y-3">
               <div className="flex items-center gap-2 text-primary">
-                <Smartphone className="h-4 w-4" />
-                <span className="text-[10px] font-black uppercase tracking-widest">Mobile Portal</span>
+                {isStandalone ? <CheckCircle2 className="h-4 w-4" /> : <Smartphone className="h-4 w-4" />}
+                <span className="text-[10px] font-black uppercase tracking-widest">
+                  {isStandalone ? 'App Installed' : 'Mobile Portal'}
+                </span>
               </div>
               <p className="text-[10px] text-muted-foreground leading-relaxed">
-                Install ZAM-LEARN on your device for a full native experience.
+                {isStandalone 
+                  ? 'You are using the official standalone version of ZAM-LEARN.' 
+                  : 'Install ZAM-LEARN on your device for a full native experience.'}
               </p>
-              <Button 
-                size="sm" 
-                className="w-full h-8 text-[9px] font-black uppercase tracking-widest bg-primary" 
-                variant="default"
-                onClick={handleInstallApp}
-              >
-                {isIOS ? <Share className="h-3 w-3 mr-1" /> : <Download className="h-3 w-3 mr-1" />}
-                {isIOS ? 'How to Install' : 'Download / Install'}
-              </Button>
+              {!isStandalone && (
+                <Button 
+                  size="sm" 
+                  className="w-full h-8 text-[9px] font-black uppercase tracking-widest bg-primary" 
+                  variant="default"
+                  onClick={handleInstallApp}
+                >
+                  {isIOS ? <Share className="h-3 w-3 mr-1" /> : <Download className="h-3 w-3 mr-1" />}
+                  {isIOS ? 'How to Install' : 'Download / Install'}
+                </Button>
+              )}
             </div>
           </div>
         </SidebarGroup>

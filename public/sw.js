@@ -1,34 +1,24 @@
-/**
- * ZAM-LEARN Service Worker
- * Enables PWA installability and basic asset caching.
- */
 
-const CACHE_NAME = 'zam-learn-cache-v1';
-const ASSETS_TO_CACHE = [
-  '/',
-  '/manifest.json',
-  '/login',
-  '/onboarding'
-];
+const CACHE_NAME = 'zam-learn-v1';
+const OFFLINE_URL = '/';
 
-// Install Event: Cache essential assets
+// Essential for PWA "Install" criteria
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
+      return cache.addAll([OFFLINE_URL]);
     })
   );
   self.skipWaiting();
 });
 
-// Activate Event: Clean up old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
-        cacheNames.map((cache) => {
-          if (cache !== CACHE_NAME) {
-            return caches.delete(cache);
+        cacheNames.map((cacheName) => {
+          if (cacheName !== CACHE_NAME) {
+            return caches.delete(cacheName);
           }
         })
       );
@@ -37,26 +27,21 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Fetch Event: Network-first strategy with cache fallback
+// A minimal fetch handler is required for Chrome's installation criteria
 self.addEventListener('fetch', (event) => {
-  // Only handle GET requests for standard assets
-  if (event.request.method !== 'GET') return;
-
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        // Cache successful network responses
-        if (response.status === 200) {
-          const responseClone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseClone);
-          });
-        }
-        return response;
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).catch(() => {
+        return caches.open(CACHE_NAME).then((cache) => {
+          return cache.match(OFFLINE_URL);
+        });
       })
-      .catch(() => {
-        // Return from cache if network fails
-        return caches.match(event.request);
+    );
+  } else {
+    event.respondWith(
+      caches.match(event.request).then((response) => {
+        return response || fetch(event.request);
       })
-  );
+    );
+  }
 });
