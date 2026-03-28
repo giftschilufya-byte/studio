@@ -1,8 +1,4 @@
-/**
- * ZAM-LEARN Progressive Web App Service Worker
- * Required for Chrome/Android "Install" prompts.
- */
-
+// ZAM-LEARN Progressive Web App Service Worker
 const CACHE_NAME = 'zam-learn-v1';
 const ASSETS_TO_CACHE = [
   '/',
@@ -15,6 +11,7 @@ self.addEventListener('install', (event) => {
       return cache.addAll(ASSETS_TO_CACHE);
     })
   );
+  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -22,7 +19,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Essential fetch handler for Chrome installation heuristics
+  // Basic network-first strategy to ensure PWA installability requirements
   event.respondWith(
     fetch(event.request).catch(() => {
       return caches.match(event.request);

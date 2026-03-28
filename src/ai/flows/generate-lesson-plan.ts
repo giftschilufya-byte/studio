@@ -1,6 +1,7 @@
 'use server';
 /**
  * @fileOverview A Genkit flow for generating detailed lesson plans aligned with the formal Ministry of Education (Lukulu Day style) template.
+ * Supports splitting topics into multiple sequential lesson plans.
  */
 
 import { ai } from '@/ai/genkit';
@@ -13,20 +14,10 @@ const LessonStepSchema = z.object({
   assessmentCriteria: z.string().describe("How learning is assessed in this stage."),
 });
 
-const GenerateLessonPlanInputSchema = z.object({
-  topic: z.string().describe('The specific topic for the lesson.'),
-  gradeLevel: z.string().describe('The level of the students (e.g., "Form 3").'),
-  subject: z.string().describe('The subject of the lesson.'),
-  durationMinutes: z.number().int().min(40).max(80).describe('Duration in minutes.'),
-  templateType: z.enum(['direct instruction', 'inquiry', 'lab', 'discussion']).describe('The teaching approach.'),
-  previousKnowledge: z.string().optional().describe('What students already know.'),
-});
-export type GenerateLessonPlanInput = z.infer<typeof GenerateLessonPlanInputSchema>;
-
-const GenerateLessonPlanOutputSchema = z.object({
+const SingleLessonPlanSchema = z.object({
   subject: z.string(),
   topic: z.string(),
-  subTopic: z.string().describe('Specific sub-focus.'),
+  subTopic: z.string().describe('Specific sub-focus for this specific part of the sequence.'),
   generalCompetences: z.string(),
   specificCompetences: z.string(),
   lessonGoal: z.string(),
@@ -44,6 +35,21 @@ const GenerateLessonPlanOutputSchema = z.object({
   sampleEnrolment: z.object({ boys: z.number(), girls: z.number() }),
   samplePresent: z.object({ boys: z.number(), girls: z.number() }),
 });
+
+const GenerateLessonPlanInputSchema = z.object({
+  topic: z.string().describe('The specific topic for the lesson.'),
+  gradeLevel: z.string().describe('The level of the students (e.g., "Form 3").'),
+  subject: z.string().describe('The subject of the lesson.'),
+  durationMinutes: z.number().int().min(40).max(80).describe('Duration in minutes.'),
+  templateType: z.enum(['direct instruction', 'inquiry', 'lab', 'discussion']).describe('The teaching approach.'),
+  previousKnowledge: z.string().optional().describe('What students already know.'),
+  numPlans: z.number().int().min(1).max(5).default(1).describe('Number of sequential lesson plans to split this topic into.'),
+});
+export type GenerateLessonPlanInput = z.infer<typeof GenerateLessonPlanInputSchema>;
+
+const GenerateLessonPlanOutputSchema = z.object({
+  lessonPlans: z.array(SingleLessonPlanSchema).describe('A sequence of lesson plans for the topic.'),
+});
 export type GenerateLessonPlanOutput = z.infer<typeof GenerateLessonPlanOutputSchema>;
 
 export async function generateLessonPlan(input: GenerateLessonPlanInput): Promise<GenerateLessonPlanOutput> {
@@ -56,23 +62,24 @@ const generateLessonPlanPrompt = ai.definePrompt({
   output: { schema: GenerateLessonPlanOutputSchema },
   prompt: `You are an expert instructional designer for the Ministry of Education in Zambia.
 
-Create a lesson plan following the Lukulu Day Secondary School format. 
+Create a sequence of {{numPlans}} lesson plans following the Lukulu Day Secondary School format. 
 
 Subject: {{{subject}}}
-Topic: {{{topic}}}
+Overall Topic: {{{topic}}}
 Grade: {{{gradeLevel}}}
-Duration: {{{durationMinutes}}} minutes
+Duration per Lesson: {{{durationMinutes}}} minutes
 
 Requirements:
-1. Provide a detailed Sub-Topic.
-2. Define General and Specific Competences (as descriptive text blocks) aligned with the Zambian 3-6-6-3 syllabus.
-3. Define a clear Lesson Goal and Rationale.
-4. Detail the Learning Environment in 3 parts: Natural, Artificial, and Technological.
-5. Create a table of activities with exactly 4 stages (Introduction, Development 1, Development 2, Conclusion) including: Stage/Time, Teacher's Role, Pupil's Role, and Assessment Criteria.
-6. Use formal, professional educational language.
-7. Provide sample enrolment and attendance numbers (e.g., 20 boys, 25 girls).
+1. Generate exactly {{numPlans}} distinct lesson plans that show a logical progression through the topic.
+2. For each plan, provide a detailed Sub-Topic specific to that part of the lesson sequence.
+3. Define General and Specific Competences (as descriptive text blocks) aligned with the Zambian 3-6-6-3 syllabus.
+4. Define a clear Lesson Goal and Rationale for each plan.
+5. Detail the Learning Environment in 3 parts: Natural, Artificial, and Technological.
+6. Create a table of activities with exactly 4 stages (Introduction, Development 1, Development 2, Conclusion) including: Stage/Time, Teacher's Role, Pupil's Role, and Assessment Criteria.
+7. Use formal, professional educational language.
+8. Provide sample enrolment and attendance numbers (e.g., 20 boys, 25 girls).
 
-IMPORTANT: DO NOT use Markdown formatting symbols like #, **, or - in your response fields. Use clean, professional plain text formatting.`,
+IMPORTANT: DO NOT use Markdown formatting symbols like #, **, or - in your response fields. Use clean, professional plain text formatting. For lists within content, use plain numbering (1., 2., 3.).`,
 });
 
 const generateLessonPlanFlow = ai.defineFlow(
@@ -84,8 +91,8 @@ const generateLessonPlanFlow = ai.defineFlow(
   async (input) => {
     try {
       const { output } = await generateLessonPlanPrompt(input);
-      if (!output) {
-        throw new Error("The AI failed to generate a valid lesson plan.");
+      if (!output || !output.lessonPlans) {
+        throw new Error("The AI failed to generate valid lesson plans.");
       }
       return output;
     } catch (error: any) {
