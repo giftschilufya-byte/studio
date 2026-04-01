@@ -64,9 +64,9 @@ export default function RootLayout({
             if ('serviceWorker' in navigator) {
               window.addEventListener('load', function() {
                 navigator.serviceWorker.register('/sw.js').then(function(registration) {
-                  console.log('ZAM-LEARN: ServiceWorker successful', registration.scope);
+                  console.log('ZAM-LEARN: ServiceWorker registered successfully');
                 }).catch(function(err) {
-                  console.log('ZAM-LEARN: ServiceWorker failed', err);
+                  console.log('ZAM-LEARN: ServiceWorker registration failed:', err);
                 });
               });
             }

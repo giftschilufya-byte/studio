@@ -1,0 +1,6 @@
+.firebase
+apphosting.yaml
+firebase.json
+firestore.indexes.json
+firestore.rules
+storage.rules
